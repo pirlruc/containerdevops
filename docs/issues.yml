@@ -2013,3 +2013,30 @@ milestones:
         - bash -n scripts/compose-smoke.sh
         guardrail_refs:
         - DOCKER-LINT-003
+
+    - id: CDO-DOCKLE-001
+      status: open
+      title: Fail a published image on a dockle FATAL
+      decision: >-
+        In the context of a published image, facing CIS findings hadolint
+        does not cover, we decided dockle with FATAL blocking, to achieve
+        the gate DOCKER-LINT-005 names, accepting that WARN stays advisory.
+      overview:
+        problem: Image CI lints the Dockerfile and does not run dockle on the built image.
+        goal: A published image fails on a dockle FATAL. WARN is reported and does not fail the job.
+      acceptance_criteria:
+      - FATAL fails the job
+      - WARN does not fail the job
+      guardrail_refs:
+      - DOCKER-LINT-005
+      tasks:
+      - id: CDO-DOCKLE-001-T1
+        status: open
+        title: Add the dockle job
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - actionlint on the workflow that runs dockle
+        guardrail_refs:
+        - DOCKER-LINT-005
