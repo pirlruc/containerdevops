@@ -2192,3 +2192,32 @@ milestones:
         - grep -q CVE-2026-41567 docker/ci-container/.trivyignore.yaml
         guardrail_refs:
         - SC-TRIAGE-001
+    - id: CDO-DIGEST-001
+      status: done
+      title: Rescan the signed published digests
+      decision: >-
+        In the context of a release that signs the image, facing a rescan
+        that still named the previous digest, we decided the scheduled
+        rescan pins the published platform digest and verifies the
+        signature, to achieve a scan of what the registry serves,
+        accepting no new tag because a tag publishes the image again.
+      overview:
+        problem: The rescan can keep reading a digest from the previous release after a new image is signed.
+        goal: The rescan pins the signed linux/amd64 digests and verifies them.
+      acceptance_criteria:
+      - The scheduled rescan names the published platform digests
+      - Signature verify is on for those digests
+      guardrail_refs:
+      - CI-062
+      - SC-SIGN-002
+      tasks:
+      - id: CDO-DIGEST-001-T1
+        status: done
+        title: Pin the signed digests on the rescan
+        instructions:
+          files:
+          - .github/workflows/containerdevops-security.yml
+        verification:
+        - actionlint .github/workflows/containerdevops-security.yml
+        guardrail_refs:
+        - SC-SIGN-002
