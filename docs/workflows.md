@@ -308,7 +308,9 @@ When the token is set, a failed Overview update fails the job.
 image. It needs `contents: read` plus those two Hub secrets. A push to `main`
 that changes `docs/docker-hub*.md` updates the `pirlruc/ci-container` Overview.
 `workflow_call` and `workflow_dispatch` still take the image and readme inputs.
-This workflow does not run on `release`, because that event republishes images.
+This workflow does not run on `release`: a release republishes `ci-container`
+(and syncs its Overview) only when `docker/ci-container/` changed since the
+previous tag, while Overview-only edits already sync on push to `main`.
 
 ## container-compose-smoke.yml
 

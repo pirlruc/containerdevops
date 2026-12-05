@@ -41,7 +41,7 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.1.20-debian` linux/amd64 `sha256:aaf7bd61…` (re-confirmed 2026-09-11; no Hub tag for GitHub `v2.1.21`) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.12.1** is the image tag. Later workflow commits are untagged, because a tag publishes ci-container again. |
+| Release (reusables) | **6.13.0** tags the pipeline, security, and self-CI changes after 6.12.1. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
 | Release (ci-container image) | **6.12.1** published. Alpine owns the unsuffixed tag. |
 
 ## Delivery status
@@ -211,7 +211,7 @@ workflows:
 ## Suggested next work
 
 1. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
-2. A tag publishes ci-container. Digest write-back stays untagged so the recorded digests are not replaced.
+2. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag (CDO-SCOPE-001). Workflow fixes get a tag. Callers hold one tagged pin (CI-034).
 3. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
 4. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
 
