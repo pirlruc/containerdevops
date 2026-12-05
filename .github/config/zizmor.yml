@@ -9,6 +9,7 @@ rules:
   self-repository:
     ignore:
       - ci-container-image.yml
+      - container-image-pipeline.yml
       - containerdevops-ci.yml
       - containerdevops-security.yml
       - container-published-rescan.yml
