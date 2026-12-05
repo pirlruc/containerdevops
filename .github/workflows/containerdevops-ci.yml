@@ -44,9 +44,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@03f0d0341f2b264f254769497813acb03916ac92 # horizon checkout
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@559d95e4f9fa1136e2511411123a226d96698405 # horizon checkout
     with:
-      scripts_ref: 03f0d0341f2b264f254769497813acb03916ac92
+      scripts_ref: 559d95e4f9fa1136e2511411123a226d96698405
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
