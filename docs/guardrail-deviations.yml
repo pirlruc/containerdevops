@@ -18,11 +18,11 @@ deviations:
     key: semgrep_dependency_pin
     epic: CDO-MCP-001
     why: >-
-      The Debian ci-container image installs semgrep, and semgrep 1.188.0
-      still pins mcp==1.29.0, opentelemetry-api~=1.45.2, and wcmatch~=8.3.
-      CVE-2026-115563 is fixed in mcp 1.30.0. .trivyignore.yaml and
-      .grype.yaml record that ignore. The fail level stays high. Review
-      when semgrep allows mcp>=1.30.0.
+      semgrep 1.188.0 still pins mcp==1.29.0. A 2026-12-05 library scan of
+      the rebuilt image no longer reports that CVE at HIGH. Grype still
+      ignores GHSA-qx49-fqc8-xw99. dive and container-structure-test still
+      link github.com/docker/docker with no fixed release for CVE-2026-41567
+      and CVE-2026-42306. The fail level stays high.
     owner: pirlruc
     approved_by: pirlruc
-    review: 2027-02-23
+    review: 2026-12-19

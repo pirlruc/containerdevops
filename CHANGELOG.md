@@ -7,6 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- Cosign sign and verify both use 3.1.6. Publish signs the digest once and verifies it in the same job. Attestation verify uses the SLSA v1 predicate.
+- Call-side concurrency groups include the caller ref (CI-058).
+- Tool downloads retry transport failures (CI-054).
+- ci-container builds on the current golang donor and ci-lint 6.10.1 debian.
+- `ci-container-image` calls `container-image-pipeline`, which writes release digests through commondevops.
 - The scheduled rescan reads the published 6.11.0 linux/amd64 digests.
 
 ## [6.11.0] - 2026-12-05

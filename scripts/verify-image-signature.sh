@@ -25,7 +25,7 @@ run_cosign verify \
 	--certificate-identity-regexp "${identity}" \
 	--certificate-oidc-issuer "${issuer}"
 
-run_cosign verify-attestation \
-	--type slsaprovenance \
+run_cosign   verify-attestation \
+    --type https://slsa.dev/provenance/v1 \
 	--certificate-identity-regexp "${identity}" \
 	--certificate-oidc-issuer "${issuer}"

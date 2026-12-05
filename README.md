@@ -6,8 +6,8 @@ Templates cover hadolint, buildx, container-structure-test, Trivy, Syft, Grype,
 an SBOM, signing, GHCR and Docker Hub, KICS, Compose Spec validation, and the
 `ci-container` toolchain image.
 
-Guardrails: [pirlruc/guardrails `docker/`](https://github.com/pirlruc/guardrails/tree/1.17.0/docker)
-(`DOCKER-*`), pinned at `docs/guardrails/` tag `1.17.0`. Pin this repo by commit SHA (`CI-018`).
+Guardrails: [pirlruc/guardrails `docker/`](https://github.com/pirlruc/guardrails/tree/1.19.1/docker)
+(`DOCKER-*`), pinned at `docs/guardrails/` tag `1.19.1`. Pin this repo by commit SHA (`CI-018`).
 
 ## Workflows
 

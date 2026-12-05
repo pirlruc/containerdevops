@@ -17,3 +17,5 @@ milestones:
     description: Shared devcontainer lint and build verification (deferred)
   - name: Continuous improvement
     description: Ongoing reviewer-filed improvements, bugs, and design flaws
+  - name: Wave 5
+    description: Cosign 3.1.6, concurrency groups, and the image pipeline

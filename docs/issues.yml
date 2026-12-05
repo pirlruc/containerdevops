@@ -2071,3 +2071,124 @@ milestones:
         - bash -n scripts/compose-smoke.sh
         guardrail_refs:
         - DOCKER-LINT-003
+
+  - name: Wave 5
+    status: done
+    epics:
+    - id: CDO-SIGN-002
+      status: done
+      title: Sign and verify with one cosign major
+      decision: >-
+        In the context of a published image, facing a signer on cosign 2
+        and a verifier on cosign 3 with an SLSA v0.2 predicate, we decided
+        to sign the digest once with cosign 3.1.6 and verify the signature
+        and the SLSA v1 attestation in the publish job, to achieve
+        SC-SIGN-002, accepting a new signature on the next publish.
+      overview:
+        problem: Sign and verify do not use the same cosign major or predicate.
+        goal: The publish job signs the digest and verifies that signature.
+      acceptance_criteria:
+      - install-container-tools.sh pins cosign 3.1.6
+      - container-publish signs the digest once and then runs verify-image-signature.sh
+      - verify-attestation uses the SLSA v1 predicate type
+      guardrail_refs:
+      - SC-SIGN-002
+      - SC-PROV-001
+      tasks:
+      - id: CDO-SIGN-002-T1
+        status: done
+        title: Pin cosign 3.1.6 and verify in the publish job
+        instructions:
+          files:
+          - scripts/install-container-tools.sh
+          - scripts/verify-image-signature.sh
+          - .github/workflows/container-publish.yml
+        verification:
+        - sh -n scripts/install-container-tools.sh
+        - sh -n scripts/verify-image-signature.sh
+        guardrail_refs:
+        - SC-SIGN-002
+    - id: CDO-CONC-001
+      status: done
+      title: Keep one call from cancelling another ref
+      decision: >-
+        In the context of reusable container workflows, facing a call-side
+        concurrency group that omitted the caller ref, we decided to include
+        the caller workflow and ref, to achieve CI-058, accepting longer group names.
+      overview:
+        problem: Two refs can share a call-side concurrency group.
+        goal: A call names the caller workflow and the caller ref.
+      acceptance_criteria:
+      - Each workflow_call group format includes github.ref
+      guardrail_refs:
+      - CI-058
+      tasks:
+      - id: CDO-CONC-001-T1
+        status: done
+        title: Add the caller ref to each call group
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - actionlint .github/workflows/container-publish.yml
+        guardrail_refs:
+        - CI-058
+    - id: CDO-PIPE-001
+      status: done
+      title: One image pipeline for lint, build, scan, and publish
+      decision: >-
+        In the context of an image caller that repeats the job graph, facing
+        a second image that would copy it, we decided one reusable pipeline
+        that writes release digests through commondevops, to achieve one
+        graph, accepting a caller that only passes image inputs.
+      overview:
+        problem: Each image caller copies lint, build, scan, publish, and digest jobs.
+        goal: ci-container-image is a caller of container-image-pipeline.
+      acceptance_criteria:
+      - container-image-pipeline.yml calls lint, build, scan, publish, and common-release-digests
+      - ci-container-image.yml is that caller
+      guardrail_refs:
+      - CI-058
+      - CI-034
+      tasks:
+      - id: CDO-PIPE-001-T1
+        status: done
+        title: Add the pipeline and switch the ci-container caller
+        instructions:
+          files:
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/ci-container-image.yml
+        verification:
+        - actionlint .github/workflows/container-image-pipeline.yml
+        guardrail_refs:
+        - CI-034
+    - id: CDO-IGNORE-001
+      status: done
+      title: Re-triage the ci-container library ignores
+      decision: >-
+        In the context of the ci-container library scan, facing ignores that
+        named a CLI build which now compiles, we decided to drop the cleared
+        entries and keep the two docker engine CVEs that have no fixed
+        release, to achieve SC-TRIAGE-001, accepting a 14-day review.
+      overview:
+        problem: The ignore file still listed CVEs the rebuilt binaries no longer have.
+        goal: The file lists only the two docker engine findings, path scoped.
+      acceptance_criteria:
+      - CVE-2025-15558 is not in the trivy ignore
+      - CVE-2026-41567 and CVE-2026-42306 stay path scoped with an expiry
+      - CVE-2026-115563 stays unscoped because trivy reports package metadata
+      guardrail_refs:
+      - SC-TRIAGE-001
+      - DOCKER-SEC-001
+      tasks:
+      - id: CDO-IGNORE-001-T1
+        status: done
+        title: Drop the cleared ignore entries
+        instructions:
+          files:
+          - docker/ci-container/.trivyignore.yaml
+          - docs/guardrail-deviations.yml
+        verification:
+        - grep -q CVE-2026-41567 docker/ci-container/.trivyignore.yaml
+        guardrail_refs:
+        - SC-TRIAGE-001
