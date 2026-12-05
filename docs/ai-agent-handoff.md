@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Published tip is **6.8.1** after this release. Hub overview inputs are the caller's. Guardrails 1.17.1, scaffold 1.14.2, commondevops v6.10.0 (`a2af891`). The registry image moves to **6.8.1** when the release workflow publishes. |
+| **Branch** | `feature-ops-wave-4`. Release target **6.11.0**. Guardrails 1.19.1 (`3d40403`), scaffold 1.18.0 (`a9a98af`), commondevops v6.15.0. The registry image stays **6.8.1** until a scan shows fewer posture alerts. |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -24,12 +24,12 @@ Shared infra/secrets/supply-chain forward to
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
-| `docs/guardrails` | tag **1.17.1** → `8508e93691aa3c4f769ecc215ddc83ecf26e70b2` |
-| `.github/scaffold` | tag **1.14.2** → `615dbbcbe906d62a29e4f4e4118cb94cb119f5a5` |
+| `docs/guardrails` | tag **1.19.1** → `3d404035e428b60c5f1e942411cfd5058215aa2f` |
+| `.github/scaffold` | tag **1.18.0** → `a9a98af5448e5fafdb9965ab3c6677c86f3fdf39` |
 | methodologies (links only; not a submodule) | tag **1.12.1** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.8.1` linux/amd64 `sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a`. Index `sha256:2ff93be1e52ac655579f5a92f92aec18b9094ecbc13d5c706975dec54284f671` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.8.1-debian` linux/amd64 `sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c`. Index `sha256:43dd684e8499acac223290f320580ac7cbd998e06489af70ddd1c30a8595be86` |
-| commondevops `uses:` / `scripts_ref` | tag **v6.10.0** → `a2af891c6d05fe2790bc5ddf761252c95185ce5f` |
+| commondevops `uses:` / `scripts_ref` | tag **v6.15.0** |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.8.0` digest `sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0` |
 | `CI_BASE` (ci-lint alpine) | `6.8.0-alpine` digest `sha256:adaa142df825e1532a799f57004d969fb2899a41d6c2b768ed06c6ded1099007` |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
@@ -159,10 +159,9 @@ python3 .github/scaffold/scripts/issues-sync.py \
   Host dive fallback writes `dive-report.json` in the repo (gitignored); do not
   mount `/tmp` for the JSON on Docker Desktop.
 - **Size deviation:** retired. ci-container uses `ci_image_max_size_mb` (2000).
-  REL-CHG-001 is closed by root `CHANGELOG.md`. Unsigned private publish is
-  recorded as SC-SIGN-001. SC-PROV-001 is retired: publish sets
-  `provenance: mode=max` and `sbom: true`. GitHub attest-build-provenance
-  still runs only when `sign` is true.
+  REL-CHG-001 is closed by root `CHANGELOG.md`. The repository is public, so publish signs. The 6.8.1 digest has no
+  keyless signature (`cosign verify` reports no matching signatures).
+  `verify_signature` stays off until the next signed publish.
 - **GHCR handoff:** do **not** delete published GHCR/Packages versions. PR
   cleanup may delete a version only when its tags are solely `ci-run-*`. After
   publish retag the same digest carries `5.0.0`/`latest` — never sweep it.
@@ -307,7 +306,7 @@ workflows:
 
 *Last updated: 2026-11-24 — 6.8.0. Rescan pins ci-container 6.7.0. Posture categories refresh on the default branch. login-action 4.8.0. upload-sarif 4.39.3.*
 
-*Last updated: 2026-11-24 — Self-CI pins commondevops v6.10.0. No new tag.*
+*Last updated: 2026-12-05 — 6.11.0 on feature-ops-wave-4. Guardrails 1.19.1. Scaffold 1.18.0. commondevops v6.15.0.*
 
 *Last updated: 2026-11-24 — Self-CI pins commondevops v6.9.0. No new tag. The image in the registry is still 6.7.0.*
 *Last updated: 2026-11-23 — Hub overview inputs are always the caller's. Guardrails 1.17.0. Scaffold 1.14.0. commondevops v6.7.0.*

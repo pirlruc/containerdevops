@@ -40,6 +40,16 @@ on:
         required: false
         type: string
         default: trivy-image
+      verify_signature:
+        description: Verify the keyless signature and SLSA provenance
+        required: false
+        type: boolean
+        default: false
+      certificate_identity_regexp:
+        description: Certificate identity for the publishing repository
+        required: false
+        type: string
+        default: ""
     secrets:
       ghcr_token:
         description: Optional PAT with read:packages when pulling a private GHCR image; defaults to github.token
@@ -70,14 +80,20 @@ on:
       sarif_category:
         type: string
         default: trivy-image
+      verify_signature:
+        type: boolean
+        default: false
+      certificate_identity_regexp:
+        type: string
+        default: ""
 
 # CI-025
 permissions: {}
 
 # CI-002. sarif_category differs when one caller rescans more than one image.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Published Rescan (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.run_id, inputs.sarif_category) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Published Rescan (reusable)' }}
+  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Published Rescan (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}', github.workflow, inputs.sarif_category) }}
+  cancel-in-progress: true
 
 jobs:
   probe:
@@ -115,6 +131,39 @@ jobs:
               exit 1
             fi
           fi
+
+  verify:
+    needs: probe
+    if: inputs.verify_signature && needs.probe.outputs.present == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/containerdevops
+          ref: ${{ inputs.scripts_ref || github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: false
+      - name: Log in to GHCR
+        if: startsWith(inputs.image, 'ghcr.io/')
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.ghcr_token || github.token }}
+
+      - name: Verify signature and provenance
+        env:
+          IMAGE: ${{ inputs.image }}
+          IDENTITY: ${{ inputs.certificate_identity_regexp != '' && inputs.certificate_identity_regexp || format('^https://github.com/{0}/', github.repository_owner) }}
+          REGISTRY_TOKEN: ${{ secrets.ghcr_token || github.token }}
+          REGISTRY_USERNAME: ${{ github.actor }}
+        run: sh scripts/verify-image-signature.sh "${IMAGE}" "${IDENTITY}"
 
   scan:
     needs: probe

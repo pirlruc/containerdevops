@@ -34,30 +34,48 @@ jobs:
       - name: SC-DEP-004 submodule pin assert
         run: sh scripts/check-submodule-pins.sh
 
-  docs:
+  ops:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      packages: read
+      actions: read
+      security-events: write
+      id-token: write
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
     with:
+      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
-      ruff_paths: scripts/lint-doc-links.py scripts/validate-yaml.py
-      yaml_files: docs/issues.yml docs/guardrail-deviations.yml .github/dependabot.yml
-      yaml_globs: .github/workflows/*.yml
-      run_link_lint: true
-      run_hygiene: true
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      mount_runner_git: true
+      check_published_digests: true
     secrets:
-      checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
+      repo_token: ${{ secrets.SCORECARD_TOKEN }}
+
+  suppressions:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
+    with:
+      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
+
+  codeql:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
+    with:
+      languages: actions
 
   scaffold:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
@@ -71,7 +89,9 @@ jobs:
     with:
       dockerfile: docker/ci-container/Dockerfile
       working_directory: .
-      shell_scripts: scripts/*.sh
+      shell_scripts: ""
+      run_infra_lint: false
+      run_secrets_scan: false
       scripts_ref: ${{ github.sha }}
       runner_image: ""
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}

@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.11.0] - 2026-12-05
+
+### Added
+
+- dockle runs on the loaded image. FATAL fails the build. WARN does not.
+- `container-published-rescan` can verify a keyless signature and an SLSA provenance attestation.
+- Self-CI calls `ops-repo-ci`, the suppression diff, and CodeQL for GitHub Actions.
+
+### Changed
+
+- Guardrails 1.19.1 and github-scaffold 1.18.0. Callers pin commondevops v6.15.0.
+- Reusable concurrency groups no longer include `github.run_id`.
+- The security aggregate includes the Debian rescan. Scheduled minutes moved by one so GitHub re-registers the workflow actor.
+- Dockerfile comments name the ci-lint 6.8.0 digests they pin.
+
 ## [6.10.0] - 2026-11-24
 
 ### Added

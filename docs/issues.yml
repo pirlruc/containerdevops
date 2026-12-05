@@ -1610,7 +1610,7 @@ milestones:
               - DOCKER-LINT-001
 
       - id: CDO-DOCKLE-001
-        status: open
+        status: done
         title: Fail a published image on a dockle FATAL
         decision: >-
           In the context of a published image, facing CIS findings hadolint
@@ -1626,7 +1626,7 @@ milestones:
           - DOCKER-LINT-005
         tasks:
           - id: CDO-DOCKLE-001-T1
-            status: open
+            status: done
             title: Add the dockle job
             instructions:
               files:
@@ -1972,8 +1972,39 @@ milestones:
         guardrail_refs:
         - CI-047
 
+    - id: CDO-SIGN-001
+      status: done
+      title: Verify a published image signature and its provenance
+      decision: >-
+        In the context of a published image, facing a digest pin that does
+        not name the publisher, we decided keyless cosign verification of
+        the signature and the SLSA provenance, to achieve SC-SIGN-002 and
+        SC-PROV-001, accepting that an unsigned tag stays unverified until
+        the next signed publish.
+      overview:
+        problem: The published-image rescan does not check who signed the digest.
+        goal: A caller can require a GitHub OIDC signature and an SLSA attestation.
+      acceptance_criteria:
+      - verify_signature runs cosign verify and cosign verify-attestation
+      - The identity regexp defaults to the repository owner
+      guardrail_refs:
+      - SC-SIGN-002
+      - SC-PROV-001
+      tasks:
+      - id: CDO-SIGN-001-T1
+        status: done
+        title: Add the verify script and the rescan inputs
+        instructions:
+          files:
+          - scripts/verify-image-signature.sh
+          - .github/workflows/container-published-rescan.yml
+        verification:
+        - sh -n scripts/verify-image-signature.sh
+        guardrail_refs:
+        - SC-SIGN-002
+
   - name: Image measurement
-    status: open
+    status: done
     epics:
     - id: CDO-SIZE-001
       status: done
@@ -2010,7 +2041,7 @@ milestones:
         - DOCKER-PERF-003
 
   - name: Compose smoke
-    status: open
+    status: done
     epics:
     - id: CDO-SMOKE-002
       status: done
