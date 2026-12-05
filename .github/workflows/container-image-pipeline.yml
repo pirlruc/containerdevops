@@ -110,6 +110,11 @@ on:
         required: false
         type: boolean
         default: false
+      scripts_ref:
+        description: containerdevops SHA for script checkouts. Cross-repo callers pass the uses pin (CI-034). Empty uses github.sha.
+        required: false
+        type: string
+        default: ""
     secrets:
       checkout_token:
         required: false
@@ -139,7 +144,7 @@ jobs:
     with:
       dockerfile: ${{ inputs.dockerfile }}
       working_directory: .
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       runner_image: ""
       run_infra_lint: true
       run_secrets_scan: true
@@ -160,7 +165,7 @@ jobs:
     with:
       dockerfile: ${{ inputs.dockerfile_alpine }}
       working_directory: .
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       runner_image: ""
       run_infra_lint: false
       run_secrets_scan: true
@@ -186,7 +191,7 @@ jobs:
       artifact_name: container-image-debian
       handoff_package: ${{ inputs.image_name }}
       structure_test_config: ${{ inputs.structure_test_config }}
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
       size_class: ${{ inputs.size_class }}
       image_title: ${{ inputs.image_name }}
@@ -216,7 +221,7 @@ jobs:
       artifact_name: container-image-alpine
       handoff_package: ${{ inputs.image_name }}
       structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
       size_class: ${{ inputs.size_class }}
       image_title: ${{ inputs.image_name }}
@@ -244,7 +249,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-results-debian
       sarif_category: trivy-image-debian
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: library
       ignorefile: ${{ inputs.ignorefile }}
       blocking: ${{ inputs.blocking }}
@@ -266,7 +271,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-results-alpine
       sarif_category: trivy-image-alpine
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: library
       ignorefile: ${{ inputs.ignorefile }}
       blocking: ${{ inputs.blocking }}
@@ -287,7 +292,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-posture-debian
       sarif_category: trivy-posture-debian
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: os,library
       ignorefile: none
       blocking: false
@@ -309,7 +314,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-posture-alpine
       sarif_category: trivy-posture-alpine
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: os,library
       ignorefile: none
       blocking: false
@@ -330,7 +335,7 @@ jobs:
       dockerfile: ${{ inputs.dockerfile }}
       image_name: ${{ inputs.image_name }}
       dockerhub_image: ${{ inputs.dockerhub_image }}
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
       tag_suffix: ${{ inputs.debian_tag_suffix }}
       tag_alias_unsuffixed: ${{ inputs.unsuffixed_owner == 'debian' }}
@@ -374,7 +379,7 @@ jobs:
       dockerfile: ${{ inputs.dockerfile_alpine }}
       image_name: ${{ inputs.image_name }}
       dockerhub_image: ${{ inputs.dockerhub_image }}
-      scripts_ref: ${{ github.sha }}
+      scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
       tag_suffix: -alpine
       tag_alias_unsuffixed: ${{ inputs.unsuffixed_owner == 'alpine' }}
