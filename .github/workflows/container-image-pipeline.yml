@@ -202,6 +202,8 @@ jobs:
       dhi_login: ${{ inputs.dhi_login }}
     secrets:
       ghcr_token: ${{ secrets.ghcr_token }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   build-alpine:
     needs: [lint-alpine]
@@ -232,6 +234,8 @@ jobs:
       dhi_login: ${{ inputs.dhi_login }}
     secrets:
       ghcr_token: ${{ secrets.ghcr_token }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   scan:
     needs: build
