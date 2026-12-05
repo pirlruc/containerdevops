@@ -30,7 +30,8 @@ Shared infra/secrets/supply-chain forward to
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.12.1` linux/amd64 `sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb`. Index `sha256:3a9b178cd2a40e5e235dec424e8b70fa128045f663e3bfbd1fefb20192d5bde4` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.12.1-debian` linux/amd64 `sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6`. Index `sha256:d0211bd6160958ef488a00868048b43968bbaf27a1885bbb7de1cb6eea0ff41b` |
 | commondevops security orchestrator | tag **v6.17.1** → `765871512ca56f4a0e564249179d14ad9ad919a6` |
-| commondevops self-CI ops job | `559d95e4f9fa1136e2511411123a226d96698405` (horizon check runs the commondevops script on this tree). Other self-CI calls stay on v6.16.1. |
+| commondevops self-CI ops job | `559d95e4f9fa1136e2511411123a226d96698405` (horizon check runs the commondevops script on this tree). |
+| commondevops scaffold verify | `3780da6082b7f9b1402a7ce398c7ab5c4dff9d0a`. It does not clone github-scaffold. Other self-CI calls stay on v6.16.1. |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.10.1` digest `sha256:9e3fa55713747600a8088912d9fd92366eeaf63e01902c9de3d550a0edde58a6` |
 | `CI_BASE` (ci-lint alpine) | `6.8.0-alpine` digest `sha256:adaa142df825e1532a799f57004d969fb2899a41d6c2b768ed06c6ded1099007` |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |

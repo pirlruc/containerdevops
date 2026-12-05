@@ -76,10 +76,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@3780da6082b7f9b1402a7ce398c7ab5c4dff9d0a # vendored issue-sync
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
+      scripts_ref: 3780da6082b7f9b1402a7ce398c7ab5c4dff9d0a
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
