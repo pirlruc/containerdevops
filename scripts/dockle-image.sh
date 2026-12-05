@@ -14,5 +14,5 @@ docker run --rm \
 	--exit-code 1 \
 	--exit-level fatal \
 	--ignore DKL-LI-0002 \
-	--accept-filename settings.py \
+	--accept-file settings.py \
 	"${image}"
