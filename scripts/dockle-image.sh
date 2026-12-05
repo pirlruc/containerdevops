@@ -2,6 +2,7 @@
 # DOCKER-LINT-005. FATAL fails. WARN is printed and does not fail.
 # DKL-LI-0002 flags the single ci user as a duplicate of itself when the
 # uid and the gid are both 1000. That is not a second account.
+# settings.py is the semgrep and mcp module name, not a credential file.
 set -eu
 
 image="${1:?image ref}"
@@ -13,4 +14,5 @@ docker run --rm \
 	--exit-code 1 \
 	--exit-level fatal \
 	--ignore DKL-LI-0002 \
+	--accept-filename settings.py \
 	"${image}"
