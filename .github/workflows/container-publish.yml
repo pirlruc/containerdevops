@@ -480,14 +480,18 @@ jobs:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           OWNER: ${{ steps.owner.outputs.owner }}
           IMAGE_NAME: ${{ inputs.image_name }}
+          REGISTRY_TOKEN: ${{ github.token }}
+          REGISTRY_USERNAME: ${{ github.actor }}
         run: |
           digest="${IMAGE_DIGEST}"
           image="ghcr.io/${OWNER}/${IMAGE_NAME}@${digest}"
           # One signature on the digest. Tags resolve to it (SC-SIGN-002).
           cosign sign --yes "${image}"
+          # The provenance attestation is pushed by the next step.
           bash _containerdevops/scripts/verify-image-signature.sh \
             "${image}" \
-            "^https://github.com/${OWNER}/"
+            "^https://github.com/${OWNER}/" \
+            signature
 
       - name: Attest provenance
         if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
@@ -497,3 +501,20 @@ jobs:
           subject-name: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+
+      - name: Verify provenance
+        if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
+        continue-on-error: ${{ env.ADVISORY == 'true' }}
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          OWNER: ${{ steps.owner.outputs.owner }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          REGISTRY_TOKEN: ${{ github.token }}
+          REGISTRY_USERNAME: ${{ github.actor }}
+        run: |
+          digest="${IMAGE_DIGEST}"
+          image="ghcr.io/${OWNER}/${IMAGE_NAME}@${digest}"
+          bash _containerdevops/scripts/verify-image-signature.sh \
+            "${image}" \
+            "^https://github.com/${OWNER}/" \
+            attestation
