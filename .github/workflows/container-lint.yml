@@ -104,7 +104,7 @@ permissions: {}
 
 # CI-002. dockerfile differs per variant lint.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}', github.workflow, inputs.dockerfile) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.ref, inputs.dockerfile) }}
   cancel-in-progress: true
 
 env:
@@ -251,13 +251,13 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
+    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
     with:
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
       shell_scripts: ${{ inputs.shell_scripts }}
       dockerfiles: ""
-      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
+      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
       container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
       concurrency_suffix: ${{ inputs.dockerfile }}
       container_username: ${{ inputs.container_username }}
@@ -271,11 +271,11 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
     with:
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
-      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
+      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
       container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
       concurrency_suffix: ${{ inputs.dockerfile }}
       container_username: ${{ inputs.container_username }}

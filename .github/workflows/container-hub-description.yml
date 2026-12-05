@@ -49,7 +49,7 @@ permissions:
 
 # One group per image in this run so parallel callers do not cancel each other (CI-002).
 concurrency:
-  group: hub-overview-${{ inputs.dockerhub_image }}
+  group: hub-overview-${{ github.workflow }}-${{ github.ref }}-${{ inputs.dockerhub_image }}
   cancel-in-progress: true
 
 jobs:

@@ -203,7 +203,7 @@ permissions: {}
 
 # CI-002. tag_suffix differs per variant publish.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}', github.workflow, inputs.tag_suffix) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.ref, inputs.tag_suffix) }}
   cancel-in-progress: true
 
 env:
@@ -478,13 +478,16 @@ jobs:
         env:
           COSIGN_YES: "true"
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-          META_TAGS: ${{ steps.meta.outputs.tags }}
+          OWNER: ${{ steps.owner.outputs.owner }}
+          IMAGE_NAME: ${{ inputs.image_name }}
         run: |
           digest="${IMAGE_DIGEST}"
-          while IFS= read -r tag; do
-            [[ -z "${tag}" ]] && continue
-            cosign sign --yes "${tag}@${digest}"
-          done <<< "${META_TAGS}"
+          image="ghcr.io/${OWNER}/${IMAGE_NAME}@${digest}"
+          # One signature on the digest. Tags resolve to it (SC-SIGN-002).
+          cosign sign --yes "${image}"
+          bash _containerdevops/scripts/verify-image-signature.sh \
+            "${image}" \
+            "^https://github.com/${OWNER}/"
 
       - name: Attest provenance
         if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'

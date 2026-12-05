@@ -30,8 +30,8 @@ DIVE_SHA256="${DIVE_SHA256:-0970549eb4a306f8825a84145a2534153badb4d7dcf3febd1967
 CST_VERSION="${CST_VERSION:-1.22.1}"
 CST_SHA256="${CST_SHA256:-fa35e89512a8978585f76cf41397956d2e3a30c62c2ad3fb857b1597074d14ca}"
 # https://github.com/sigstore/cosign/releases
-COSIGN_VERSION="${COSIGN_VERSION:-2.4.3}"
-COSIGN_SHA256="${COSIGN_SHA256:-caaad125acef1cb81d58dcdc454a1e429d09a750d1e9e2b3ed1aed8964454708}"
+COSIGN_VERSION="${COSIGN_VERSION:-3.1.6}"
+COSIGN_SHA256="${COSIGN_SHA256:-318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6}"
 # https://github.com/rhysd/actionlint/releases
 ACTIONLINT_VERSION="${ACTIONLINT_VERSION:-1.7.12}"
 ACTIONLINT_SHA256="${ACTIONLINT_SHA256:-8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8}"
@@ -82,14 +82,14 @@ install_if_missing() {
 }
 
 install_if_missing hadolint bash -c "
-  curl -sSfL -o '${DEST}/hadolint' \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o '${DEST}/hadolint' \
     'https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64'
   verify_sha256 '${DEST}/hadolint' '${HADOLINT_SHA256}'
   chmod +x '${DEST}/hadolint'
 "
 
 install_if_missing shellcheck bash -c "
-  curl -sSfL -o /tmp/shellcheck.txz \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o /tmp/shellcheck.txz \
     'https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz'
   verify_sha256 /tmp/shellcheck.txz '${SHELLCHECK_SHA256}'
   tar -xJf /tmp/shellcheck.txz -C /tmp
@@ -100,7 +100,7 @@ install_if_missing shellcheck bash -c "
 
 # Direct release tarball — aqua install.sh is flaky under Actions rate limits.
 install_if_missing trivy bash -c "
-  curl -sSfL -o /tmp/trivy.tgz \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o /tmp/trivy.tgz \
     'https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz'
   verify_sha256 /tmp/trivy.tgz '${TRIVY_SHA256}'
   tar -xzf /tmp/trivy.tgz -C '${DEST}' trivy
@@ -108,7 +108,7 @@ install_if_missing trivy bash -c "
 "
 
 install_if_missing syft bash -c "
-  curl -sSfL -o /tmp/syft.tgz \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o /tmp/syft.tgz \
     'https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz'
   verify_sha256 /tmp/syft.tgz '${SYFT_SHA256}'
   tar -xzf /tmp/syft.tgz -C '${DEST}' syft
@@ -116,7 +116,7 @@ install_if_missing syft bash -c "
 "
 
 install_if_missing grype bash -c "
-  curl -sSfL -o /tmp/grype.tgz \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o /tmp/grype.tgz \
     'https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz'
   verify_sha256 /tmp/grype.tgz '${GRYPE_SHA256}'
   tar -xzf /tmp/grype.tgz -C '${DEST}' grype
@@ -124,7 +124,7 @@ install_if_missing grype bash -c "
 "
 
 install_if_missing dive bash -c "
-  curl -sSfL -o /tmp/dive.tgz \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o /tmp/dive.tgz \
     'https://github.com/wagoodman/dive/releases/download/v${DIVE_VERSION}/dive_${DIVE_VERSION}_linux_amd64.tar.gz'
   verify_sha256 /tmp/dive.tgz '${DIVE_SHA256}'
   tar -xzf /tmp/dive.tgz -C '${DEST}' dive
@@ -132,21 +132,21 @@ install_if_missing dive bash -c "
 "
 
 install_if_missing container-structure-test bash -c "
-  curl -sSfL -o '${DEST}/container-structure-test' \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o '${DEST}/container-structure-test' \
     'https://github.com/GoogleContainerTools/container-structure-test/releases/download/v${CST_VERSION}/container-structure-test-linux-amd64'
   verify_sha256 '${DEST}/container-structure-test' '${CST_SHA256}'
   chmod +x '${DEST}/container-structure-test'
 "
 
 install_if_missing cosign bash -c "
-  curl -sSfL -o '${DEST}/cosign' \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o '${DEST}/cosign' \
     'https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64'
   verify_sha256 '${DEST}/cosign' '${COSIGN_SHA256}'
   chmod +x '${DEST}/cosign'
 "
 
 install_if_missing actionlint bash -c "
-  curl -sSfL -o /tmp/actionlint.tgz \
+  curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o /tmp/actionlint.tgz \
     'https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz'
   verify_sha256 /tmp/actionlint.tgz '${ACTIONLINT_SHA256}'
   tar -xzf /tmp/actionlint.tgz -C '${DEST}' actionlint
