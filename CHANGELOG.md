@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.12.0] - 2026-12-05
+
 ### Changed
 
 - Cosign sign and verify both use 3.1.6. Publish signs the digest once and verifies it in the same job. Attestation verify uses the SLSA v1 predicate.
