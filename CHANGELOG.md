@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- Local CI runs the call-side concurrency check (CI-058).
+
 - The scheduled security workflow calls `devops-security-orchestrator` at commondevops v6.17.1. KICS stays in this repository. Published ci-container rescans still verify the cosign 3.1.6 signature. No tag.
 
 - `container-image-pipeline` can skip Alpine and can give the unsuffixed tag to Debian. Defaults stay Alpine-owned unsuffixed tags, so ci-container is unchanged.

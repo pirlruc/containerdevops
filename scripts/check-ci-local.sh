@@ -24,6 +24,9 @@ echo "==> submodule pins"
 sh scripts/check-submodule-pins.sh
 
 run_tool actionlint actionlint -color=false .github/workflows/*.yml
+
+echo "==> concurrency groups (CI-058)"
+python3 scripts/check_concurrency_groups.py .github/workflows
 run_tool shellcheck shellcheck scripts/*.sh
 run_tool hadolint hadolint docker/ci-container/Dockerfile docker/ci-container/Dockerfile.alpine
 
