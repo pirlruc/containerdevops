@@ -19,9 +19,10 @@ on:
         required: true
         type: string
       dockerfile_alpine:
-        description: Alpine Dockerfile
-        required: true
+        description: Alpine Dockerfile. Required when include_alpine is true.
+        required: false
         type: string
+        default: ""
       structure_test_config:
         description: container-structure-test config
         required: true
@@ -35,9 +36,10 @@ on:
         required: true
         type: string
       description_alpine:
-        description: Alpine image description
-        required: true
+        description: Alpine image description. Required when include_alpine is true.
+        required: false
         type: string
+        default: ""
       dockerhub_image:
         description: Docker Hub repository
         required: true
@@ -78,6 +80,21 @@ on:
         description: commondevops SHA for the digest write-back (CI-034)
         required: true
         type: string
+      include_alpine:
+        description: Build and publish the Alpine variant
+        required: false
+        type: boolean
+        default: true
+      unsuffixed_owner:
+        description: Variant that also publishes the unsuffixed tag. alpine or debian.
+        required: false
+        type: string
+        default: alpine
+      debian_tag_suffix:
+        description: Suffix on the Debian tag. Empty publishes only the unsuffixed tag.
+        required: false
+        type: string
+        default: "-debian"
     secrets:
       checkout_token:
         required: false
@@ -117,6 +134,7 @@ jobs:
 
   lint-alpine:
     if: >-
+      inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -137,7 +155,7 @@ jobs:
 
   # Build/scan on PR once CI_BASE resolves from GHCR.
   build:
-    needs: [lint, lint-alpine]
+    needs: [lint]
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -166,8 +184,9 @@ jobs:
       ghcr_token: ${{ secrets.ghcr_token }}
 
   build-alpine:
-    needs: [lint, lint-alpine]
+    needs: [lint-alpine]
     if: >-
+      inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -218,6 +237,7 @@ jobs:
   scan-alpine:
     needs: build-alpine
     if: >-
+      inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -260,6 +280,7 @@ jobs:
   scan-posture-alpine:
     needs: build-alpine
     if: >-
+      inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -296,8 +317,8 @@ jobs:
       dockerhub_image: ${{ inputs.dockerhub_image }}
       scripts_ref: ${{ github.sha }}
       platforms: linux/amd64
-      tag_suffix: -debian
-      tag_alias_unsuffixed: false
+      tag_suffix: ${{ inputs.debian_tag_suffix }}
+      tag_alias_unsuffixed: ${{ inputs.unsuffixed_owner == 'debian' }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description }}
       image_documentation: ${{ inputs.documentation_url }}
@@ -324,6 +345,7 @@ jobs:
   publish-alpine:
     needs: [build-alpine, scan-alpine]
     if: >-
+      inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       inputs.publish
     permissions:
@@ -340,7 +362,7 @@ jobs:
       scripts_ref: ${{ github.sha }}
       platforms: linux/amd64
       tag_suffix: -alpine
-      tag_alias_unsuffixed: true
+      tag_alias_unsuffixed: ${{ inputs.unsuffixed_owner == 'alpine' }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description_alpine }}
       image_documentation: ${{ inputs.documentation_url }}
@@ -378,7 +400,7 @@ jobs:
 
   cleanup-alpine:
     needs: [build-alpine, scan-alpine, publish-alpine]
-    if: always() && needs.build-alpine.outputs.handoff_tag != '' && needs.publish-alpine.result != 'success'
+    if: always() && inputs.include_alpine && needs.build-alpine.outputs.handoff_tag != '' && needs.publish-alpine.result != 'success'
     permissions:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
@@ -392,7 +414,7 @@ jobs:
     if: >-
       github.event_name == 'release' &&
       needs.publish.result == 'success' &&
-      needs.publish-alpine.result == 'success'
+      (needs.publish-alpine.result == 'success' || needs.publish-alpine.result == 'skipped')
     permissions:
       contents: write
       packages: read
@@ -400,4 +422,4 @@ jobs:
     with:
       scripts_ref: ${{ inputs.commondevops_ref }}
       images: >-
-        ${{ format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}-debian ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
+        ${{ inputs.include_alpine && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}

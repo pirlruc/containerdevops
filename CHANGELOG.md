@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- `container-image-pipeline` can skip Alpine and can give the unsuffixed tag to Debian. Defaults stay Alpine-owned unsuffixed tags, so ci-container is unchanged.
+
 - The scheduled rescan reads the published 6.12.1 linux/amd64 digests and verifies the cosign 3.1.6 signature. No tag: a tag would publish the image again.
 
 ## [6.12.1] - 2026-12-05
