@@ -5,7 +5,7 @@ name: Containerdevops Security (scheduled)
 
 on:
   schedule:
-    # Weekly Tuesday 06:17 UTC
+    # Weekly Tuesday 06:18 UTC
     - cron: "18 6 * * 2"
   push:
     branches: [main]
@@ -89,8 +89,8 @@ jobs:
 
   # The published tag is the last release. A pull request cannot change it, so
   # the rescan stays on schedule and dispatch. Categories match ci-container-image.yml
-  # so a default-branch upload can close the release alerts. 6.10.0 Alpine linux/amd64.
-  # The unsuffixed tag and 6.10.0-alpine share this manifest.
+  # so a default-branch upload can close the release alerts. 6.11.0 Alpine linux/amd64.
+  # The unsuffixed tag and 6.11.0-alpine share this manifest.
   published-image-rescan:
     if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
@@ -100,7 +100,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.10.0@sha256:ad14b9177a861bb109d8c0755c59adea281a179d39d278de40705f8222e0dd3b
+      image: ghcr.io/pirlruc/ci-container:6.11.0@sha256:3bae79b9fa625400b60a630a884071d1bfffb11c3ddafebbeff0fa271ff04834
       scripts_ref: ${{ github.sha }}
       pkg_types: library
       ignorefile: docker/ci-container/.trivyignore.yaml
@@ -117,7 +117,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.10.0-debian@sha256:0f3bf481aa1130cf0169e9564426f05209689303db8b0deb094bdecb2bc87556
+      image: ghcr.io/pirlruc/ci-container:6.11.0-debian@sha256:fc29ebdbbfaa28b83d47606d7e9b9f1c4375cad3394466ad13cca6ae3b32f114
       scripts_ref: ${{ github.sha }}
       pkg_types: library
       ignorefile: docker/ci-container/.trivyignore.yaml
@@ -136,7 +136,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.10.0@sha256:ad14b9177a861bb109d8c0755c59adea281a179d39d278de40705f8222e0dd3b
+      image: ghcr.io/pirlruc/ci-container:6.11.0@sha256:3bae79b9fa625400b60a630a884071d1bfffb11c3ddafebbeff0fa271ff04834
       scripts_ref: ${{ github.sha }}
       pkg_types: os,library
       ignorefile: none
@@ -153,7 +153,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.10.0-debian@sha256:0f3bf481aa1130cf0169e9564426f05209689303db8b0deb094bdecb2bc87556
+      image: ghcr.io/pirlruc/ci-container:6.11.0-debian@sha256:fc29ebdbbfaa28b83d47606d7e9b9f1c4375cad3394466ad13cca6ae3b32f114
       scripts_ref: ${{ github.sha }}
       pkg_types: os,library
       ignorefile: none
