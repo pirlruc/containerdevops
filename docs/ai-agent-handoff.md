@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `feature-ops-wave-4`. Release target **6.11.0**. Guardrails 1.19.1 (`3d40403`), scaffold 1.18.0 (`a9a98af`), commondevops v6.15.0. The registry image stays **6.8.1** until a scan shows fewer posture alerts. |
+| **Branch** | `main`. Release **6.12.1**. Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.17.1** (`765871512ca56f4a0e564249179d14ad9ad919a6`). Pipeline inputs after 6.12.1 are `5ede3219c123da3cb3ac7ea2b4be60bb24bcdba6`. |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -27,7 +27,8 @@ Shared infra/secrets/supply-chain forward to
 | `docs/guardrails` | tag **1.19.1** → `3d404035e428b60c5f1e942411cfd5058215aa2f` |
 | `.github/scaffold` | tag **1.18.0** → `a9a98af5448e5fafdb9965ab3c6677c86f3fdf39` |
 | methodologies (links only; not a submodule) | tag **1.12.1** |
-| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.8.1` linux/amd64 `sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a`. Index `sha256:2ff93be1e52ac655579f5a92f92aec18b9094ecbc13d5c706975dec54284f671` |
+| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.12.1` linux/amd64 `sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb`. Index `sha256:3a9b178cd2a40e5e235dec424e8b70fa128045f663e3bfbd1fefb20192d5bde4` |
+| `ghcr.io/pirlruc/ci-container` (debian) | `6.12.1-debian` linux/amd64 `sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6`. Index `sha256:d0211bd6160958ef488a00868048b43968bbaf27a1885bbb7de1cb6eea0ff41b` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.8.1-debian` linux/amd64 `sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c`. Index `sha256:43dd684e8499acac223290f320580ac7cbd998e06489af70ddd1c30a8595be86` |
 | commondevops `uses:` / `scripts_ref` | tag **v6.15.0** |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.8.0` digest `sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0` |
@@ -100,7 +101,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Known pitfalls
 
-- **Tuesday schedule:** The 2026-10-27 `startup_failure` was missing `actions: read` on the SARIF jobs. That permission is on the caller now. This account's crons land 6 to 9 hours after the minute in the file. Do not change the cron because a check a few hours later still shows no `schedule` event.
+- **Cosign verify:** the verify container does not see the host docker login. The publish job passes the job token. Signature verify runs after sign. Attestation verify runs after the provenance push. The 6.12.0 release signed the digest and failed the in-job verify. 6.12.1 publishes signatures that `verify_signature` can read. Anonymous GHCR pulls of this package return 401.
+- **Tuesday schedule:** The actor re-registration theory is disproven. A cron is late only after 24 hours past the window. No `schedule` event has landed since 2026-10-30. The 2026-10-27 `startup_failure` was missing `actions: read` on the SARIF jobs. That permission is on the caller now. Do not move the cron to force an event.
 - **Call concurrency:** `github.workflow` inside a reusable workflow is the caller name. `container-iac` and `container-compose-smoke` used `call-<caller>-<run id>`, so a caller that runs both cancelled one job immediately. The groups are now `call-iac-<run id>` and `call-smoke-<run id>`.
 - **Host tool PATH:** `install-container-tools.sh` installs into `$HOME/.local/bin` and appends that directory to `GITHUB_PATH`. A self-hosted runner does not put `~/.local/bin` on the default PATH, so a later step cannot see hadolint without that append.
 - **Release digest append:** `scripts/append-release-digests.sh` must `docker login ghcr.io` with the job token before `imagetools inspect`. Anonymous GHCR pulls of `ci-container` return 401. The awk variable that holds the index digest cannot be named `index`; runner `awk` is gawk and `index` is a builtin. A rerun of the 6.4.0 job checks out tag `6ccc0ab`, so the fixed script is applied to that Release from a checkout of `main`.
@@ -207,9 +209,9 @@ workflows:
 
 ## Suggested next work
 
-1. Confirm PAT expiries before the Tuesday 06:17 UTC token audit. This repo passes `GUARDRAILS_READ_TOKEN` and `COMMONDEVOPS_READ_TOKEN`. It does not have `CONTAINERDEVOPS_READ_TOKEN` or `SCORECARD_TOKEN`.
-2. Republish `ci-container` after 6.7.0 so the image labels include documentation and url. The Hub overview push lives in `hub-description.yml` and calls `container-hub-description.yml` with explicit inputs.
-3. Absorb the Dependabot base-digest pull request and rebuild `ci-container`.
+1. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
+2. A tag publishes ci-container. Digest write-back stays untagged so the recorded digests are not replaced.
+3. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands.
 
 ## Recent history
 
@@ -303,6 +305,8 @@ workflows:
 *Last updated: 2026-11-24 — The 09:45 UTC one-shot did not create a schedule event. The cron is back to 06:17 UTC Tuesday.*
 
 *Last updated: 2026-11-24 — 6.8.0. Rescan pins ci-container 6.7.0. Posture categories refresh on the default branch. login-action 4.8.0. upload-sarif 4.39.3.*
+
+*Last updated: 2026-12-05 — 6.12.1 published. Alpine linux/amd64 `sha256:68f25d12…`, Debian `sha256:e62243f3…`. `verify_signature` is on. Security calls commondevops v6.17.1. DOCKER-SEC-001 review 2026-12-19.*
 
 *Last updated: 2026-12-05 — 6.11.0 published. Rescan pins the 6.11.0 linux/amd64 digests. cosign v3.1.6 does not see the signatures the publish job pushed, so `verify_signature` stays off.*
 
