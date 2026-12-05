@@ -1,7 +1,7 @@
 name: Containerdevops Security (scheduled)
 
-# Time-varying gates: secrets/SAST, image rescan, KICS, Scorecard-adjacent supply chain.
-# Deterministic lint stays on push/PR (containerdevops-ci.yml).
+# Time-varying gates. Deterministic lint stays on containerdevops-ci.yml.
+# The shared jobs live in devops-security-orchestrator. KICS stays here.
 
 on:
   schedule:
@@ -25,53 +25,30 @@ concurrency:
 permissions: {}
 
 jobs:
-  secrets-sast:
+  security:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
-    with:
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      working_directory: .
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
-      container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
-  supply-chain:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions:
-      contents: read
-      actions: read
-      packages: read
-      security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
-    with:
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      working_directory: .
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
-      container_image: ghcr.io/pirlruc/ci-supply-chain@sha256:cceea28e7719138294d11396fa3b9ebdb078d5997de6b4454b9e3f14e33d5133
-  scorecard:
-    if: >-
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.repository.fork == false
-    permissions:
-      contents: read
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/common-scorecard.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@765871512ca56f4a0e564249179d14ad9ad919a6 # v6.17.1
     with:
-      blocking: false
-      publish_results: false
+      scripts_ref: 765871512ca56f4a0e564249179d14ad9ad919a6
+      container_scripts_ref: 5ede3219c123da3cb3ac7ea2b4be60bb24bcdba6
+      rescans: |
+        [
+          {"image":"ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-alpine","blocking":true,"verify_signature":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-debian","blocking":true,"verify_signature":true}
+        ]
+      posture_rescans: |
+        [
+          {"image":"ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-alpine","verify_signature":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-debian","verify_signature":true}
+        ]
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
-
-  token-audit:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-token-audit.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
-    with:
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
-    secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
 
@@ -87,92 +64,13 @@ jobs:
       scripts_ref: ${{ github.sha }}
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
 
-  # The published tag is the last release. A pull request cannot change it, so
-  # the rescan stays on schedule and dispatch. Categories match ci-container-image.yml
-  # so a default-branch upload can close the release alerts. 6.12.1 Alpine linux/amd64.
-  # The unsuffixed tag and 6.12.1-alpine share this manifest. Signatures are cosign 3.1.6.
-  published-image-rescan:
-    if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-      packages: read
-    uses: ./.github/workflows/container-published-rescan.yml
-    with:
-      image: ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb
-      scripts_ref: ${{ github.sha }}
-      pkg_types: library
-      ignorefile: docker/ci-container/.trivyignore.yaml
-      sarif_category: trivy-image-alpine
-      results_artifact: published-ci-container-alpine
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      verify_signature: true
-
-  published-image-rescan-debian:
-    if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-      packages: read
-    uses: ./.github/workflows/container-published-rescan.yml
-    with:
-      image: ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6
-      scripts_ref: ${{ github.sha }}
-      pkg_types: library
-      ignorefile: docker/ci-container/.trivyignore.yaml
-      sarif_category: trivy-image-debian
-      results_artifact: published-ci-container-debian
-      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      verify_signature: true
-
-  # Advisory OS scan. Same category the image workflow uploads, so a
-  # default-branch run closes the alerts that a tag upload cannot.
-  published-posture-alpine:
-    if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-      packages: read
-    uses: ./.github/workflows/container-published-rescan.yml
-    with:
-      image: ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb
-      scripts_ref: ${{ github.sha }}
-      pkg_types: os,library
-      ignorefile: none
-      verify_signature: true
-      sarif_category: trivy-posture-alpine
-      results_artifact: published-posture-alpine
-      blocking: false
-
-  published-posture-debian:
-    if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-      packages: read
-    uses: ./.github/workflows/container-published-rescan.yml
-    with:
-      image: ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6
-      scripts_ref: ${{ github.sha }}
-      pkg_types: os,library
-      ignorefile: none
-      verify_signature: true
-      sarif_category: trivy-posture-debian
-      results_artifact: published-posture-debian
-      blocking: false
-
-  # CI-044. Posture scans stay advisory. Blocking jobs fail the aggregate.
+  # The orchestrator already aggregates its own jobs. This one adds KICS.
   security-aggregate:
     if: always()
-    needs: [secrets-sast, supply-chain, scorecard, token-audit, iac, published-image-rescan, published-image-rescan-debian, published-posture-alpine, published-posture-debian]
+    needs: [security, iac]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@765871512ca56f4a0e564249179d14ad9ad919a6 # v6.17.1
     with:
       results: ${{ toJSON(needs) }}
-      advisory_jobs: '["published-posture-alpine","published-posture-debian"]'
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
+      scripts_ref: 765871512ca56f4a0e564249179d14ad9ad919a6
