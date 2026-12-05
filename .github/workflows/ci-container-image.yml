@@ -77,7 +77,7 @@ jobs:
       verify_command: /bin/true
       blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
       publish: ${{ github.event_name == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
-      commondevops_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
+      commondevops_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       ghcr_token: ${{ secrets.GHCR_READ_TOKEN }}

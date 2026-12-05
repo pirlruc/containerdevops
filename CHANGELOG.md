@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Tool downloads retry transport failures (CI-054).
 - ci-container builds on the current golang donor and ci-lint 6.10.1 debian.
 - `ci-container-image` calls `container-image-pipeline`, which writes release digests through commondevops.
+- Callers pin commondevops v6.16.1. The security workflow uses `common-security-aggregate`. Posture scans stay advisory.
 - The scheduled rescan reads the published 6.11.0 linux/amd64 digests.
 
 ## [6.11.0] - 2026-12-05
