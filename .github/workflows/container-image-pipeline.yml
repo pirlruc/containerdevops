@@ -27,6 +27,11 @@ on:
         description: container-structure-test config
         required: true
         type: string
+      structure_test_config_alpine:
+        description: Alpine structure-test config. Defaults to structure_test_config.
+        required: false
+        type: string
+        default: ""
       ignorefile:
         description: Trivy ignore file for the library scan
         required: true
@@ -210,7 +215,7 @@ jobs:
       image_name: ${{ inputs.image_name }}:ci-alpine
       artifact_name: container-image-alpine
       handoff_package: ${{ inputs.image_name }}
-      structure_test_config: ${{ inputs.structure_test_config }}
+      structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
       scripts_ref: ${{ github.sha }}
       platforms: linux/amd64
       size_class: ${{ inputs.size_class }}
@@ -380,7 +385,7 @@ jobs:
       image_vendor: pirlruc
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
-      structure_test_config: ${{ inputs.structure_test_config }}
+      structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
       sign: ${{ github.event.repository.visibility == 'public' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
