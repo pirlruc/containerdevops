@@ -30,8 +30,9 @@ Shared infra/secrets/supply-chain forward to
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.12.1` linux/amd64 `sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb`. Index `sha256:3a9b178cd2a40e5e235dec424e8b70fa128045f663e3bfbd1fefb20192d5bde4` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.12.1-debian` linux/amd64 `sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6`. Index `sha256:d0211bd6160958ef488a00868048b43968bbaf27a1885bbb7de1cb6eea0ff41b` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.8.1-debian` linux/amd64 `sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c`. Index `sha256:43dd684e8499acac223290f320580ac7cbd998e06489af70ddd1c30a8595be86` |
-| commondevops `uses:` / `scripts_ref` | tag **v6.15.0** |
-| `CI_BASE` (ci-lint debian, unsuffixed) | `6.8.0` digest `sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0` |
+| commondevops security orchestrator | tag **v6.17.1** → `765871512ca56f4a0e564249179d14ad9ad919a6` |
+| commondevops self-CI ops job | `03f0d0341f2b264f254769497813acb03916ac92` (ignore-horizon input). Other self-CI calls stay on v6.16.1. |
+| `CI_BASE` (ci-lint debian, unsuffixed) | `6.10.1` digest `sha256:9e3fa55713747600a8088912d9fd92366eeaf63e01902c9de3d550a0edde58a6` |
 | `CI_BASE` (ci-lint alpine) | `6.8.0-alpine` digest `sha256:adaa142df825e1532a799f57004d969fb2899a41d6c2b768ed06c6ded1099007` |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
 | `docker/build-push-action` | `7.4.0` → `c3c9e263…` |
@@ -103,7 +104,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 - **Cosign verify:** the verify container does not see the host docker login. The publish job passes the job token. Signature verify runs after sign. Attestation verify runs after the provenance push. The 6.12.0 release signed the digest and failed the in-job verify. 6.12.1 publishes signatures that `verify_signature` can read. Anonymous GHCR pulls of this package return 401.
 - **Tuesday schedule:** The actor re-registration theory is disproven. A cron is late only after 24 hours past the window. No `schedule` event has landed since 2026-10-30. The 2026-10-27 `startup_failure` was missing `actions: read` on the SARIF jobs. That permission is on the caller now. Do not move the cron to force an event.
-- **Call concurrency:** `github.workflow` inside a reusable workflow is the caller name. `container-iac` and `container-compose-smoke` used `call-<caller>-<run id>`, so a caller that runs both cancelled one job immediately. The groups are now `call-iac-<run id>` and `call-smoke-<run id>`.
+- **Call concurrency:** the call-side group names `github.workflow` and `github.ref`. It does not use `github.run_id`. `scripts/check_concurrency_groups.py` checks that on every pull request.
 - **Host tool PATH:** `install-container-tools.sh` installs into `$HOME/.local/bin` and appends that directory to `GITHUB_PATH`. A self-hosted runner does not put `~/.local/bin` on the default PATH, so a later step cannot see hadolint without that append.
 - **Release digest append:** `scripts/append-release-digests.sh` must `docker login ghcr.io` with the job token before `imagetools inspect`. Anonymous GHCR pulls of `ci-container` return 401. The awk variable that holds the index digest cannot be named `index`; runner `awk` is gawk and `index` is a builtin. A rerun of the 6.4.0 job checks out tag `6ccc0ab`, so the fixed script is applied to that Release from a checkout of `main`.
 - **Size class:** CI toolchain images pass `size_class: ci_toolchain` so
@@ -211,7 +212,8 @@ workflows:
 
 1. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
 2. A tag publishes ci-container. Digest write-back stays untagged so the recorded digests are not replaced.
-3. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands.
+3. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
+4. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
 
 ## Recent history
 
@@ -300,25 +302,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-11-24 — container-compose-smoke takes a stacks list and brings each stack up in order. Published tip is 6.9.0.*
-
-*Last updated: 2026-11-24 — The 09:45 UTC one-shot did not create a schedule event. The cron is back to 06:17 UTC Tuesday.*
-
-*Last updated: 2026-11-24 — 6.8.0. Rescan pins ci-container 6.7.0. Posture categories refresh on the default branch. login-action 4.8.0. upload-sarif 4.39.3.*
-
-*Last updated: 2026-12-05 — 6.12.1 published. Alpine linux/amd64 `sha256:68f25d12…`, Debian `sha256:e62243f3…`. `verify_signature` is on. Security calls commondevops v6.17.1. DOCKER-SEC-001 review 2026-12-19.*
-
-*Last updated: 2026-12-05 — 6.11.0 published. Rescan pins the 6.11.0 linux/amd64 digests. cosign v3.1.6 does not see the signatures the publish job pushed, so `verify_signature` stays off.*
-
-*Last updated: 2026-12-05 — 6.11.0 on feature-ops-wave-4. Guardrails 1.19.1. Scaffold 1.18.0. commondevops v6.15.0.*
-
-*Last updated: 2026-11-24 — Self-CI pins commondevops v6.9.0. No new tag. The image in the registry is still 6.7.0.*
-*Last updated: 2026-11-23 — Hub overview inputs are always the caller's. Guardrails 1.17.0. Scaffold 1.14.0. commondevops v6.7.0.*
-
-*Last updated: 2026-11-15 — `runs_on` on container-iac and container-compose-smoke. Not tagged.*
-
-*Last updated: 2026-11-07 — 6.4.0. Guardrails 1.15.0. Scaffold 1.12.0. commondevops 6.0.1. Literal ci-lint digests in the Dockerfiles.*
-
-*Last updated: 2026-11-07 — Scorecard Code-Review, Fuzzing, and CII-Best-Practices stay open. See docs/scorecard-open-checks.md.*
-
-*Last updated: 2026-11-07 — REL-PUB-005 append logs in to GHCR and avoids the gawk `index` builtin. Published rescan pins ci-container 6.4.0 linux/amd64 `sha256:c4b151f4…`.*
+*Last updated: 2026-12-05 — 6.12.1 published. Security calls commondevops v6.17.1. Self-CI runs the concurrency and ignore-horizon checks. DOCKER-SEC-001 review 2026-12-19.*

@@ -33,6 +33,8 @@ jobs:
           persist-credentials: false
       - name: SC-DEP-004 submodule pin assert
         run: sh scripts/check-submodule-pins.sh
+      - name: CI-058 call-side concurrency groups
+        run: python3 scripts/check_concurrency_groups.py .github/workflows
 
   ops:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -42,15 +44,17 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@03f0d0341f2b264f254769497813acb03916ac92 # horizon checkout
     with:
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
+      scripts_ref: 03f0d0341f2b264f254769497813acb03916ac92
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
       check_published_digests: true
+      check_ignore_horizon: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   suppressions:
     permissions:
