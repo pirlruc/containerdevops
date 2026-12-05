@@ -159,9 +159,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
   Host dive fallback writes `dive-report.json` in the repo (gitignored); do not
   mount `/tmp` for the JSON on Docker Desktop.
 - **Size deviation:** retired. ci-container uses `ci_image_max_size_mb` (2000).
-  REL-CHG-001 is closed by root `CHANGELOG.md`. The repository is public, so publish signs. The 6.8.1 digest has no
-  keyless signature (`cosign verify` reports no matching signatures).
-  `verify_signature` stays off until the next signed publish.
+  REL-CHG-001 is closed by root `CHANGELOG.md`. The repository is public, so publish signs. The 6.11.0 publish job pushed signatures for the linux/amd64 digests. `cosign` 3.1.6 `verify` on those digests still reports no matching signatures, so `verify_signature` stays off.
 - **GHCR handoff:** do **not** delete published GHCR/Packages versions. PR
   cleanup may delete a version only when its tags are solely `ci-run-*`. After
   publish retag the same digest carries `5.0.0`/`latest` — never sweep it.
@@ -305,6 +303,8 @@ workflows:
 *Last updated: 2026-11-24 — The 09:45 UTC one-shot did not create a schedule event. The cron is back to 06:17 UTC Tuesday.*
 
 *Last updated: 2026-11-24 — 6.8.0. Rescan pins ci-container 6.7.0. Posture categories refresh on the default branch. login-action 4.8.0. upload-sarif 4.39.3.*
+
+*Last updated: 2026-12-05 — 6.11.0 published. Rescan pins the 6.11.0 linux/amd64 digests. cosign v3.1.6 does not see the signatures the publish job pushed, so `verify_signature` stays off.*
 
 *Last updated: 2026-12-05 — 6.11.0 on feature-ops-wave-4. Guardrails 1.19.1. Scaffold 1.18.0. commondevops v6.15.0.*
 

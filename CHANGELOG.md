@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- The scheduled rescan reads the published 6.11.0 linux/amd64 digests.
+
 ## [6.11.0] - 2026-12-05
 
 ### Added
