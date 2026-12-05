@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - Local CI and the pins job run the call-side concurrency check (CI-058).
 - Self-CI runs the ignore-horizon check against the pinned pack (DOCKER-SEC-001).
+- Scaffold verify uses the vendored issue-sync script and does not clone github-scaffold.
 
 - The scheduled security workflow calls `devops-security-orchestrator` at commondevops v6.17.1. KICS stays in this repository. Published ci-container rescans still verify the cosign 3.1.6 signature. No tag.
 
