@@ -95,6 +95,16 @@ on:
         required: false
         type: string
         default: "-debian"
+      dhi_login:
+        description: Log in to the Docker Hardened Images registry before build and publish.
+        required: false
+        type: boolean
+        default: false
+      tag_latest:
+        description: Also push the date tag. Release refs still do this when the release is not a prerelease.
+        required: false
+        type: boolean
+        default: false
     secrets:
       checkout_token:
         required: false
@@ -179,7 +189,7 @@ jobs:
       image_documentation: ${{ inputs.documentation_url }}
       image_url: ${{ inputs.documentation_url }}
       blocking: ${{ inputs.blocking }}
-      dhi_login: false
+      dhi_login: ${{ inputs.dhi_login }}
     secrets:
       ghcr_token: ${{ secrets.ghcr_token }}
 
@@ -209,7 +219,7 @@ jobs:
       image_documentation: ${{ inputs.documentation_url }}
       image_url: ${{ inputs.documentation_url }}
       blocking: ${{ inputs.blocking }}
-      dhi_login: false
+      dhi_login: ${{ inputs.dhi_login }}
     secrets:
       ghcr_token: ${{ secrets.ghcr_token }}
 
@@ -329,10 +339,10 @@ jobs:
       structure_test_config: ${{ inputs.structure_test_config }}
       sign: ${{ github.event.repository.visibility == 'public' }}
       blocking: true
-      dhi_login: false
+      dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest
       # from container-publish.yml without passing tag_latest (CDO-WF-003).
-      tag_latest: ${{ github.event_name == 'release' && github.event.release.prerelease == false }}
+      tag_latest: ${{ inputs.tag_latest || (github.event_name == 'release' && github.event.release.prerelease == false) }}
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       verify_platforms: true
       verify_command: ${{ inputs.verify_command }}
@@ -373,10 +383,10 @@ jobs:
       structure_test_config: ${{ inputs.structure_test_config }}
       sign: ${{ github.event.repository.visibility == 'public' }}
       blocking: true
-      dhi_login: false
+      dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest
       # from container-publish.yml without passing tag_latest (CDO-WF-003).
-      tag_latest: ${{ github.event_name == 'release' && github.event.release.prerelease == false }}
+      tag_latest: ${{ inputs.tag_latest || (github.event_name == 'release' && github.event.release.prerelease == false) }}
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       verify_platforms: true
       verify_command: ${{ inputs.verify_command }}
