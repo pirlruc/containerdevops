@@ -2221,3 +2221,43 @@ milestones:
         - actionlint .github/workflows/containerdevops-security.yml
         guardrail_refs:
         - SC-SIGN-002
+
+  - name: Wave 6
+    status: open
+    epics:
+    - id: CDO-SCOPE-001
+      status: done
+      title: Republish ci-container only when the image changed
+      decision: >-
+        In the context of a repository that ships reusable workflows and the
+        ci-container image from one tag line, facing a release event that
+        always republished the image and so left workflow fixes untagged
+        and callers on several untagged pins, we decided the release
+        publishes only when docker/ci-container changed since the previous
+        tag, to achieve one tagged pin per caller under CI-034, accepting
+        that a base refresh must touch docker/ci-container to publish.
+      overview:
+        problem: Every release republished ci-container, so wave 5 workflow fixes stayed untagged and callers pinned untagged commits.
+        goal: A workflow-only tag skips the image jobs and says so in the job summary.
+      acceptance_criteria:
+      - ci-container-image.yml has a release-scope job that diffs docker/ci-container against the previous tag
+      - A skipped publish writes a job summary line naming the previous tag
+      - Schedule, workflow_dispatch, and pull_request still run the pipeline
+      guardrail_refs:
+      - CI-034
+      - REL-PUB-005
+      - CI-067
+      tasks:
+      - id: CDO-SCOPE-001-T1
+        status: done
+        title: Add the release-scope job to ci-container-image
+        instructions:
+          files:
+          - .github/workflows/ci-container-image.yml
+          - docs/workflows.md
+        verification:
+        - actionlint .github/workflows/ci-container-image.yml
+        - python3 scripts/check_concurrency_groups.py
+        guardrail_refs:
+        - CI-034
+        - REL-PUB-005

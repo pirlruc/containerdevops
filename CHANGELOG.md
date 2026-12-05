@@ -5,7 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.13.0] - 2026-12-05
+
 ### Changed
+
+- A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. A workflow-only tag skips the image jobs and writes the skip to the job summary (CI-034, REL-PUB-005). This tag does not republish the image; 6.12.1 stays the published ci-container.
+- This tag carries the pipeline, security, and self-CI changes listed below, which were on `main` without a tag.
 
 - Local CI and the pins job run the call-side concurrency check (CI-058).
 - Self-CI runs the ignore-horizon check against the pinned pack (DOCKER-SEC-001).

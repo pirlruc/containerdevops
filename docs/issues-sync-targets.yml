@@ -19,3 +19,5 @@ milestones:
     description: Ongoing reviewer-filed improvements, bugs, and design flaws
   - name: Wave 5
     description: Cosign 3.1.6, concurrency groups, and the image pipeline
+  - name: Wave 6
+    description: Release scope so workflow fixes get a tag (CI-034)
