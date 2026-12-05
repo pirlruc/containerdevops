@@ -30,11 +30,11 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@v6.15.0
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
-      scripts_ref: v6.15.0
+      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
       container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
   supply-chain:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -43,11 +43,11 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@v6.15.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
-      scripts_ref: v6.15.0
+      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
       container_image: ghcr.io/pirlruc/ci-supply-chain@sha256:cceea28e7719138294d11396fa3b9ebdb078d5997de6b4454b9e3f14e33d5133
   scorecard:
     if: >-
@@ -58,7 +58,7 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/common-scorecard.yml@v6.15.0
+    uses: pirlruc/commondevops/.github/workflows/common-scorecard.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
     with:
       blocking: false
       publish_results: false
@@ -68,9 +68,9 @@ jobs:
   token-audit:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-token-audit.yml@v6.15.0
+    uses: pirlruc/commondevops/.github/workflows/common-token-audit.yml@13a470fa5ca015b97e5c2a12328d8e469fbc0642 # v6.15.0
     with:
-      scripts_ref: v6.15.0
+      scripts_ref: 13a470fa5ca015b97e5c2a12328d8e469fbc0642
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
@@ -89,8 +89,8 @@ jobs:
 
   # The published tag is the last release. A pull request cannot change it, so
   # the rescan stays on schedule and dispatch. Categories match ci-container-image.yml
-  # so a default-branch upload can close the release alerts. 6.8.0 Alpine linux/amd64.
-  # The unsuffixed tag and 6.8.0-alpine share this manifest.
+  # so a default-branch upload can close the release alerts. 6.10.0 Alpine linux/amd64.
+  # The unsuffixed tag and 6.10.0-alpine share this manifest.
   published-image-rescan:
     if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
@@ -100,7 +100,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.8.1@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a
+      image: ghcr.io/pirlruc/ci-container:6.10.0@sha256:ad14b9177a861bb109d8c0755c59adea281a179d39d278de40705f8222e0dd3b
       scripts_ref: ${{ github.sha }}
       pkg_types: library
       ignorefile: docker/ci-container/.trivyignore.yaml
@@ -117,7 +117,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.8.1-debian@sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c
+      image: ghcr.io/pirlruc/ci-container:6.10.0-debian@sha256:0f3bf481aa1130cf0169e9564426f05209689303db8b0deb094bdecb2bc87556
       scripts_ref: ${{ github.sha }}
       pkg_types: library
       ignorefile: docker/ci-container/.trivyignore.yaml
@@ -136,7 +136,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.8.1@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a
+      image: ghcr.io/pirlruc/ci-container:6.10.0@sha256:ad14b9177a861bb109d8c0755c59adea281a179d39d278de40705f8222e0dd3b
       scripts_ref: ${{ github.sha }}
       pkg_types: os,library
       ignorefile: none
@@ -153,7 +153,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.8.1-debian@sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c
+      image: ghcr.io/pirlruc/ci-container:6.10.0-debian@sha256:0f3bf481aa1130cf0169e9564426f05209689303db8b0deb094bdecb2bc87556
       scripts_ref: ${{ github.sha }}
       pkg_types: os,library
       ignorefile: none
