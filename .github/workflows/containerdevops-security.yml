@@ -89,8 +89,8 @@ jobs:
 
   # The published tag is the last release. A pull request cannot change it, so
   # the rescan stays on schedule and dispatch. Categories match ci-container-image.yml
-  # so a default-branch upload can close the release alerts. 6.11.0 Alpine linux/amd64.
-  # The unsuffixed tag and 6.11.0-alpine share this manifest.
+  # so a default-branch upload can close the release alerts. 6.12.1 Alpine linux/amd64.
+  # The unsuffixed tag and 6.12.1-alpine share this manifest. Signatures are cosign 3.1.6.
   published-image-rescan:
     if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
@@ -100,13 +100,14 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.11.0@sha256:3bae79b9fa625400b60a630a884071d1bfffb11c3ddafebbeff0fa271ff04834
+      image: ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb
       scripts_ref: ${{ github.sha }}
       pkg_types: library
       ignorefile: docker/ci-container/.trivyignore.yaml
       sarif_category: trivy-image-alpine
       results_artifact: published-ci-container-alpine
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
+      verify_signature: true
 
   published-image-rescan-debian:
     if: github.event_name != 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
@@ -117,13 +118,14 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.11.0-debian@sha256:fc29ebdbbfaa28b83d47606d7e9b9f1c4375cad3394466ad13cca6ae3b32f114
+      image: ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6
       scripts_ref: ${{ github.sha }}
       pkg_types: library
       ignorefile: docker/ci-container/.trivyignore.yaml
       sarif_category: trivy-image-debian
       results_artifact: published-ci-container-debian
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
+      verify_signature: true
 
   # Advisory OS scan. Same category the image workflow uploads, so a
   # default-branch run closes the alerts that a tag upload cannot.
@@ -136,10 +138,11 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.11.0@sha256:3bae79b9fa625400b60a630a884071d1bfffb11c3ddafebbeff0fa271ff04834
+      image: ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb
       scripts_ref: ${{ github.sha }}
       pkg_types: os,library
       ignorefile: none
+      verify_signature: true
       sarif_category: trivy-posture-alpine
       results_artifact: published-posture-alpine
       blocking: false
@@ -153,10 +156,11 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-published-rescan.yml
     with:
-      image: ghcr.io/pirlruc/ci-container:6.11.0-debian@sha256:fc29ebdbbfaa28b83d47606d7e9b9f1c4375cad3394466ad13cca6ae3b32f114
+      image: ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6
       scripts_ref: ${{ github.sha }}
       pkg_types: os,library
       ignorefile: none
+      verify_signature: true
       sarif_category: trivy-posture-debian
       results_artifact: published-posture-debian
       blocking: false

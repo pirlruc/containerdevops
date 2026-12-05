@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- The scheduled rescan reads the published 6.12.1 linux/amd64 digests and verifies the cosign 3.1.6 signature. No tag: a tag would publish the image again.
+
 ## [6.12.1] - 2026-12-05
 
 ### Fixed
