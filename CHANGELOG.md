@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Publish passes the job token into the cosign verify container. Signature verify runs after sign. Attestation verify runs after the provenance push (SC-SIGN-002, SC-PROV-001). The 6.12.0 release publish signed the digest and then failed the in-job verify.
+
 ## [6.12.0] - 2026-12-05
 
 ### Changed
