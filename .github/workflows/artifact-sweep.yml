@@ -4,7 +4,7 @@ name: Artifact sweep (container-image*, build records, stale caches)
 
 on:
   schedule:
-    - cron: "12 4 * * *"
+    - cron: "13 4 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -17,4 +17,4 @@ jobs:
   sweep:
     permissions:
       actions: write
-    uses: pirlruc/commondevops/.github/workflows/artifact-sweep.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+    uses: pirlruc/commondevops/.github/workflows/artifact-sweep.yml@v6.15.0

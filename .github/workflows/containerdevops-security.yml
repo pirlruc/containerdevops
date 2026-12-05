@@ -6,7 +6,7 @@ name: Containerdevops Security (scheduled)
 on:
   schedule:
     # Weekly Tuesday 06:17 UTC
-    - cron: "17 6 * * 2"
+    - cron: "18 6 * * 2"
   push:
     branches: [main]
   pull_request:
@@ -30,11 +30,11 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@v6.15.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: v6.15.0
       container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
   supply-chain:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -43,11 +43,11 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@v6.15.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: v6.15.0
       container_image: ghcr.io/pirlruc/ci-supply-chain@sha256:cceea28e7719138294d11396fa3b9ebdb078d5997de6b4454b9e3f14e33d5133
   scorecard:
     if: >-
@@ -58,7 +58,7 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/common-scorecard.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+    uses: pirlruc/commondevops/.github/workflows/common-scorecard.yml@v6.15.0
     with:
       blocking: false
       publish_results: false
@@ -68,9 +68,9 @@ jobs:
   token-audit:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-token-audit.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f
+    uses: pirlruc/commondevops/.github/workflows/common-token-audit.yml@v6.15.0
     with:
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: v6.15.0
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
@@ -178,12 +178,13 @@ jobs:
           TOKEN: ${{ needs.token-audit.result }}
           IAC: ${{ needs.iac.result }}
           RESCAN: ${{ needs.published-image-rescan.result }}
+          RESCAN_DEBIAN: ${{ needs.published-image-rescan-debian.result }}
           POSTURE_ALPINE: ${{ needs.published-posture-alpine.result }}
           POSTURE_DEBIAN: ${{ needs.published-posture-debian.result }}
         run: |
           set -eu
           failed=""
-          for item in "secrets-sast=${SECRETS}" "supply-chain=${SUPPLY}" "scorecard=${SCORE}" "token-audit=${TOKEN}" "iac=${IAC}" "rescan=${RESCAN}" "posture-alpine=${POSTURE_ALPINE}" "posture-debian=${POSTURE_DEBIAN}"; do
+          for item in "secrets-sast=${SECRETS}" "supply-chain=${SUPPLY}" "scorecard=${SCORE}" "token-audit=${TOKEN}" "iac=${IAC}" "rescan=${RESCAN}" "rescan-debian=${RESCAN_DEBIAN}" "posture-alpine=${POSTURE_ALPINE}" "posture-debian=${POSTURE_DEBIAN}"; do
             name=${item%%=*}
             result=${item#*=}
             if [ "${result}" != "success" ] && [ "${result}" != "skipped" ]; then

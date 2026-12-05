@@ -71,7 +71,8 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.10.0**, `a2af891c6d05fe2790bc5ddf761252c95185ce5f`).
+tag **v6.15.0**). dockle runs after the image loads. A published rescan can
+verify the signature when `verify_signature` is true.
 
 ## container-build.yml
 

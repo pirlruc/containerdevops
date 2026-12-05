@@ -177,8 +177,8 @@ permissions: {}
 # CI-002. Dispatch cancels a previous dispatch. A workflow_call keeps a
 # unique group so parallel Debian/Alpine jobs in one run do not cancel.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.run_id, inputs.artifact_name) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}', github.workflow, inputs.artifact_name) }}
+  cancel-in-progress: true
 
 env:
   ADVISORY: ${{ inputs.blocking == false }}
@@ -382,6 +382,14 @@ jobs:
           fi
           bash _containerdevops/scripts/check-image-efficiency.sh "${MIN}" dive-report.json
 
+      - name: dockle
+        id: dockle
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+        run: bash _containerdevops/scripts/dockle-image.sh "${IMAGE_NAME}"
+
       - name: Scan loaded image
         id: scan
         if: inputs.scan_local && steps.build.outcome == 'success'
@@ -413,10 +421,11 @@ jobs:
           SIZE: ${{ steps.size.outcome }}
           DIVE: ${{ steps.dive.outcome }}
           SCAN: ${{ steps.scan.outcome }}
+          DOCKLE: ${{ steps.dockle.outcome }}
         run: |
           set -euo pipefail
           bash _containerdevops/scripts/gate-aggregate.sh \
-            build="${BUILD}" age="${AGE}" cst="${CST}" size="${SIZE}" dive="${DIVE}" scan="${SCAN}"
+            build="${BUILD}" age="${AGE}" cst="${CST}" size="${SIZE}" dive="${DIVE}" scan="${SCAN}" dockle="${DOCKLE}"
 
       - name: Push ephemeral GHCR handoff
         id: handoff

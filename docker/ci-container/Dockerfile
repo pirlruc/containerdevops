@@ -4,7 +4,7 @@
 # Publish target: ghcr.io/pirlruc/ci-container (and Docker Hub pirlruc/ci-container).
 # KICS stays a separate digest-pinned image (container-iac.yml).
 #
-# The final FROM is the ci-lint 6.0.0 linux/amd64 digest (CI-026).
+# The final FROM is the ci-lint 6.8.0 linux/amd64 digest (CI-026).
 #
 # No HEALTHCHECK: short-lived CI toolchain (CLI job container), not a supervised
 # service (DOCKER-RUN-002 / DOCKER-RUN-006).
@@ -14,7 +14,7 @@
 # dive v0.13.1 and container-structure-test v1.22.1 rebuilt on Go 1.27.
 # docker/cli 29.2.1 is required by the current Trivy database. Static binaries,
 # so the Alpine variant copies the same artifacts.
-# The final stage is a literal digest (Scorecard Pinned-Dependencies). ci-lint 6.0.0
+# The final stage is a literal digest (Scorecard Pinned-Dependencies). ci-lint 6.8.0
 # linux/amd64. Debian owns the unsuffixed tag.
 
 FROM dhi.io/golang:1.27-debian13-dev@sha256:7f62233f80de83e6388c6b7686d51b1c8d8963b6d00d622aaadaf29ab817f7e7 AS dive-build

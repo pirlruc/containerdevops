@@ -203,8 +203,8 @@ permissions: {}
 
 # CI-002. tag_suffix differs per variant publish.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.run_id, inputs.tag_suffix) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}', github.workflow, inputs.tag_suffix) }}
+  cancel-in-progress: true
 
 env:
   ADVISORY: ${{ inputs.blocking == false }}
