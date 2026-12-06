@@ -44,14 +44,16 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@559d95e4f9fa1136e2511411123a226d96698405 # horizon checkout
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     with:
-      scripts_ref: 559d95e4f9fa1136e2511411123a226d96698405
+      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
       check_published_digests: true
       check_ignore_horizon: true
+      check_schedule_liveness: true
+      check_workflow_policy: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
@@ -59,16 +61,16 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     with:
-      scripts_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
+      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
 
   codeql:
     permissions:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     with:
       languages: actions
 
@@ -76,10 +78,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@3780da6082b7f9b1402a7ce398c7ab5c4dff9d0a # vendored issue-sync
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: 3780da6082b7f9b1402a7ce398c7ab5c4dff9d0a
+      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}

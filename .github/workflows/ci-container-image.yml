@@ -30,13 +30,13 @@ on:
         type: boolean
         default: false
       ci_base_debian:
-        description: Digest-pinned ci-lint Debian ref for FROM (CI-026)
+        description: Digest-pinned ci-lint 6.18.0 Debian ref for FROM (CI-026)
         type: string
-        default: ""
+        default: "ghcr.io/pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e"
       ci_base_alpine:
-        description: Digest-pinned ci-lint Alpine ref for FROM (CI-026)
+        description: Digest-pinned ci-lint 6.18.0-alpine ref for FROM (CI-026)
         type: string
-        default: ""
+        default: "ghcr.io/pirlruc/ci-lint@sha256:5968a067a5637d00e4752f5c76c5bb0da26efc8cf5b2fb867eee1d0a335df54f"
 
 concurrency:
   group: ci-container-image-${{ github.workflow }}-${{ github.ref }}
@@ -120,7 +120,7 @@ jobs:
       verify_command: /bin/true
       blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}
       publish: ${{ github.event_name == 'release' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
-      commondevops_ref: 9207fd4bf18f112fc2b9cc2e8abf1688d416c647
+      commondevops_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       ghcr_token: ${{ secrets.GHCR_READ_TOKEN }}

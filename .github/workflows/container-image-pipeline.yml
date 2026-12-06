@@ -87,9 +87,10 @@ on:
         type: boolean
         default: false
       commondevops_ref:
-        description: commondevops SHA for the digest write-back (CI-034)
-        required: true
+        description: Deprecated and ignored; common-release-digests runs inline from its uses pin. Removed in the next major release.
+        required: false
         type: string
+        default: ""
       include_alpine:
         description: Build and publish the Alpine variant
         required: false
@@ -443,14 +444,14 @@ jobs:
   release-digests:
     needs: [publish, publish-alpine]
     if: >-
+      !cancelled() &&
       github.event_name == 'release' &&
       needs.publish.result == 'success' &&
       (needs.publish-alpine.result == 'success' || needs.publish-alpine.result == 'skipped')
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@9207fd4bf18f112fc2b9cc2e8abf1688d416c647 # v6.16.1
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
     with:
-      scripts_ref: ${{ inputs.commondevops_ref }}
       images: >-
         ${{ inputs.include_alpine && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
