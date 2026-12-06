@@ -17,6 +17,8 @@ on:
       - "docker/ci-container/**"
       - ".github/workflows/ci-container-image.yml"
       - ".github/workflows/container-image-pipeline.yml"
+      - ".github/workflows/container-build.yml"
+      - "scripts/resolve-efficiency-floor.py"
   workflow_dispatch:
     inputs:
       blocking:

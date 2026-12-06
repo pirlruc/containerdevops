@@ -2261,3 +2261,48 @@ milestones:
         guardrail_refs:
         - CI-034
         - REL-PUB-005
+    - id: CDO-EFF-001
+      status: open
+      title: Caller override for the dive efficiency floor
+      decision: >-
+        In the context of reusable image builds that read the dive floor
+        only from the vendored thresholds, facing an approved
+        DOCKER-PERF-001 deviation for ci-iac with no way to apply it, we
+        decided an optional min_image_efficiency_percent input that accepts
+        a lower value only when the caller's docs/guardrail-deviations.yml
+        holds a matching unexpired entry, to achieve CI-067 enforcement in
+        the workflow rather than in review, accepting that callers keep the
+        input and repo_value in step.
+      overview:
+        problem: Reusable image builds read the dive efficiency floor only from the vendored thresholds, so a caller with an approved DOCKER-PERF-001 deviation has no way to apply it.
+        goal: Accept an optional min_image_efficiency_percent input that enforces a matching unexpired DOCKER-PERF-001 deviation before lowering the dive floor.
+      acceptance_criteria:
+      - Empty min_image_efficiency_percent keeps the vendored dive efficiency floor
+      - A lower value without a matching unexpired DOCKER-PERF-001 deviation in docs/guardrail-deviations.yml fails the threshold step
+      - A lower value with a matching unexpired deviation applies the override and prints a DOCKER-PERF-001 warning
+      - container-image-pipeline passes min_image_efficiency_percent to both build and build-alpine
+      guardrail_refs:
+      - DOCKER-PERF-001
+      - CI-067
+      - CI-035
+      - CI-034
+      tasks:
+      - id: CDO-EFF-001-T1
+        status: open
+        title: Add min_image_efficiency_percent override with deviation check
+        instructions:
+          files:
+          - .github/workflows/container-build.yml
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/ci-container-image.yml
+          - scripts/resolve-efficiency-floor.py
+          - scripts/test_resolve_efficiency_floor.py
+          - docs/workflows.md
+        verification:
+        - actionlint .github/workflows/container-build.yml .github/workflows/container-image-pipeline.yml .github/workflows/ci-container-image.yml
+        - uv run --with pytest --with pyyaml pytest scripts/test_resolve_efficiency_floor.py
+        guardrail_refs:
+        - DOCKER-PERF-001
+        - CI-067
+        - CI-035
+        - CI-034

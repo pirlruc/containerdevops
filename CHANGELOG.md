@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.14.0] - 2026-12-06
+
+### Added
+
+- `container-build` and `container-image-pipeline` take `min_image_efficiency_percent`. Empty uses the vendored dive floor; a lower value requires a matching unexpired DOCKER-PERF-001 deviation in the caller repo and prints a warning (CI-067).
+- This tag does not republish ci-container.
+
 ## [6.13.0] - 2026-12-05
 
 ### Changed

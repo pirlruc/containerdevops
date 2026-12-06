@@ -96,6 +96,7 @@ verify the signature when `verify_signature` is true.
 | `handoff_package` | `""` (GHCR name; default is `image_name` before colon) |
 | `size_class` | `application` |
 | `image_max_size_mb` | `""` (override; empty reads the vendored key for `size_class`) |
+| `min_image_efficiency_percent` | `""` (empty reads the vendored floor; a lower value needs a matching DOCKER-PERF-001 entry in the caller's `docs/guardrail-deviations.yml`) |
 
 Outputs: `digest` (`sha256:…`), `handoff_tag`, `handoff_package`, and
 `image_ref` (`<pkg>@sha256:…` — **no** registry/owner).
@@ -146,6 +147,13 @@ inside the image. This is store-independent (unlike `docker image inspect
 .Size`, which reports uncompressed size on classic Docker Engine / GHA runners
 but a compressed value under containerd image-store hosts). Tune
 `image_max_size_mb` / `ci_image_max_size_mb` against this measurement.
+
+**Efficiency override:** `min_image_efficiency_percent` is `workflow_call`-only
+(`workflow_dispatch` is capped at 10 inputs). A stricter (higher) value needs
+no record. A lower value requires a matching DOCKER-PERF-001 entry in the
+caller's `docs/guardrail-deviations.yml`, prints a DOCKER-PERF-001 warning, and
+fails once `review` is past. `container-image-pipeline.yml` passes it to both
+variants.
 
 **Base image age (DOCKER-BUILD-006):** this job runs
 `scripts/check-base-image-age.sh` on the final-stage `FROM` before the image
