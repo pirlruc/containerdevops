@@ -40,13 +40,13 @@ jobs:
       container_scripts_ref: 58b3c3ce7ba9c21222ee482530bc4329eb222084 # 6.14.0
       rescans: |
         [
-          {"image":"ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-alpine","blocking":true,"verify_signature":true},
-          {"image":"ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-debian","blocking":true,"verify_signature":true}
+          {"image":"ghcr.io/pirlruc/ci-container:6.15.0@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-alpine","blocking":true,"verify_signature":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.15.0-debian@sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-debian","blocking":true,"verify_signature":true}
         ]
       posture_rescans: |
         [
-          {"image":"ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-alpine","verify_signature":true},
-          {"image":"ghcr.io/pirlruc/ci-container:6.12.1-debian@sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-debian","verify_signature":true}
+          {"image":"ghcr.io/pirlruc/ci-container:6.15.0@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-alpine","verify_signature":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.15.0-debian@sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-debian","verify_signature":true}
         ]
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}

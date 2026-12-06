@@ -258,7 +258,7 @@ jobs:
       shell_scripts: ${{ inputs.shell_scripts }}
       dockerfiles: ""
       scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
-      container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
+      container_image: ghcr.io/pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e # 6.18.0 debian amd64
       concurrency_suffix: ${{ inputs.dockerfile }}
       container_username: ${{ inputs.container_username }}
     secrets:
@@ -276,7 +276,7 @@ jobs:
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
       scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
-      container_image: ghcr.io/pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0
+      container_image: ghcr.io/pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e # 6.18.0 debian amd64
       concurrency_suffix: ${{ inputs.dockerfile }}
       container_username: ${{ inputs.container_username }}
     secrets:

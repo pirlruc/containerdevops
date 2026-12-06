@@ -2307,7 +2307,7 @@ milestones:
         - CI-035
         - CI-034
     - id: CDO-CMN-001
-      status: open
+      status: done
       title: Adopt commondevops v6.18.1 and write every image's release digests
       decision: >-
         In the context of containerdevops self-CI, security, and image release
@@ -2392,7 +2392,7 @@ milestones:
         guardrail_refs:
         - CI-026
       - id: CDO-CMN-001-T4
-        status: open
+        status: done
         title: Write the 6.15.0 ci-container digests back in a follow-up patch
         instructions:
           files:

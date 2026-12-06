@@ -134,7 +134,7 @@ jobs:
       - name: zizmor
         run: |
           docker run --rm -v "${PWD}:/src" -w /src \
-            pirlruc/ci-lint@sha256:3ed6d8dcbb08abf82e563630f2c1218cf0e8f33bb883ed46770e147113af48b0 \
+            pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e \
             zizmor -c .github/config/zizmor.yml --min-severity=low .github/workflows
 
   iac:

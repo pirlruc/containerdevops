@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.15.1] - 2026-12-06
+
+### Changed
+
+- Write back the published `ci-container` **6.15.0** `linux/amd64` digests (Alpine `sha256:264d8b87…`, Debian `sha256:2af6a1f0…`) into `containerdevops-security.yml` rescans (with `verify_signature: true`), `docs/workflows.md`, `docs/github-packages.md`, `docs/docker-hub.md`, and `docs/ai-agent-handoff.md` (CI-062, CI-026). This patch does not touch `docker/ci-container/`, so tagging it does not republish `ci-container`.
+- Update `ci-lint` pins in `container-lint.yml`, `containerdevops-ci.yml` (`lint-dependabot`), `scripts/check-ci-local.sh`, and `scripts/check-ci-docker.sh` to **6.18.0** Debian `linux/amd64` (`sha256:32b4fca1…`).
+- Update `docs/github-packages.md` and `docs/docker-hub.md` pull/verify examples to use `ghcr.io/` refs with the `container-publish.yml` signer identity regexp and note that signatures live on GHCR (DOC-PUB-001, SC-SIGN-002).
+- Re-triaged the DOCKER-SEC-001 ignores in `docker/ci-container/.trivyignore.yaml` on 2026-12-06 with Trivy 0.73.0 against both `6.15.0` variants: `CVE-2026-41567` and `CVE-2026-42306` (`github.com/docker/docker` v27.1.1/v28.0.4 in `container-structure-test` and `dive`, no fixed release) and `CVE-2026-115563` (`mcp` 1.29.0 pinned by `semgrep`, Debian only) are still present, so the ignores stay with their `2026-12-19` expiry.
+
 ## [6.15.0] - 2026-12-06
 
 ### Changed
