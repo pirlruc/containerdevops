@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.14.0** (next: **6.15.0**). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). |
+| **Branch** | `main`. Release **6.15.0** (patch **6.15.1** writes back published digests). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -27,8 +27,8 @@ Shared infra/secrets/supply-chain forward to
 | `docs/guardrails` | tag **1.19.1** → `3d404035e428b60c5f1e942411cfd5058215aa2f` |
 | `.github/scaffold` | tag **1.18.0** → `a9a98af5448e5fafdb9965ab3c6677c86f3fdf39` |
 | methodologies (links only; not a submodule) | tag **1.15.0** |
-| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.12.1` linux/amd64 `sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb`. Index `sha256:3a9b178cd2a40e5e235dec424e8b70fa128045f663e3bfbd1fefb20192d5bde4` |
-| `ghcr.io/pirlruc/ci-container` (debian) | `6.12.1-debian` linux/amd64 `sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6`. Index `sha256:d0211bd6160958ef488a00868048b43968bbaf27a1885bbb7de1cb6eea0ff41b` |
+| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.15.0` linux/amd64 `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c`. Index `sha256:cca0c1de7060dc4c15c47c734a0263b77bf3ac440aa41d86618d66fca8e44b3b` |
+| `ghcr.io/pirlruc/ci-container` (debian) | `6.15.0-debian` linux/amd64 `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871`. Index `sha256:ea05f62f67d8366fff76c2296c57a6940cbb655c61d06e1b593bb34faca2812a` |
 | commondevops (single pin, CI-034) | tag **v6.18.1** → `ec89d06dd7e22d3908717804a2fa2fe3d029bd31` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
 | `container_scripts_ref` (security orchestrator) | `6.14.0` → `58b3c3ce7ba9c21222ee482530bc4329eb222084` (matches `container-published-rescan` pin inside `devops-security-orchestrator` v6.18.1, CI-034) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.18.0` linux/amd64 digest `sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e` (OpenSSL 3.5.10) |
@@ -40,8 +40,8 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.1.20-debian` linux/amd64 `sha256:aaf7bd61…` (re-confirmed 2026-09-11; no Hub tag for GitHub `v2.1.21`) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.14.0** tagged (next: **6.15.0**). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
-| Release (ci-container image) | **6.12.1** published; **6.15.0** will republish on ci-lint 6.18.0 (follow-up patch writes 6.15.0 digests back under CI-062). Alpine owns the unsuffixed tag. |
+| Release (reusables) | **6.15.0** tagged (next: **6.15.1** digest write-back). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
+| Release (ci-container image) | **6.15.0** published and signed on GHCR (rebased on ci-lint 6.18.0; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
 
@@ -68,7 +68,7 @@ Shared infra/secrets/supply-chain forward to
 | CDO-SMOKE-001 — compose up --wait | Done (`6.3.0`) |
 | CDO-AGE-001 / CDO-STRUCT-001 / CDO-OVL-001 | Done (`6.3.0`, docs + age warning) |
 | CDO-EFF-001 — dive efficiency override | Done (`6.14.0`) |
-| CDO-CMN-001 — commondevops v6.18.1 + ci-lint 6.18.0 | Open (`6.15.0` branch) |
+| CDO-CMN-001 — commondevops v6.18.1 + ci-lint 6.18.0 | Done (`6.15.0` / `6.15.1`) |
 
 ## Tool versions in scripts/install-container-tools.sh
 
@@ -220,6 +220,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-06: **6.15.1** (branch `feature-ci-container-digests-6-15-0`) — `chore(images): write back the 6.15.0 ci-container and 6.18.0 ci-lint digests` (CDO-CMN-001-T4, CI-062). Rescans pin 6.15.0 linux/amd64 digests with `verify_signature: true`; `container-lint.yml`, `lint-dependabot`, and local CI scripts pin ci-lint 6.18.0 (`sha256:32b4fca1…`); Hub/Packages docs update verify examples to GHCR + `container-publish.yml` signer identity; DOCKER-SEC-001 ignores re-triaged with Trivy 0.73.0 against 6.15.0 (stay through 2026-12-19).
 - 2026-12-06: **6.15.0** (branch `feature-commondevops-6-18-1`) — `feat(ci): adopt commondevops v6.18.1 and rebase ci-container on ci-lint 6.18.0` (CDO-CMN-001). Single commondevops v6.18.1 pin (CI-034), `!cancelled()` fix and deprecated `scripts_ref` removal on `release-digests` (REL-PUB-005), `check_schedule_liveness` + `check_workflow_policy` on `ops-repo-ci`, `scripts_token` on `container-published-rescan` verify checkout, ci-container rebased on ci-lint 6.18.0 (OpenSSL 3.5.10; republishes on 6.15.0 tag, follow-up patch writes digests back under CI-062).
 - 2026-12-06: **6.14.0** — `feat(workflows): add min_image_efficiency_percent override with DOCKER-PERF-001 deviation check` (CDO-EFF-001). Tag does not republish `ci-container`.
 - 2026-11-15: `container-iac` and `container-compose-smoke` accept `runs_on`. Default stays `ubuntu-24.04`. Not tagged. Next tag is 6.6.0. No image republish.
@@ -307,4 +308,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-06 — `feature-commondevops-6-18-1` adopts commondevops v6.18.1 (`ec89d06d`), fixes `release-digests` `!cancelled()` skip, enables schedule liveness + workflow policy, and rebases `ci-container` on `ci-lint` 6.18.0 (republishes on 6.15.0). DOCKER-SEC-001 review 2026-12-19.*
+*Last updated: 2026-12-06 — `feature-ci-container-digests-6-15-0` (`6.15.1`) writes back the signed 6.15.0 `ci-container` digests (`sha256:264d8b87…` alpine / `sha256:2af6a1f0…` debian, rescans with `verify_signature: true`) and 6.18.0 `ci-lint` digest (`sha256:32b4fca1…`), and closes `CDO-CMN-001`. DOCKER-SEC-001 ignores re-triaged 2026-12-06 (review 2026-12-19).*

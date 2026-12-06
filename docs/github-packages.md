@@ -16,8 +16,10 @@ and container-structure-test. Not a product runtime — no `HEALTHCHECK`.
 
 | Tag | Meaning |
 |-----|---------|
-| `6.8.1` / `6.8.1-alpine` | Alpine `sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a` |
-| `6.8.1-debian` | Debian `sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c` |
+| `6.15.0` / `6.15.0-alpine` | Alpine `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c` |
+| `6.15.0-debian` | Debian `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871` |
+| `6.8.1` / `6.8.1-alpine` (previous) | Alpine `sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a` |
+| `6.8.1-debian` (previous) | Debian `sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c` |
 | `6.8.0` / `6.8.0-alpine` (previous) | Alpine `sha256:80940e1e17a71884052ce3b4859c3c1741e554b5087df1864a89c10a00312264` |
 | `6.8.0-debian` (previous) | Debian `sha256:b1910e253e5941d25158a21a4283006f056ec7b8a4a7b539581d10d110458dd0` |
 | `6.4.0` / `6.4.0-alpine` | Alpine `sha256:c4b151f4f60325d2e4fe828cd741b3c1983c1c758365a971e8b053e9256d4f55` |
@@ -53,16 +55,16 @@ move `latest` off the SemVer tag — pin the digest, not `latest`.
 If the package is public, anonymous pulls work:
 
 ```bash
-docker pull ghcr.io/pirlruc/ci-container:6.8.0
+docker pull ghcr.io/pirlruc/ci-container:6.15.0
 ```
 
 If the package is private, authenticate with a PAT that has `read:packages`:
 
 ```bash
 echo "$CR_PAT" | docker login ghcr.io -u USERNAME --password-stdin
-docker pull ghcr.io/pirlruc/ci-container:6.8.0
+docker pull ghcr.io/pirlruc/ci-container:6.15.0
 # or
-docker pull ghcr.io/pirlruc/ci-container@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a
+docker pull ghcr.io/pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
 ```
 
 ## Use as a GitHub Actions job container
@@ -72,7 +74,7 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/pirlruc/ci-container@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a
+      image: ghcr.io/pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -88,7 +90,7 @@ Grant the package **Actions** Read access for the calling repository when using
 
 ```bash
 docker run --rm -v "$PWD:/workspace:ro" -w /workspace \
-  ghcr.io/pirlruc/ci-container:6.8.0 \
+  ghcr.io/pirlruc/ci-container:6.15.0 \
   hadolint Dockerfile
 ```
 
@@ -101,7 +103,7 @@ docker run --rm \
   --security-opt no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,size=256m \
   -v "$PWD:/workspace:ro" -w /workspace \
-  ghcr.io/pirlruc/ci-container:6.8.0 \
+  ghcr.io/pirlruc/ci-container:6.15.0 \
   hadolint Dockerfile
 ```
 
@@ -120,12 +122,12 @@ plain runner).
 ## Verify a publish
 
 ```bash
-docker pull ghcr.io/pirlruc/ci-container@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a
+docker pull ghcr.io/pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
 
 cosign verify \
-  --certificate-identity-regexp 'https://github.com/pirlruc/containerdevops/.github/workflows/' \
+  --certificate-identity-regexp '^https://github.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/pirlruc/ci-container@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a
+  ghcr.io/pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
 ```
 
 Signing runs only when the source repository is public (`sign: true`).
