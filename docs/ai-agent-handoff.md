@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.12.1**. Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.17.1** (`765871512ca56f4a0e564249179d14ad9ad919a6`). Pipeline inputs after 6.12.1 are `5ede3219c123da3cb3ac7ea2b4be60bb24bcdba6`. |
+| **Branch** | `main`. Release **6.14.0** (next: **6.15.0**). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -20,20 +20,19 @@ Owns `.github/workflows/container-{lint,build,scan,publish,iac,devcontainer}.yml
 Shared infra/secrets/supply-chain forward to
 [pirlruc/commondevops](https://github.com/pirlruc/commondevops).
 
-## Pins (2026-12-05)
+## Pins (2026-12-06)
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
 | `docs/guardrails` | tag **1.19.1** → `3d404035e428b60c5f1e942411cfd5058215aa2f` |
 | `.github/scaffold` | tag **1.18.0** → `a9a98af5448e5fafdb9965ab3c6677c86f3fdf39` |
-| methodologies (links only; not a submodule) | tag **1.12.1** |
+| methodologies (links only; not a submodule) | tag **1.15.0** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.12.1` linux/amd64 `sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb`. Index `sha256:3a9b178cd2a40e5e235dec424e8b70fa128045f663e3bfbd1fefb20192d5bde4` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.12.1-debian` linux/amd64 `sha256:e62243f3c80db4053108d5179a65bcbdb34980bf259df6329be3b6ec9fffbab6`. Index `sha256:d0211bd6160958ef488a00868048b43968bbaf27a1885bbb7de1cb6eea0ff41b` |
-| commondevops security orchestrator | tag **v6.17.1** → `765871512ca56f4a0e564249179d14ad9ad919a6` |
-| commondevops self-CI ops job | `559d95e4f9fa1136e2511411123a226d96698405` (horizon check runs the commondevops script on this tree). |
-| commondevops scaffold verify | `3780da6082b7f9b1402a7ce398c7ab5c4dff9d0a`. It does not clone github-scaffold. Other self-CI calls stay on v6.16.1. |
-| `CI_BASE` (ci-lint debian, unsuffixed) | `6.10.1` digest `sha256:9e3fa55713747600a8088912d9fd92366eeaf63e01902c9de3d550a0edde58a6` |
-| `CI_BASE` (ci-lint alpine) | `6.8.0-alpine` digest `sha256:adaa142df825e1532a799f57004d969fb2899a41d6c2b768ed06c6ded1099007` |
+| commondevops (single pin, CI-034) | tag **v6.18.1** → `ec89d06dd7e22d3908717804a2fa2fe3d029bd31` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
+| `container_scripts_ref` (security orchestrator) | `6.14.0` → `58b3c3ce7ba9c21222ee482530bc4329eb222084` (matches `container-published-rescan` pin inside `devops-security-orchestrator` v6.18.1, CI-034) |
+| `CI_BASE` (ci-lint debian, unsuffixed) | `6.18.0` linux/amd64 digest `sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e` (OpenSSL 3.5.10) |
+| `CI_BASE` (ci-lint alpine) | `6.18.0-alpine` linux/amd64 digest `sha256:5968a067a5637d00e4752f5c76c5bb0da26efc8cf5b2fb867eee1d0a335df54f` (OpenSSL 3.5.10) |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
 | `docker/build-push-action` | `7.4.0` → `c3c9e263…` |
 | `github/codeql-action/upload-sarif` | `4.39.5` → `915412ff…` |
@@ -41,8 +40,8 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.1.20-debian` linux/amd64 `sha256:aaf7bd61…` (re-confirmed 2026-09-11; no Hub tag for GitHub `v2.1.21`) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.13.0** tags the pipeline, security, and self-CI changes after 6.12.1. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
-| Release (ci-container image) | **6.12.1** published. Alpine owns the unsuffixed tag. |
+| Release (reusables) | **6.14.0** tagged (next: **6.15.0**). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
+| Release (ci-container image) | **6.12.1** published; **6.15.0** will republish on ci-lint 6.18.0 (follow-up patch writes 6.15.0 digests back under CI-062). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
 
@@ -68,6 +67,8 @@ Shared infra/secrets/supply-chain forward to
 | CDO-IAC-001 — compose env files | Done (`6.3.0`) |
 | CDO-SMOKE-001 — compose up --wait | Done (`6.3.0`) |
 | CDO-AGE-001 / CDO-STRUCT-001 / CDO-OVL-001 | Done (`6.3.0`, docs + age warning) |
+| CDO-EFF-001 — dive efficiency override | Done (`6.14.0`) |
+| CDO-CMN-001 — commondevops v6.18.1 + ci-lint 6.18.0 | Open (`6.15.0` branch) |
 
 ## Tool versions in scripts/install-container-tools.sh
 
@@ -107,6 +108,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - **Call concurrency:** the call-side group names `github.workflow` and `github.ref`. It does not use `github.run_id`. `scripts/check_concurrency_groups.py` checks that on every pull request.
 - **Host tool PATH:** `install-container-tools.sh` installs into `$HOME/.local/bin` and appends that directory to `GITHUB_PATH`. A self-hosted runner does not put `~/.local/bin` on the default PATH, so a later step cannot see hadolint without that append.
 - **Release digest append:** `scripts/append-release-digests.sh` must `docker login ghcr.io` with the job token before `imagetools inspect`. Anonymous GHCR pulls of `ci-container` return 401. The awk variable that holds the index digest cannot be named `index`; runner `awk` is gawk and `index` is a builtin. A rerun of the 6.4.0 job checks out tag `6ccc0ab`, so the fixed script is applied to that Release from a checkout of `main`.
+- **`release-digests` `!cancelled()` guard (REL-PUB-005):** GitHub Actions wraps any job `if:` that omits a status function (`always()`, `cancelled()`, `failure()`, `success()`) in an implicit `success() && (...)`, which evaluates to false when any `needs` job is `skipped`. Without `!cancelled() &&`, `container-image-pipeline.yml`'s `release-digests` job is skipped whenever `include_alpine: false` (`publish-alpine` skipped). Also do not pass deprecated `scripts_ref` to `common-release-digests` at v6.18.1 (it runs inline from its `uses:` pin and preserves concurrent per-image sections).
 - **Size class:** CI toolchain images pass `size_class: ci_toolchain` so
   `container-build.yml` reads `ci_image_max_size_mb` (2000, DOCKER-PERF-002).
   Do not re-record DOCKER-PERF-001 deviations for ci-container.
@@ -218,6 +220,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-06: **6.15.0** (branch `feature-commondevops-6-18-1`) — `feat(ci): adopt commondevops v6.18.1 and rebase ci-container on ci-lint 6.18.0` (CDO-CMN-001). Single commondevops v6.18.1 pin (CI-034), `!cancelled()` fix and deprecated `scripts_ref` removal on `release-digests` (REL-PUB-005), `check_schedule_liveness` + `check_workflow_policy` on `ops-repo-ci`, `scripts_token` on `container-published-rescan` verify checkout, ci-container rebased on ci-lint 6.18.0 (OpenSSL 3.5.10; republishes on 6.15.0 tag, follow-up patch writes digests back under CI-062).
 - 2026-12-06: **6.14.0** — `feat(workflows): add min_image_efficiency_percent override with DOCKER-PERF-001 deviation check` (CDO-EFF-001). Tag does not republish `ci-container`.
 - 2026-11-15: `container-iac` and `container-compose-smoke` accept `runs_on`. Default stays `ubuntu-24.04`. Not tagged. Next tag is 6.6.0. No image republish.
 - 2026-10-28: **6.3.6** pins commondevops 5.6.2 (`b85f95b`). Job containers use the 5.6.1 linux/amd64 manifests. No GitHub Release, so `ci-container` stays on the 6.3.0 digests. Do not move `6.3.3` through `6.3.5`.
@@ -304,4 +307,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-06 — 6.14.0 adds `min_image_efficiency_percent` override with DOCKER-PERF-001 deviation enforcement (CI-067); `ci-container` stays on 6.12.1. DOCKER-SEC-001 review 2026-12-19.*
+*Last updated: 2026-12-06 — `feature-commondevops-6-18-1` adopts commondevops v6.18.1 (`ec89d06d`), fixes `release-digests` `!cancelled()` skip, enables schedule liveness + workflow policy, and rebases `ci-container` on `ci-lint` 6.18.0 (republishes on 6.15.0). DOCKER-SEC-001 review 2026-12-19.*
