@@ -54,6 +54,11 @@ on:
         required: false
         type: string
         default: application
+      min_image_efficiency_percent:
+        description: "Override the dive floor (DOCKER-PERF-001). Empty = vendored threshold. Below the org default requires a matching entry in the caller's docs/guardrail-deviations.yml."
+        required: false
+        type: string
+        default: ""
       image_title:
         description: OCI title label (defaults to image_name)
         required: false
@@ -263,6 +268,7 @@ jobs:
         env:
           IMAGE_MAX_SIZE_MB_OVERRIDE: ${{ inputs.image_max_size_mb }}
           SIZE_CLASS: ${{ inputs.size_class }}
+          MIN_EFF_OVERRIDE: ${{ inputs.min_image_efficiency_percent }}
         run: |
           set -euo pipefail
           FILE="_containerdevops/scripts/docker.profile.thresholds.yml"
@@ -271,7 +277,7 @@ jobs:
             exit 1
           fi
           AGE="$(bash _containerdevops/scripts/read-thresholds.sh base_image_max_age_days "$FILE")"
-          MIN="$(bash _containerdevops/scripts/read-thresholds.sh min_image_efficiency_percent "$FILE")"
+          MIN_DEFAULT="$(bash _containerdevops/scripts/read-thresholds.sh min_image_efficiency_percent "$FILE")"
           SEV="$(bash _containerdevops/scripts/read-thresholds.sh vuln_fail_on_severity "$FILE")"
           SIZE_CLASS="${SIZE_CLASS:-application}"
           if [[ -n "${IMAGE_MAX_SIZE_MB_OVERRIDE}" ]]; then
@@ -289,9 +295,13 @@ jobs:
             MAX="$(bash _containerdevops/scripts/read-thresholds.sh "${KEY}" "$FILE")"
             echo "size_class=${SIZE_CLASS} key=${KEY} max=${MAX}"
           fi
+          python3 _containerdevops/scripts/resolve-efficiency-floor.py \
+            --org-default "${MIN_DEFAULT}" \
+            --override "${MIN_EFF_OVERRIDE}" \
+            --deviations docs/guardrail-deviations.yml \
+            --github-output "$GITHUB_OUTPUT"
           {
             echo "age=${AGE}"
-            echo "min_eff=${MIN}"
             echo "max_mb=${MAX}"
             echo "sev_up=$(printf '%s' "${SEV}" | tr '[:lower:]' '[:upper:]')"
             echo "sev_lo=$(printf '%s' "${SEV}" | tr '[:upper:]' '[:lower:]')"

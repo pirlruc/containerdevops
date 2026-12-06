@@ -110,6 +110,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - **Size class:** CI toolchain images pass `size_class: ci_toolchain` so
   `container-build.yml` reads `ci_image_max_size_mb` (2000, DOCKER-PERF-002).
   Do not re-record DOCKER-PERF-001 deviations for ci-container.
+- **Efficiency override:** `min_image_efficiency_percent` is `workflow_call`-only. A lower value fails unless the caller's `docs/guardrail-deviations.yml` has a matching DOCKER-PERF-001 entry. `image_max_size_mb` still loosens with no check (follow-up). The pytest files in `scripts/` are not wired into CI (follow-up).
 - **Caller permissions:** document in `docs/workflows.md` (CI-031). Build callers
   need `packages: write` (ephemeral GHCR handoff). Missing that → **startup_failure**.
   Scan callers still need `packages: read` and a composed GHCR ref
@@ -217,6 +218,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-06: **6.14.0** — `feat(workflows): add min_image_efficiency_percent override with DOCKER-PERF-001 deviation check` (CDO-EFF-001). Tag does not republish `ci-container`.
 - 2026-11-15: `container-iac` and `container-compose-smoke` accept `runs_on`. Default stays `ubuntu-24.04`. Not tagged. Next tag is 6.6.0. No image republish.
 - 2026-10-28: **6.3.6** pins commondevops 5.6.2 (`b85f95b`). Job containers use the 5.6.1 linux/amd64 manifests. No GitHub Release, so `ci-container` stays on the 6.3.0 digests. Do not move `6.3.3` through `6.3.5`.
 - 2026-10-28: commondevops callers pin 5.5.3 (`c8ab717`). `scripts_ref` matches. Job containers pass the 5.5.0 linux/amd64 manifests (`ci-lint` `4d96a023…`, `ci-supply-chain` Debian `b43eb3a9…`) and do not forward `checkout_token`. That PAT is the registry password and cannot see the package. `github.token` can. Do not move `6.3.3` through `6.3.5`. No image republish.
@@ -302,4 +304,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-05 — 6.12.1 published. Security calls commondevops v6.17.1. Self-CI runs the concurrency and ignore-horizon checks. DOCKER-SEC-001 review 2026-12-19.*
+*Last updated: 2026-12-06 — 6.14.0 adds `min_image_efficiency_percent` override with DOCKER-PERF-001 deviation enforcement (CI-067); `ci-container` stays on 6.12.1. DOCKER-SEC-001 review 2026-12-19.*

@@ -71,6 +71,11 @@ on:
         required: false
         type: string
         default: ci_toolchain
+      min_image_efficiency_percent:
+        description: Passed to container-build (DOCKER-PERF-001 override)
+        required: false
+        type: string
+        default: ""
       blocking:
         description: Fail gates. Callers pass the dispatch flag.
         required: false
@@ -194,6 +199,7 @@ jobs:
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
       size_class: ${{ inputs.size_class }}
+      min_image_efficiency_percent: ${{ inputs.min_image_efficiency_percent }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description }}
       image_documentation: ${{ inputs.documentation_url }}
@@ -226,6 +232,7 @@ jobs:
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
       size_class: ${{ inputs.size_class }}
+      min_image_efficiency_percent: ${{ inputs.min_image_efficiency_percent }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description_alpine }}
       image_documentation: ${{ inputs.documentation_url }}
