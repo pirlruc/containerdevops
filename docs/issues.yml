@@ -2262,7 +2262,7 @@ milestones:
         - CI-034
         - REL-PUB-005
     - id: CDO-EFF-001
-      status: done
+      status: open
       title: Caller override for the dive efficiency floor
       decision: >-
         In the context of reusable image builds that read the dive floor
@@ -2288,7 +2288,7 @@ milestones:
       - CI-034
       tasks:
       - id: CDO-EFF-001-T1
-        status: done
+        status: open
         title: Add min_image_efficiency_percent override with deviation check
         instructions:
           files:
