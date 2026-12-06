@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.16.0] - 2026-12-06
+
+### Added
+
+- `container-image-pipeline.yml` accepts `run_infra_lint` (boolean, default `true`), forwarded to the Debian `lint` job so callers whose own CI already runs `common-infra-lint` can pass `false` (`lint-alpine` stays `false`).
+
+### Changed
+
+- `container-image-pipeline.yml` derives every per-variant `artifact_name`, BuildKit cache scope, `results_artifact`, and `sarif_category` from `inputs.image_name` (`container-image-<image>[-alpine]`, `container-scan-results-<image>[-alpine]`, `container-scan-posture-<image>[-alpine]`, `trivy-image-<image>[-alpine]`, `trivy-posture-<image>[-alpine]`) with no override input (CI-042, CI-058). `image_name` must not end in `-alpine`. The first default-branch build after upgrading starts with a cold BuildKit cache; old `container-image-{debian,alpine}` scopes evict after 7 days unused.
+- Ephemeral GHCR handoff tags emitted by `container-build.yml` under the pipeline now follow `ci-run-<run_id>-<image>[-alpine]`.
+- `container-publish.yml` call-side concurrency group now includes `inputs.image_name` (`call-<workflow>-<ref>-<image_name>-<tag_suffix>`, CI-058).
+- `containerdevops-security.yml` renames the published `ci-container` rescan and posture `sarif_category` values to `trivy-image-ci-container[-alpine]` and `trivy-posture-ci-container[-alpine]` to match the pipeline categories.
+
+### Migration
+
+- Callers whose scheduled rescan or posture `sarif_category` entries are meant to match `container-image-pipeline.yml` must rename them to `trivy-image-<image>[-alpine]` and `trivy-posture-<image>[-alpine]`.
+- Old Code Scanning configurations (`trivy-image-{debian,alpine}` and `trivy-posture-{debian,alpine}`) stop receiving uploads and keep any open alerts until a repository owner deletes each stale configuration under **Security -> Code scanning -> Tool status -> Delete configuration**, only after every new category has at least one default-branch upload.
+
 ## [6.15.1] - 2026-12-06
 
 ### Changed

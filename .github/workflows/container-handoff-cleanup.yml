@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       tag:
-        description: Ephemeral tag to delete (e.g. ci-run-123-debian)
+        description: Ephemeral tag to delete (e.g. ci-run-123-ci-container)
         required: true
         type: string
       owner:

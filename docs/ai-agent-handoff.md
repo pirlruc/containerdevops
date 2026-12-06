@@ -69,6 +69,7 @@ Shared infra/secrets/supply-chain forward to
 | CDO-AGE-001 / CDO-STRUCT-001 / CDO-OVL-001 | Done (`6.3.0`, docs + age warning) |
 | CDO-EFF-001 — dive efficiency override | Done (`6.14.0`) |
 | CDO-CMN-001 — commondevops v6.18.1 + ci-lint 6.18.0 | Done (`6.15.0` / `6.15.1`) |
+| CDO-PIPE-002 — per-image pipeline names + `run_infra_lint` | In progress (`T1` done for `6.16.0`; `T2` stale SARIF config deletion pending owner approval) |
 
 ## Tool versions in scripts/install-container-tools.sh
 
@@ -125,6 +126,15 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - **Multi-scan uniqueness:** when a caller runs more than one build/scan in a
   workflow, pass distinct `artifact_name`, `results_artifact`, and `sarif_category`
   or artifacts collide and SARIF uploads overwrite each other in code scanning.
+  `container-image-pipeline.yml` derives all of these from `inputs.image_name`
+  (`image_name` must not end in `-alpine`).
+- **Stale Code Scanning configurations (CDO-PIPE-002-T2):** after 6.16.0, old
+  categories `trivy-image-{debian,alpine}` and `trivy-posture-{debian,alpine}`
+  stop receiving uploads and keep any open alerts until a repository owner
+  deletes them under Security -> Code scanning -> Tool status -> Delete
+  configuration, only after every new per-image category has at least one
+  default-branch upload. Do not delete any Code Scanning configuration without
+  owner approval and verified overlap.
 - **Variant tags:** `tag_suffix` + `tag_alias_unsuffixed` — the lower-vulnerability
   variant should own unsuffixed tags; others set `tag_alias_unsuffixed: false`.
   Hub Overview sync runs only for the unsuffixed-owning variant.
@@ -220,6 +230,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-06: **6.16.0** (branch `feature-pipeline-per-image-names`) — `feat(pipeline): name artifacts and sarif categories per image` (CDO-PIPE-002-T1, CI-042, CI-058). Adds `run_infra_lint` (default `true`) on `container-image-pipeline.yml`, derives build/scan/SARIF names from `inputs.image_name`, includes `inputs.image_name` in `container-publish.yml` call concurrency, and aligns `containerdevops-security.yml` rescan categories (`trivy-{image,posture}-ci-container[-alpine]`). Stale `{debian,alpine}` Code Scanning configurations stay until owner deletion after overlap (CDO-PIPE-002-T2).
 - 2026-12-06: **6.15.1** (branch `feature-ci-container-digests-6-15-0`) — `chore(images): write back the 6.15.0 ci-container and 6.18.0 ci-lint digests` (CDO-CMN-001-T4, CI-062). Rescans pin 6.15.0 linux/amd64 digests with `verify_signature: true`; `container-lint.yml`, `lint-dependabot`, and local CI scripts pin ci-lint 6.18.0 (`sha256:32b4fca1…`); Hub/Packages docs update verify examples to GHCR + `container-publish.yml` signer identity; DOCKER-SEC-001 ignores re-triaged with Trivy 0.73.0 against 6.15.0 (stay through 2026-12-19).
 - 2026-12-06: **6.15.0** (branch `feature-commondevops-6-18-1`) — `feat(ci): adopt commondevops v6.18.1 and rebase ci-container on ci-lint 6.18.0` (CDO-CMN-001). Single commondevops v6.18.1 pin (CI-034), `!cancelled()` fix and deprecated `scripts_ref` removal on `release-digests` (REL-PUB-005), `check_schedule_liveness` + `check_workflow_policy` on `ops-repo-ci`, `scripts_token` on `container-published-rescan` verify checkout, ci-container rebased on ci-lint 6.18.0 (OpenSSL 3.5.10; republishes on 6.15.0 tag, follow-up patch writes digests back under CI-062).
 - 2026-12-06: **6.14.0** — `feat(workflows): add min_image_efficiency_percent override with DOCKER-PERF-001 deviation check` (CDO-EFF-001). Tag does not republish `ci-container`.
@@ -308,4 +319,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-06 — `feature-ci-container-digests-6-15-0` (`6.15.1`) writes back the signed 6.15.0 `ci-container` digests (`sha256:264d8b87…` alpine / `sha256:2af6a1f0…` debian, rescans with `verify_signature: true`) and 6.18.0 `ci-lint` digest (`sha256:32b4fca1…`), and closes `CDO-CMN-001`. DOCKER-SEC-001 ignores re-triaged 2026-12-06 (review 2026-12-19).*
+*Last updated: 2026-12-06 — `feature-pipeline-per-image-names` (`6.16.0`) derives per-image pipeline artifact/cache/SARIF names from `inputs.image_name`, adds `run_infra_lint`, scopes `container-publish.yml` concurrency by `image_name`, and aligns `containerdevops-security.yml` rescan categories (`CDO-PIPE-002-T1`). Stale `{debian,alpine}` Code Scanning configurations await owner deletion after overlap (`CDO-PIPE-002-T2`).*

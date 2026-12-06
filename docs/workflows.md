@@ -298,6 +298,11 @@ step is skipped so parallel publishes do not race on the Hub description.
 **BuildKit GHA cache:** publish uses `scope=publish-<image_name><tag_suffix>` so
 variant jobs keep separate caches.
 
+**Concurrency (CI-058):** the call-side concurrency group includes
+`inputs.image_name` (`call-<workflow>-<ref>-<image_name>-<tag_suffix>`) so
+concurrent publishes of different images in one caller workflow do not cancel
+each other.
+
 **`latest` tag:** the reusable enables `latest` when `tag_latest` is true **or**
 when `github.ref_name == main` on `push`, `schedule`, or `workflow_dispatch`.
 Do not key this on the event's default-branch field — that payload is empty on
@@ -333,6 +338,45 @@ previous tag, while Overview-only edits already sync on push to `main`.
 Orchestrates lint, build, scan (blocking library + advisory posture), publish,
 ephemeral handoff cleanup, and the `common-release-digests` write-back
 (REL-PUB-005) for one- or two-variant images (`include_alpine`, default `true`).
+
+### Notable inputs
+
+| Input | Default | Meaning |
+|-------|---------|---------|
+| `image_name` | required | GHCR package name. Also names the build cache scope, scan artifacts, and SARIF categories. Must not end in `-alpine`. |
+| `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
+
+### Per-image artifact, cache, and SARIF names
+
+Every per-variant name is derived from `inputs.image_name` (no override input)
+so callers running multiple image pipelines do not overwrite each other's
+BuildKit cache scopes, upload artifacts, concurrency groups (CI-058), or Code
+Scanning categories (CI-042). Names follow the Dockerfile variant (Debian vs
+Alpine), not `unsuffixed_owner`.
+
+| Job / field | Pre-6.16.0 name | 6.16.0+ name |
+|-------------|-----------------|--------------|
+| `build` `artifact_name` (and cache scope) | `container-image-debian` | `container-image-<image_name>` |
+| `build-alpine` `artifact_name` (and cache scope) | `container-image-alpine` | `container-image-<image_name>-alpine` |
+| `build` / `build-alpine` handoff tag | `ci-run-<run_id>-debian` / `ci-run-<run_id>-alpine` | `ci-run-<run_id>-<image_name>` / `ci-run-<run_id>-<image_name>-alpine` |
+| `scan` `results_artifact` | `container-scan-results-debian` | `container-scan-results-<image_name>` |
+| `scan` `sarif_category` | `trivy-image-debian` | `trivy-image-<image_name>` |
+| `scan-alpine` `results_artifact` | `container-scan-results-alpine` | `container-scan-results-<image_name>-alpine` |
+| `scan-alpine` `sarif_category` | `trivy-image-alpine` | `trivy-image-<image_name>-alpine` |
+| `scan-posture` `results_artifact` | `container-scan-posture-debian` | `container-scan-posture-<image_name>` |
+| `scan-posture` `sarif_category` | `trivy-posture-debian` | `trivy-posture-<image_name>` |
+| `scan-posture-alpine` `results_artifact` | `container-scan-posture-alpine` | `container-scan-posture-<image_name>-alpine` |
+| `scan-posture-alpine` `sarif_category` | `trivy-posture-alpine` | `trivy-posture-<image_name>-alpine` |
+
+**Stale Code Scanning configurations:** after upgrading to 6.16.0, the old
+categories `trivy-image-{debian,alpine}` and `trivy-posture-{debian,alpine}`
+stop receiving uploads. Their open alerts remain until a repository owner
+deletes each stale configuration in **Security -> Code scanning -> Tool status
+-> Delete configuration**, and only after every new category has at least one
+default-branch upload. Callers whose scheduled rescans are meant to match the
+pipeline must rename their `sarif_category` values to match the table above.
+
+### Release digests
 
 - `release-digests` calls `pirlruc/commondevops/.github/workflows/common-release-digests.yml`
   pinned at **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). At v6.18.1,
