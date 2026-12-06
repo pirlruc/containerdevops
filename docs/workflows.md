@@ -50,7 +50,8 @@ or the run fails at startup before any step runs.
 | `container-build.yml` | `contents: read`, `packages: write` |
 | `container-scan.yml` | `contents: read`, `actions: read`, `security-events: write`, `packages: read` |
 | `container-published-rescan.yml` | `contents: read`, `actions: read`, `security-events: write`, `packages: read` |
-| `container-publish.yml` | `contents: read`, `packages: write`, `id-token: write` |
+| `container-publish.yml` | `contents: read`, `packages: write`, `id-token: write`, `attestations: write` |
+| `container-image-pipeline.yml` | `contents: write`, `packages: write`, `actions: read`, `security-events: write`, `id-token: write`, `attestations: write` |
 | `container-iac.yml` | `contents: read`, `actions: read`, `security-events: write` |
 | `container-compose-smoke.yml` | `contents: read` |
 | `container-devcontainer.yml` | `contents: read` |
@@ -71,8 +72,9 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.15.0**). dockle runs after the image loads. A published rescan can
-verify the signature when `verify_signature` is true.
+tag **v6.18.1**, `ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). dockle runs after
+the image loads. A published rescan can verify the signature when
+`verify_signature` is true.
 
 ## container-build.yml
 
@@ -229,15 +231,21 @@ unreleased branch from another private repo.
 | `scripts_ref` | `""` (must match `uses:` pin; forwarded to `container-scan.yml`) |
 | `results_artifact` | `container-scan-results` |
 | `sarif_category` | `trivy-image` |
+| `verify_signature` | `false` (verify keyless cosign signature and SLSA provenance) |
+| `certificate_identity_regexp` | `""` (defaults to `^https://github.com/<owner>/`) |
 
 Secrets: `ghcr_token`, `scripts_token` (both optional; forwarded to
-`container-scan.yml`). The caller job must grant `packages: read` and
+`container-scan.yml`, and `scripts_token` is also passed to the `verify` job's
+scripts checkout). The caller job must grant `packages: read` and
 `actions: read`. The nested scan uploads SARIF, and GitHub rejects the
 call at startup when `actions: read` is missing.
 
-`containerdevops-security.yml` uses this reusable for digest-pinned
-`ghcr.io/pirlruc/ci-container:6.8.1@sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a` (CI-026; do not
-float `:latest`). Callers pin a released SHA of this file.
+`containerdevops-security.yml` invokes this reusable via commondevops
+`devops-security-orchestrator.yml` (**v6.18.1**) for digest-pinned
+`ghcr.io/pirlruc/ci-container:6.12.1@sha256:68f25d1278d626ea6dc0917b5d976f286d5485e6e8650eec980e444b1793cefb`
+(CI-026; do not float `:latest`). Callers pin a released SHA of this file and
+pass matching `scripts_ref` (or `container_scripts_ref` matching the
+orchestrator's `uses:` pin under CI-034).
 
 ## container-publish.yml
 
@@ -319,6 +327,25 @@ that changes `docs/docker-hub*.md` updates the `pirlruc/ci-container` Overview.
 This workflow does not run on `release`: a release republishes `ci-container`
 (and syncs its Overview) only when `docker/ci-container/` changed since the
 previous tag, while Overview-only edits already sync on push to `main`.
+
+## container-image-pipeline.yml
+
+Orchestrates lint, build, scan (blocking library + advisory posture), publish,
+ephemeral handoff cleanup, and the `common-release-digests` write-back
+(REL-PUB-005) for one- or two-variant images (`include_alpine`, default `true`).
+
+- `release-digests` calls `pirlruc/commondevops/.github/workflows/common-release-digests.yml`
+  pinned at **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). At v6.18.1,
+  `common-release-digests` runs inline from its `uses:` pin and preserves
+  concurrent per-image digest sections; callers must **not** pass `scripts_ref`
+  (deprecated and ignored with a warning).
+- `commondevops_ref` on `container-image-pipeline.yml` is deprecated, optional
+  (default `""`), and ignored; it remains for backwards compatibility until the
+  next major release.
+- `release-digests` prefixes its `if:` expression with `!cancelled() &&` so
+  Debian-only pipelines (`include_alpine: false`, where `publish-alpine` is
+  skipped) still write digests instead of being skipped by GitHub Actions'
+  implicit `success()` wrapper.
 
 ## container-compose-smoke.yml
 

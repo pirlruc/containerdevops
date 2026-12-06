@@ -2262,7 +2262,7 @@ milestones:
         - CI-034
         - REL-PUB-005
     - id: CDO-EFF-001
-      status: open
+      status: done
       title: Caller override for the dive efficiency floor
       decision: >-
         In the context of reusable image builds that read the dive floor
@@ -2288,7 +2288,7 @@ milestones:
       - CI-034
       tasks:
       - id: CDO-EFF-001-T1
-        status: open
+        status: done
         title: Add min_image_efficiency_percent override with deviation check
         instructions:
           files:
@@ -2305,4 +2305,113 @@ milestones:
         - DOCKER-PERF-001
         - CI-067
         - CI-035
+        - CI-034
+    - id: CDO-CMN-001
+      status: open
+      title: Adopt commondevops v6.18.1 and write every image's release digests
+      decision: >-
+        In the context of containerdevops self-CI, security, and image release
+        workflows, facing five commondevops pins and a release-digests job that
+        skipped Debian-only images and ran a writer that clobbered concurrent
+        sections, we decided to pin every commondevops caller to v6.18.1,
+        prefix release-digests with !cancelled() without the deprecated
+        scripts_ref, enable schedule liveness and workflow policy checks, and
+        rebase ci-container on ci-lint 6.18.0, to achieve a single CI-034 pin,
+        reliable REL-PUB-005 release digest updates across concurrent
+        publishers, and OpenSSL 3.5.10 base images, accepting that tagging
+        6.15.0 republishes ci-container and requires a follow-up digest
+        write-back.
+      overview:
+        problem: >-
+          Workflows pinned five different commondevops revisions,
+          release-digests skipped Debian-only pipelines because GitHub Actions
+          wraps job if expressions in success(), the v6.16.1 digest writer
+          clobbered concurrent release sections, and ci-container remained on
+          older ci-lint bases.
+        goal: >-
+          Consolidate all commondevops callers on v6.18.1, fix release-digests
+          for Debian-only and concurrent publishers, enable schedule liveness
+          and workflow policy checks, rebase ci-container on ci-lint 6.18.0,
+          and authenticate the rescan verify checkout for private-repo parity.
+      acceptance_criteria:
+      - Every commondevops reusable call and literal scripts_ref/commondevops_ref pins v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31)
+      - container-image-pipeline release-digests omits deprecated scripts_ref and prefixes if with !cancelled() &&
+      - containerdevops-ci enables check_schedule_liveness and check_workflow_policy on ops-repo-ci
+      - ci-container Dockerfiles rebase on ci-lint 6.18.0 Debian and Alpine amd64 digests and republish on 6.15.0
+      - 6.15.0 ci-container published digests are written back to containerdevops-security.yml and docs (CI-062)
+      - container-published-rescan verify job passes scripts_token || github.token to scripts checkout
+      guardrail_refs:
+      - CI-034
+      - REL-PUB-005
+      - CI-025
+      - CI-062
+      - CI-026
+      tasks:
+      - id: CDO-CMN-001-T1
+        status: done
+        title: Re-pin commondevops callers to v6.18.1 and fix release-digests
+        instructions:
+          files:
+          - .github/workflows/artifact-sweep.yml
+          - .github/workflows/ci-container-image.yml
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/container-lint.yml
+          - .github/workflows/containerdevops-ci.yml
+          - .github/workflows/containerdevops-security.yml
+          - docs/workflows.md
+        verification:
+        - actionlint .github/workflows/*.yml
+        - rg -n 'pirlruc/commondevops/.github/workflows/' .github/workflows | rg -v ec89d06dd7e22d3908717804a2fa2fe3d029bd31
+        guardrail_refs:
+        - CI-034
+        - REL-PUB-005
+      - id: CDO-CMN-001-T2
+        status: done
+        title: Enable schedule liveness and workflow policy checks in self-CI
+        instructions:
+          files:
+          - .github/workflows/containerdevops-ci.yml
+        verification:
+        - actionlint .github/workflows/containerdevops-ci.yml
+        - python3 scripts/check_concurrency_groups.py .github/workflows
+        guardrail_refs:
+        - CI-025
+      - id: CDO-CMN-001-T3
+        status: done
+        title: Rebase ci-container on ci-lint 6.18.0 and republish
+        instructions:
+          files:
+          - docker/ci-container/Dockerfile
+          - docker/ci-container/Dockerfile.alpine
+          - .github/workflows/ci-container-image.yml
+          - CHANGELOG.md
+        verification:
+        - hadolint docker/ci-container/Dockerfile docker/ci-container/Dockerfile.alpine
+        - grep -q '32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e' docker/ci-container/Dockerfile
+        - grep -q '5968a067a5637d00e4752f5c76c5bb0da26efc8cf5b2fb867eee1d0a335df54f' docker/ci-container/Dockerfile.alpine
+        guardrail_refs:
+        - CI-026
+      - id: CDO-CMN-001-T4
+        status: open
+        title: Write the 6.15.0 ci-container digests back in a follow-up patch
+        instructions:
+          files:
+          - .github/workflows/containerdevops-security.yml
+          - docs/docker-hub.md
+          - docs/github-packages.md
+          - docs/ai-agent-handoff.md
+        verification:
+        - python3 scripts/check-release-digests.py
+        guardrail_refs:
+        - CI-062
+        - CI-026
+      - id: CDO-CMN-001-T5
+        status: done
+        title: Pass scripts_token to verify job scripts checkout in container-published-rescan
+        instructions:
+          files:
+          - .github/workflows/container-published-rescan.yml
+        verification:
+        - actionlint .github/workflows/container-published-rescan.yml
+        guardrail_refs:
         - CI-034

@@ -146,6 +146,7 @@ jobs:
         with:
           repository: pirlruc/containerdevops
           ref: ${{ inputs.scripts_ref || github.sha }}
+          token: ${{ secrets.scripts_token || github.token }}
           persist-credentials: false
           sparse-checkout: scripts
           sparse-checkout-cone-mode: false

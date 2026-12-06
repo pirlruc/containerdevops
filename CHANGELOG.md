@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.15.0] - 2026-12-06
+
+### Changed
+
+- Every commondevops caller and literal `scripts_ref` / `commondevops_ref` pins **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`, CI-034). `containerdevops-security.yml` sets `container_scripts_ref` to `58b3c3ce7ba9c21222ee482530bc4329eb222084` (`6.14.0`) to match the `container-published-rescan` pin inside `devops-security-orchestrator` v6.18.1.
+- `containerdevops-ci.yml` enables `check_schedule_liveness` and `check_workflow_policy` on `ops-repo-ci` (CI-025, CI-058).
+- `ci-container` rebases on `ci-lint` **6.18.0** linux/amd64 digests (Debian `sha256:32b4fca1…`, Alpine `sha256:5968a067…`, both carrying OpenSSL 3.5.10, CI-026). This tag republishes `ci-container` because `docker/ci-container/` changed since `6.14.0`.
+- `container-image-pipeline.yml` marks `commondevops_ref` optional and deprecated (kept for backwards compatibility until the next major release).
+
+### Fixed
+
+- `container-image-pipeline.yml` `release-digests` stops passing deprecated `scripts_ref` to `common-release-digests` (v6.18.1 runs inline and preserves concurrent per-image sections) and prefixes its `if:` with `!cancelled() &&` so Debian-only pipelines (`include_alpine: false`, where `publish-alpine` is skipped) still write release digests (REL-PUB-005).
+- `container-published-rescan.yml` passes `token: ${{ secrets.scripts_token || github.token }}` to the `verify` job's scripts checkout so signature verification works when called against a private repository.
+
 ## [6.14.0] - 2026-12-06
 
 ### Added
