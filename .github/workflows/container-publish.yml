@@ -201,9 +201,9 @@ on:
 # CI-025
 permissions: {}
 
-# CI-002. tag_suffix differs per variant publish.
+# CI-002. image_name and tag_suffix differ per image and variant publish.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.ref, inputs.tag_suffix) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.image_name, inputs.tag_suffix) }}
   cancel-in-progress: true
 
 env:

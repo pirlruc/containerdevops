@@ -2415,3 +2415,67 @@ milestones:
         - actionlint .github/workflows/container-published-rescan.yml
         guardrail_refs:
         - CI-034
+    - id: CDO-PIPE-002
+      status: open
+      title: Per-image pipeline names and optional infra lint
+      decision: >-
+        In the context of callers that run several image pipelines, facing
+        SARIF results, build caches, and concurrency groups that overwrite
+        each other because every pipeline uses the same names, we decided
+        to derive every per-variant name from image_name with no override
+        and to add run_infra_lint, to achieve one Code Scanning
+        configuration and cache per image, accepting stale configurations
+        until an owner deletes them.
+      overview:
+        problem: >-
+          container-image-pipeline.yml hardcoded debian/alpine artifact,
+          scan, and SARIF names and always ran common-infra-lint in the
+          Debian lint job, while container-publish.yml keyed concurrency
+          only on tag_suffix, causing multi-image callers to overwrite SARIF
+          uploads, BuildKit caches, and concurrent publishes.
+        goal: >-
+          Derive every per-variant pipeline name from image_name, include
+          image_name in container-publish.yml concurrency, expose
+          run_infra_lint on the pipeline, align containerdevops-security.yml
+          rescan categories, and retire stale Code Scanning configurations
+          after overlap.
+      acceptance_criteria:
+      - container-image-pipeline.yml adds run_infra_lint (default true) forwarded only to the Debian lint job
+      - container-image-pipeline.yml derives artifact_name, results_artifact, and sarif_category from inputs.image_name for Debian and Alpine variants
+      - container-publish.yml call-side concurrency group includes inputs.image_name without github.run_id
+      - containerdevops-security.yml rescan and posture sarif_category values match trivy-image-ci-container[-alpine] and trivy-posture-ci-container[-alpine]
+      - Stale trivy-image-{debian,alpine} and trivy-posture-{debian,alpine} Code Scanning configurations are deleted by an owner after every new category has at least one default-branch upload
+      guardrail_refs:
+      - CI-042
+      - CI-058
+      - CI-032
+      tasks:
+      - id: CDO-PIPE-002-T1
+        status: done
+        title: Derive pipeline names from image_name and add run_infra_lint
+        instructions:
+          files:
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/container-publish.yml
+          - .github/workflows/containerdevops-security.yml
+          - .github/workflows/container-handoff-cleanup.yml
+          - docs/workflows.md
+          - CHANGELOG.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        - rg -n 'container-image-(debian|alpine)|container-scan-(results|posture)-(debian|alpine)|trivy-(image|posture)-(debian|alpine)' .github/workflows
+        guardrail_refs:
+        - CI-042
+        - CI-058
+      - id: CDO-PIPE-002-T2
+        status: open
+        title: Delete the stale trivy-image and trivy-posture debian/alpine configurations after the new categories have uploads (owner approval)
+        instructions:
+          files:
+          - docs/workflows.md
+        verification:
+        - Confirm trivy-image-ci-container, trivy-image-ci-container-alpine, trivy-posture-ci-container, and trivy-posture-ci-container-alpine each have at least one default-branch Code Scanning upload
+        - Owner deletes trivy-image-debian, trivy-image-alpine, trivy-posture-debian, and trivy-posture-alpine under Security -> Code scanning -> Tool status -> Delete configuration
+        guardrail_refs:
+        - CI-042
+        - CI-032
