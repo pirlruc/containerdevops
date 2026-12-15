@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.16.1] - 2026-12-15
+
+### Fixed
+
+- `scripts/verify-multiarch.sh` passes `--platform "${p}"` to `container-structure-test test` instead of `DOCKER_DEFAULT_PLATFORM="${p}"`, which CST ignored (defaulting to `linux/amd64` and failing `linux/arm64` verification on `amd64` runners, `DOCKER-TEST-002`).
+
 ## [6.16.0] - 2026-12-06
 
 ### Added

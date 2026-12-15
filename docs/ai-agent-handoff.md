@@ -319,4 +319,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-06 — `feature-pipeline-per-image-names` (`6.16.0`) derives per-image pipeline artifact/cache/SARIF names from `inputs.image_name`, adds `run_infra_lint`, scopes `container-publish.yml` concurrency by `image_name`, and aligns `containerdevops-security.yml` rescan categories (`CDO-PIPE-002-T1`). Stale `{debian,alpine}` Code Scanning configurations await owner deletion after overlap (`CDO-PIPE-002-T2`).*
+*Last updated: 2026-12-15 — `feature-cst-multiarch-fix` (`6.16.1`) passes `--platform "${p}"` to `container-structure-test test` in `scripts/verify-multiarch.sh` (`CDO-CST-001`). Stale `{debian,alpine}` Code Scanning configurations await owner deletion after overlap (`CDO-PIPE-002-T2`).*

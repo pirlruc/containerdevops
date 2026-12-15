@@ -2479,3 +2479,42 @@ milestones:
         guardrail_refs:
         - CI-042
         - CI-032
+
+    - id: CDO-CST-001
+      status: done
+      title: Pass --platform explicitly to container-structure-test in verify-multiarch.sh
+      decision: >-
+        In the context of multi-arch image verification on amd64 runners,
+        facing container-structure-test ignoring DOCKER_DEFAULT_PLATFORM
+        and defaulting to linux/amd64, we decided to pass --platform "${p}"
+        directly to container-structure-test test, to achieve per-platform
+        structure verification without requiring native arm64 runners,
+        accepting QEMU user-mode emulation overhead for command tests.
+      overview:
+        problem: >-
+          verify-multiarch.sh set DOCKER_DEFAULT_PLATFORM="${p}" which
+          container-structure-test ignores, causing linux/arm64 structure
+          tests to fail on amd64 runners.
+        goal: >-
+          Pass --platform "${p}" to container-structure-test test in
+          scripts/verify-multiarch.sh and verify locally against a multi-arch
+          image.
+      acceptance_criteria:
+      - scripts/verify-multiarch.sh passes --platform "${p}" to container-structure-test test
+      - sh scripts/check-ci-local.sh passes
+      guardrail_refs:
+      - DOCKER-TEST-002
+      - SHELL-QUAL-001
+      tasks:
+      - id: CDO-CST-001-T1
+        status: done
+        title: Pass --platform flag to container-structure-test in verify-multiarch.sh
+        instructions:
+          files:
+          - scripts/verify-multiarch.sh
+          - CHANGELOG.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-TEST-002
+        - SHELL-QUAL-001

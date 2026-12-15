@@ -120,9 +120,9 @@ for p in "${PLATFORMS[@]}"; do
 		LOCAL_TAG="cst-verify:${p//\//-}"
 		docker pull --platform "${p}" "${IMAGE}"
 		docker tag "${IMAGE}" "${LOCAL_TAG}"
-		# CST creates containers without --platform. The daemon otherwise
-		# asks for the host architecture and rejects the arm64 tag.
-		if ! DOCKER_DEFAULT_PLATFORM="${p}" container-structure-test test --image "${LOCAL_TAG}" --config "${CST_CONFIG}"; then
+		# Pass --platform explicitly: CST ignores DOCKER_DEFAULT_PLATFORM and
+		# defaults to linux/amd64 when creating containers on the Docker Engine.
+		if ! container-structure-test test --image "${LOCAL_TAG}" --platform "${p}" --config "${CST_CONFIG}"; then
 			echo "error: structure-test failed on ${p}" >&2
 			FAILED=1
 		fi
