@@ -104,7 +104,7 @@ permissions: {}
 
 # CI-002. dockerfile differs per variant lint.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.ref, inputs.dockerfile) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.working_directory, inputs.dockerfile) }}
   cancel-in-progress: true
 
 env:
@@ -259,7 +259,7 @@ jobs:
       dockerfiles: ""
       scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
       container_image: ghcr.io/pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e # 6.18.0 debian amd64
-      concurrency_suffix: ${{ inputs.dockerfile }}
+      concurrency_suffix: ${{ format('{0}-{1}', inputs.working_directory, inputs.dockerfile) }}
       container_username: ${{ inputs.container_username }}
     secrets:
       checkout_token: ${{ secrets.checkout_token }}
@@ -277,7 +277,7 @@ jobs:
       working_directory: ${{ inputs.working_directory }}
       scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
       container_image: ghcr.io/pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e # 6.18.0 debian amd64
-      concurrency_suffix: ${{ inputs.dockerfile }}
+      concurrency_suffix: ${{ format('{0}-{1}', inputs.working_directory, inputs.dockerfile) }}
       container_username: ${{ inputs.container_username }}
     secrets:
       checkout_token: ${{ secrets.checkout_token }}

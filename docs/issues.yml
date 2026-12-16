@@ -2518,3 +2518,39 @@ milestones:
         guardrail_refs:
         - DOCKER-TEST-002
         - SHELL-QUAL-001
+
+    - id: CDO-CONC-002
+      status: open
+      title: Keep parallel Dockerfile lints from cancelling each other
+      decision: >-
+        In the context of linting more than one image in one repository,
+        facing a concurrency group keyed only on the Dockerfile name, we
+        decided to include the working directory in that group and in the
+        nested concurrency suffix, to achieve parallel lint jobs, accepting
+        a longer group key.
+      overview:
+        problem: >-
+          Two callers that both pass dockerfile Dockerfile cancel each
+          other because the group ignores the directory.
+        goal: >-
+          The call group and the nested suffix include the working directory
+          and the Dockerfile.
+      acceptance_criteria:
+      - container-lint.yml call group includes working_directory and dockerfile
+      - container-devcontainer.yml call group includes the same pair
+      - concurrency_suffix on the nested lint jobs includes both inputs
+      guardrail_refs:
+      - CI-058
+      tasks:
+      - id: CDO-CONC-002-T1
+        status: open
+        title: Include the working directory in lint concurrency
+        instructions:
+          files:
+          - .github/workflows/container-lint.yml
+          - .github/workflows/container-devcontainer.yml
+          - CHANGELOG.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-058
