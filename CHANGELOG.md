@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.16.2] - 2026-12-16
+
+### Fixed
+
+- Reusable lint and devcontainer workflows include `inputs.working_directory` in the call concurrency group. Two jobs that share a Dockerfile name in different directories no longer cancel each other. The nested infra and secrets jobs use the same pair as `concurrency_suffix`.
+
 ## [6.16.1] - 2026-12-15
 
 ### Fixed
