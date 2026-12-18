@@ -16,8 +16,10 @@ and container-structure-test. Not a product runtime — no `HEALTHCHECK`.
 
 | Tag | Meaning |
 |-----|---------|
-| `6.15.0` / `6.15.0-alpine` | Alpine `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c` |
-| `6.15.0-debian` | Debian `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871` |
+| `6.17.0` / `6.17.0-alpine` | Alpine `sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d` |
+| `6.17.0-debian` | Debian `sha256:deba96cf160e66c50239b7cbae0550eac268e4e77375d731d10b0a4ef9d60d4e` |
+| `6.15.0` / `6.15.0-alpine` (previous) | Alpine `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c` |
+| `6.15.0-debian` (previous) | Debian `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871` |
 | `6.8.1` / `6.8.1-alpine` (previous) | Alpine `sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a` |
 | `6.8.1-debian` (previous) | Debian `sha256:9df2e1b544d10d893f304ada7174de030573097b0c3b29e68037ce1fbeea946c` |
 | `6.8.0` / `6.8.0-alpine` (previous) | Alpine `sha256:80940e1e17a71884052ce3b4859c3c1741e554b5087df1864a89c10a00312264` |
@@ -52,23 +54,23 @@ when the libc matters; prefer a digest in production.
 move `latest` off the SemVer tag — pin the digest, not `latest`.
 
 ```bash
-docker pull pirlruc/ci-container:6.15.0
+docker pull pirlruc/ci-container:6.17.0
 # or
-docker pull pirlruc/ci-container:6.15.0-debian
-docker pull pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
+docker pull pirlruc/ci-container:6.17.0-debian
+docker pull pirlruc/ci-container@sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d
 ```
 
 ## Quick start
 
 ```bash
 docker run --rm -v "$PWD:/workspace:ro" -w /workspace \
-  pirlruc/ci-container:6.15.0 \
+  pirlruc/ci-container:6.17.0 \
   hadolint Dockerfile
 ```
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-  pirlruc/ci-container:6.15.0 \
+  pirlruc/ci-container:6.17.0 \
   dive --ci my-app:local
 ```
 
@@ -81,7 +83,7 @@ docker run --rm \
   --security-opt no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,size=256m \
   -v "$PWD:/workspace:ro" -w /workspace \
-  pirlruc/ci-container:6.15.0 \
+  pirlruc/ci-container:6.17.0 \
   hadolint Dockerfile
 ```
 
@@ -105,13 +107,13 @@ Docker Hub copies carry no signatures.
 
 ```bash
 # Prefer digest pins (verify against GHCR)
-docker pull ghcr.io/pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
+docker pull ghcr.io/pirlruc/ci-container@sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d
 
 # Cosign keyless verify (when the image was signed on a public repo)
 cosign verify \
   --certificate-identity-regexp '^https://github.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/pirlruc/ci-container@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c
+  ghcr.io/pirlruc/ci-container@sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d
 ```
 
 ## Vulnerabilities

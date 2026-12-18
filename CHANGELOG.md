@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.17.1] - 2026-12-18
+
+### Changed
+
+- Write back the published `ci-container` **6.17.0** `linux/amd64` digests (Alpine `sha256:a9a5996e…`, Debian `sha256:deba96cf…`) into `containerdevops-security.yml` rescans (`verify_signature: true`), `docs/workflows.md`, `docs/github-packages.md`, `docs/docker-hub.md`, and `docs/ai-agent-handoff.md` (CI-062, CI-026).
+
 ## [6.17.0] - 2026-12-18
 
 ### Added

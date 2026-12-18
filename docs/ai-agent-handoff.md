@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.16.2** (`ci-container` `6.15.0`). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.20.1** (`b42163fe5b4b922f545fb1811d0397ac1d70af08`). |
+| **Branch** | `main`. Release **6.17.1** (`ci-container` `6.17.0`). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.20.1** (`b42163fe5b4b922f545fb1811d0397ac1d70af08`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -27,8 +27,8 @@ Shared infra/secrets/supply-chain forward to
 | `docs/guardrails` | tag **1.19.1** → `3d404035e428b60c5f1e942411cfd5058215aa2f` |
 | `.github/scaffold` | tag **1.18.0** → `a9a98af5448e5fafdb9965ab3c6677c86f3fdf39` |
 | methodologies (links only; not a submodule) | tag **1.15.0** |
-| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.15.0` linux/amd64 `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c`. Index `sha256:cca0c1de7060dc4c15c47c734a0263b77bf3ac440aa41d86618d66fca8e44b3b` |
-| `ghcr.io/pirlruc/ci-container` (debian) | `6.15.0-debian` linux/amd64 `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871`. Index `sha256:ea05f62f67d8366fff76c2296c57a6940cbb655c61d06e1b593bb34faca2812a` |
+| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.17.0` linux/amd64 `sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d`. Index `sha256:a0887b625ed5993ebbd88e855242ded18212e69308dc8865774e891a9ac93a3a` |
+| `ghcr.io/pirlruc/ci-container` (debian) | `6.17.0-debian` linux/amd64 `sha256:deba96cf160e66c50239b7cbae0550eac268e4e77375d731d10b0a4ef9d60d4e`. Index `sha256:994c9608ca9c4a1163d26316dac9e2e2eb510eac72be5ddbb20eb60c4b007767` |
 | commondevops (single pin, CI-034) | tag **v6.20.1** → `b42163fe5b4b922f545fb1811d0397ac1d70af08` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.20.0` linux/amd64 digest `sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06` (OpenSSL 3.5.10) |
 | `CI_BASE` (ci-lint alpine) | `6.20.0-alpine` linux/amd64 digest `sha256:65bb571a098fe957d89a346790617f21b774c4ec58f1e642291dd757fb1828c6` (OpenSSL 3.5.10) |
@@ -39,8 +39,8 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.1.20-debian` linux/amd64 `sha256:aaf7bd61…` (re-confirmed 2026-09-11; no Hub tag for GitHub `v2.1.21`) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.15.0** tagged (next: **6.15.1** digest write-back). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
-| Release (ci-container image) | **6.15.0** published and signed on GHCR (rebased on ci-lint 6.18.0; rescans verify signatures). Alpine owns the unsuffixed tag. |
+| Release (reusables) | **6.17.1** tagged (digest write-back for `6.17.0`). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
+| Release (ci-container image) | **6.17.0** published and signed on GHCR (rebased on ci-lint 6.20.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
 
@@ -233,6 +233,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-18: **6.17.1** (branch `feature-ci-container-digests-6-17-0`) — `chore(images): write back 6.17.0 ci-container digests` (CI-062, CI-026). Rescans pin `6.17.0` `linux/amd64` digests with `verify_signature: true`; docs updated to `6.17.0`; `CDO-DOCKLE-002` and `CDO-WF-005` marked `done`.
 - 2026-12-18: `feature-dockle-upstream-bases` (`6.17.0`, `CDO-DOCKLE-002`, `CDO-WF-005`) — `scripts/dockle-image.sh` accepts `KEY_SHA512` and ignores upstream `DKL-DI-0005` `apt-get dist-clean`; rebuilds `ci-container` on Go 1.27.5, `x/net v0.65.0`, `compress v1.20.5`, and `ci-lint 6.20.0`; pins `commondevops v6.20.1`; adds `concurrency_suffix` to `container-compose-smoke.yml` / `container-iac.yml` and `stacks` to `container-iac.yml`; reconciles `CDO-CONC-002`.
 - 2026-12-06: **6.16.0** (branch `feature-pipeline-per-image-names`) — `feat(pipeline): name artifacts and sarif categories per image` (CDO-PIPE-002-T1, CI-042, CI-058). Adds `run_infra_lint` (default `true`) on `container-image-pipeline.yml`, derives build/scan/SARIF names from `inputs.image_name`, includes `inputs.image_name` in `container-publish.yml` call concurrency, and aligns `containerdevops-security.yml` rescan categories (`trivy-{image,posture}-ci-container[-alpine]`). Stale `{debian,alpine}` Code Scanning configurations stay until owner deletion after overlap (CDO-PIPE-002-T2).
 - 2026-12-06: **6.15.1** (branch `feature-ci-container-digests-6-15-0`) — `chore(images): write back the 6.15.0 ci-container and 6.18.0 ci-lint digests` (CDO-CMN-001-T4, CI-062). Rescans pin 6.15.0 linux/amd64 digests with `verify_signature: true`; `container-lint.yml`, `lint-dependabot`, and local CI scripts pin ci-lint 6.18.0 (`sha256:32b4fca1…`); Hub/Packages docs update verify examples to GHCR + `container-publish.yml` signer identity; DOCKER-SEC-001 ignores re-triaged with Trivy 0.73.0 against 6.15.0 (stay through 2026-12-19).
