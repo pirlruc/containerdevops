@@ -223,13 +223,15 @@ workflows:
 
 ## Suggested next work
 
-1. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
-2. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag (CDO-SCOPE-001). Workflow fixes get a tag. Callers hold one tagged pin (CI-034).
-3. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
-4. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
+1. CDO-DOCKLE-002 is open. `scripts/dockle-image.sh` should ignore `DKL-DI-0005` when the command is `apt-get dist-clean`, and accept the nginx `KEY_SHA512` checksum, so callers can pin current official `python:3.13-slim` and `nginx:1.30-alpine`. WARN stays advisory.
+2. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
+3. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag (CDO-SCOPE-001). Workflow fixes get a tag. Callers hold one tagged pin (CI-034).
+4. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
+5. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
 
 ## Recent history
 
+- 2026-12-18: `feature-dockle-upstream-bases` — `docs(issues): record upstream dockle findings on official bases` (CDO-DOCKLE-002). Issues #294 and #295. The script change is not in this commit.
 - 2026-12-06: **6.16.0** (branch `feature-pipeline-per-image-names`) — `feat(pipeline): name artifacts and sarif categories per image` (CDO-PIPE-002-T1, CI-042, CI-058). Adds `run_infra_lint` (default `true`) on `container-image-pipeline.yml`, derives build/scan/SARIF names from `inputs.image_name`, includes `inputs.image_name` in `container-publish.yml` call concurrency, and aligns `containerdevops-security.yml` rescan categories (`trivy-{image,posture}-ci-container[-alpine]`). Stale `{debian,alpine}` Code Scanning configurations stay until owner deletion after overlap (CDO-PIPE-002-T2).
 - 2026-12-06: **6.15.1** (branch `feature-ci-container-digests-6-15-0`) — `chore(images): write back the 6.15.0 ci-container and 6.18.0 ci-lint digests` (CDO-CMN-001-T4, CI-062). Rescans pin 6.15.0 linux/amd64 digests with `verify_signature: true`; `container-lint.yml`, `lint-dependabot`, and local CI scripts pin ci-lint 6.18.0 (`sha256:32b4fca1…`); Hub/Packages docs update verify examples to GHCR + `container-publish.yml` signer identity; DOCKER-SEC-001 ignores re-triaged with Trivy 0.73.0 against 6.15.0 (stay through 2026-12-19).
 - 2026-12-06: **6.15.0** (branch `feature-commondevops-6-18-1`) — `feat(ci): adopt commondevops v6.18.1 and rebase ci-container on ci-lint 6.18.0` (CDO-CMN-001). Single commondevops v6.18.1 pin (CI-034), `!cancelled()` fix and deprecated `scripts_ref` removal on `release-digests` (REL-PUB-005), `check_schedule_liveness` + `check_workflow_policy` on `ops-repo-ci`, `scripts_token` on `container-published-rescan` verify checkout, ci-container rebased on ci-lint 6.18.0 (OpenSSL 3.5.10; republishes on 6.15.0 tag, follow-up patch writes digests back under CI-062).
@@ -319,4 +321,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-15 — `feature-cst-multiarch-fix` (`6.16.1`) passes `--platform "${p}"` to `container-structure-test test` in `scripts/verify-multiarch.sh` (`CDO-CST-001`). Stale `{debian,alpine}` Code Scanning configurations await owner deletion after overlap (`CDO-PIPE-002-T2`).*
+*Last updated: 2026-12-18 — CDO-DOCKLE-002 asks dockle-image.sh to accept upstream nginx KEY_SHA512 and python apt-get dist-clean. Issues #294 and #295.*

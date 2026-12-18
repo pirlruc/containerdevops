@@ -2554,3 +2554,45 @@ milestones:
         - sh scripts/check-ci-local.sh
         guardrail_refs:
         - CI-058
+
+    - id: CDO-DOCKLE-002
+      status: open
+      title: Let official nginx and Python bases pass dockle FATAL
+      decision: >-
+        In the context of publishing an application image, facing dockle
+        FATAL findings that live in the official base image history, we
+        decided the caller script should ignore an upstream apt-get
+        dist-clean and the nginx KEY_SHA512 checksum, to achieve a base
+        younger than 30 days that can still be published, accepting that
+        those two upstream patterns are not caller secrets or leftover
+        package lists.
+      overview:
+        problem: >-
+          nginx 1.30-alpine still fails CIS-DI-0010 because its Dockerfile
+          sets KEY_SHA512 to a public signing checksum. python 3.13-slim
+          still fails DKL-DI-0005 because apt-get dist-clean is not
+          recognized as clearing /var/lib/apt/lists. A caller cannot pass
+          --accept-key or an extra ignore.
+        goal: >-
+          scripts/dockle-image.sh ignores DKL-DI-0005 when the command is
+          apt-get dist-clean, and accepts the nginx KEY_SHA512 checksum,
+          so other repositories can pin those current official bases.
+      acceptance_criteria:
+      - dockle on nginx:1.30-alpine does not fail on KEY_SHA512
+      - dockle on python:3.13-slim does not fail on apt-get dist-clean
+      - WARN findings stay advisory
+      guardrail_refs:
+      - DOCKER-LINT-005
+      - DOCKER-BUILD-006
+      tasks:
+      - id: CDO-DOCKLE-002-T1
+        status: open
+        title: Teach dockle-image.sh the two upstream patterns
+        instructions:
+          files:
+          - scripts/dockle-image.sh
+          - CHANGELOG.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-LINT-005
