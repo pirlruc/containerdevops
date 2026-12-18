@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.15.0** (patch **6.15.1** writes back published digests). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). |
+| **Branch** | `main`. Release **6.16.2** (`ci-container` `6.15.0`). Guardrails 1.19.1 (`3d404035e428b60c5f1e942411cfd5058215aa2f`), scaffold 1.18.0 (`a9a98af5448e5fafdb9965ab3c6677c86f3fdf39`), commondevops **v6.20.1** (`b42163fe5b4b922f545fb1811d0397ac1d70af08`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -29,10 +29,9 @@ Shared infra/secrets/supply-chain forward to
 | methodologies (links only; not a submodule) | tag **1.15.0** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.15.0` linux/amd64 `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c`. Index `sha256:cca0c1de7060dc4c15c47c734a0263b77bf3ac440aa41d86618d66fca8e44b3b` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.15.0-debian` linux/amd64 `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871`. Index `sha256:ea05f62f67d8366fff76c2296c57a6940cbb655c61d06e1b593bb34faca2812a` |
-| commondevops (single pin, CI-034) | tag **v6.18.1** → `ec89d06dd7e22d3908717804a2fa2fe3d029bd31` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
-| `container_scripts_ref` (security orchestrator) | `6.14.0` → `58b3c3ce7ba9c21222ee482530bc4329eb222084` (matches `container-published-rescan` pin inside `devops-security-orchestrator` v6.18.1, CI-034) |
-| `CI_BASE` (ci-lint debian, unsuffixed) | `6.18.0` linux/amd64 digest `sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e` (OpenSSL 3.5.10) |
-| `CI_BASE` (ci-lint alpine) | `6.18.0-alpine` linux/amd64 digest `sha256:5968a067a5637d00e4752f5c76c5bb0da26efc8cf5b2fb867eee1d0a335df54f` (OpenSSL 3.5.10) |
+| commondevops (single pin, CI-034) | tag **v6.20.1** → `b42163fe5b4b922f545fb1811d0397ac1d70af08` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
+| `CI_BASE` (ci-lint debian, unsuffixed) | `6.20.0` linux/amd64 digest `sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06` (OpenSSL 3.5.10) |
+| `CI_BASE` (ci-lint alpine) | `6.20.0-alpine` linux/amd64 digest `sha256:65bb571a098fe957d89a346790617f21b774c4ec58f1e642291dd757fb1828c6` (OpenSSL 3.5.10) |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
 | `docker/build-push-action` | `7.4.0` → `c3c9e263…` |
 | `github/codeql-action/upload-sarif` | `4.39.5` → `915412ff…` |
@@ -70,6 +69,9 @@ Shared infra/secrets/supply-chain forward to
 | CDO-EFF-001 — dive efficiency override | Done (`6.14.0`) |
 | CDO-CMN-001 — commondevops v6.18.1 + ci-lint 6.18.0 | Done (`6.15.0` / `6.15.1`) |
 | CDO-PIPE-002 — per-image pipeline names + `run_infra_lint` | In progress (`T1` done for `6.16.0`; `T2` stale SARIF config deletion pending owner approval) |
+| CDO-CONC-002 — working_directory in lint concurrency | Done (`6.16.2`) |
+| CDO-DOCKLE-002 — official nginx KEY_SHA512 & python apt-get dist-clean | In progress (`6.17.0`) |
+| CDO-WF-005 — Go 1.27.5 ci-container rebuild & Compose concurrency_suffix/stacks | In progress (`6.17.0`) |
 
 ## Tool versions in scripts/install-container-tools.sh
 
@@ -223,13 +225,15 @@ workflows:
 
 ## Suggested next work
 
-1. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
-2. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag (CDO-SCOPE-001). Workflow fixes get a tag. Callers hold one tagged pin (CI-034).
-3. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
-4. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
+1. CDO-DOCKLE-002 is open. `scripts/dockle-image.sh` should ignore `DKL-DI-0005` when the command is `apt-get dist-clean`, and accept the nginx `KEY_SHA512` checksum, so callers can pin current official `python:3.13-slim` and `nginx:1.30-alpine`. WARN stays advisory.
+2. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
+3. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag (CDO-SCOPE-001). Workflow fixes get a tag. Callers hold one tagged pin (CI-034).
+4. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
+5. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
 
 ## Recent history
 
+- 2026-12-18: `feature-dockle-upstream-bases` (`6.17.0`, `CDO-DOCKLE-002`, `CDO-WF-005`) — `scripts/dockle-image.sh` accepts `KEY_SHA512` and ignores upstream `DKL-DI-0005` `apt-get dist-clean`; rebuilds `ci-container` on Go 1.27.5, `x/net v0.65.0`, `compress v1.20.5`, and `ci-lint 6.20.0`; pins `commondevops v6.20.1`; adds `concurrency_suffix` to `container-compose-smoke.yml` / `container-iac.yml` and `stacks` to `container-iac.yml`; reconciles `CDO-CONC-002`.
 - 2026-12-06: **6.16.0** (branch `feature-pipeline-per-image-names`) — `feat(pipeline): name artifacts and sarif categories per image` (CDO-PIPE-002-T1, CI-042, CI-058). Adds `run_infra_lint` (default `true`) on `container-image-pipeline.yml`, derives build/scan/SARIF names from `inputs.image_name`, includes `inputs.image_name` in `container-publish.yml` call concurrency, and aligns `containerdevops-security.yml` rescan categories (`trivy-{image,posture}-ci-container[-alpine]`). Stale `{debian,alpine}` Code Scanning configurations stay until owner deletion after overlap (CDO-PIPE-002-T2).
 - 2026-12-06: **6.15.1** (branch `feature-ci-container-digests-6-15-0`) — `chore(images): write back the 6.15.0 ci-container and 6.18.0 ci-lint digests` (CDO-CMN-001-T4, CI-062). Rescans pin 6.15.0 linux/amd64 digests with `verify_signature: true`; `container-lint.yml`, `lint-dependabot`, and local CI scripts pin ci-lint 6.18.0 (`sha256:32b4fca1…`); Hub/Packages docs update verify examples to GHCR + `container-publish.yml` signer identity; DOCKER-SEC-001 ignores re-triaged with Trivy 0.73.0 against 6.15.0 (stay through 2026-12-19).
 - 2026-12-06: **6.15.0** (branch `feature-commondevops-6-18-1`) — `feat(ci): adopt commondevops v6.18.1 and rebase ci-container on ci-lint 6.18.0` (CDO-CMN-001). Single commondevops v6.18.1 pin (CI-034), `!cancelled()` fix and deprecated `scripts_ref` removal on `release-digests` (REL-PUB-005), `check_schedule_liveness` + `check_workflow_policy` on `ops-repo-ci`, `scripts_token` on `container-published-rescan` verify checkout, ci-container rebased on ci-lint 6.18.0 (OpenSSL 3.5.10; republishes on 6.15.0 tag, follow-up patch writes digests back under CI-062).
@@ -319,4 +323,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-15 — `feature-cst-multiarch-fix` (`6.16.1`) passes `--platform "${p}"` to `container-structure-test test` in `scripts/verify-multiarch.sh` (`CDO-CST-001`). Stale `{debian,alpine}` Code Scanning configurations await owner deletion after overlap (`CDO-PIPE-002-T2`).*
+*Last updated: 2026-12-18 — CDO-DOCKLE-002 and CDO-WF-005 prepared for 6.17.0 on commondevops v6.20.1 and ci-lint 6.20.0.*

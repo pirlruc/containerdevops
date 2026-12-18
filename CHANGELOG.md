@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.17.0] - 2026-12-18
+
+### Added
+
+- `container-compose-smoke.yml` and `container-iac.yml` accept `concurrency_suffix` (and scope `cancel-in-progress` to `workflow_dispatch`) so parallel callers do not cancel each other (CDO-WF-005-T2, CI-058).
+- `container-iac.yml` accepts `stacks` (newline-separated `compose_file` or `compose_file|env_file`) for per-stack `docker compose config` and `check-compose-gates.sh` validation (CDO-WF-005-T2).
+
+### Changed
+
+- `scripts/dockle-image.sh` passes `--accept-key KEY_SHA512` and ignores `DKL-DI-0005` when every alert is the upstream `apt-get dist-clean` pattern, while keeping all other FATAL checks blocking and WARN advisory (CDO-DOCKLE-002-T1, DOCKER-LINT-005).
+- `docker/ci-container/Dockerfile` and `Dockerfile.alpine` rebuild `dive` and `container-structure-test` on `dhi.io/golang:1.27-debian13-dev` (Go 1.27.5), `golang.org/x/net@v0.65.0`, `github.com/klauspost/compress@v1.20.5`, and `ci-lint 6.20.0` (CDO-WF-005-T1).
+- Re-pin all `pirlruc/commondevops` callers to `v6.20.1` (`b42163fe…`) and `ci-lint` references to `6.20.0` (`2d96d343…`) (CDO-WF-005-T1, CI-034).
+
 ## [6.16.2] - 2026-12-16
 
 ### Fixed

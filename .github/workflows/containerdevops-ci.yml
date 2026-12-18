@@ -44,9 +44,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
-      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
@@ -61,16 +61,16 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
-      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
 
   codeql:
     permissions:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       languages: actions
 
@@ -78,10 +78,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
@@ -134,7 +134,7 @@ jobs:
       - name: zizmor
         run: |
           docker run --rm -v "${PWD}:/src" -w /src \
-            pirlruc/ci-lint@sha256:32b4fca12dd64103d46505136c64c6880123168ef8eaf991269688ff4b7c3a4e \
+            pirlruc/ci-lint@sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06 \
             zizmor -c .github/config/zizmor.yml --min-severity=low .github/workflows
 
   iac:

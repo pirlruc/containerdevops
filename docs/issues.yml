@@ -2520,7 +2520,7 @@ milestones:
         - SHELL-QUAL-001
 
     - id: CDO-CONC-002
-      status: open
+      status: done
       title: Keep parallel Dockerfile lints from cancelling each other
       decision: >-
         In the context of linting more than one image in one repository,
@@ -2543,12 +2543,113 @@ milestones:
       - CI-058
       tasks:
       - id: CDO-CONC-002-T1
-        status: open
+        status: done
         title: Include the working directory in lint concurrency
         instructions:
           files:
           - .github/workflows/container-lint.yml
           - .github/workflows/container-devcontainer.yml
+          - CHANGELOG.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-058
+
+    - id: CDO-DOCKLE-002
+      status: open
+      title: Let official nginx and Python bases pass dockle FATAL
+      decision: >-
+        In the context of publishing an application image, facing dockle
+        FATAL findings that live in the official base image history, we
+        decided the caller script should ignore an upstream apt-get
+        dist-clean and the nginx KEY_SHA512 checksum, to achieve a base
+        younger than 30 days that can still be published, accepting that
+        those two upstream patterns are not caller secrets or leftover
+        package lists.
+      overview:
+        problem: >-
+          nginx 1.30-alpine still fails CIS-DI-0010 because its Dockerfile
+          sets KEY_SHA512 to a public signing checksum. python 3.13-slim
+          still fails DKL-DI-0005 because apt-get dist-clean is not
+          recognized as clearing /var/lib/apt/lists. A caller cannot pass
+          --accept-key or an extra ignore.
+        goal: >-
+          scripts/dockle-image.sh ignores DKL-DI-0005 when the command is
+          apt-get dist-clean, and accepts the nginx KEY_SHA512 checksum,
+          so other repositories can pin those current official bases.
+      acceptance_criteria:
+      - dockle on nginx:1.30-alpine does not fail on KEY_SHA512
+      - dockle on python:3.13-slim does not fail on apt-get dist-clean
+      - WARN findings stay advisory
+      guardrail_refs:
+      - DOCKER-LINT-005
+      - DOCKER-BUILD-006
+      tasks:
+      - id: CDO-DOCKLE-002-T1
+        status: open
+        title: Teach dockle-image.sh the two upstream patterns
+        instructions:
+          files:
+          - scripts/dockle-image.sh
+          - CHANGELOG.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-LINT-005
+    - id: CDO-WF-005
+      status: open
+      title: Rebuild ci-container on Go 1.27.5 / ci-lint 6.20.0 and add concurrency_suffix and stacks support to compose workflows
+      decision: >-
+        In the context of container CI tooling and Compose callers, facing
+        Go 1.27.4 CVEs in ci-container and single-call concurrency/stacks
+        limits in container-compose-smoke and container-iac, we decided to
+        rebuild ci-container on Go 1.27.5, x/net v0.65.0, compress v1.20.5,
+        and ci-lint 6.20.0, pin commondevops v6.20.1, and add
+        concurrency_suffix and stacks inputs, to achieve green Trivy rescans
+        and parallel/multi-stack Compose callers, accepting a minor release
+        6.17.0.
+      overview:
+        problem: >-
+          Published ci-container 6.15.0 fails Trivy on Go 1.27.4, compress
+          v1.18.7, and x/net v0.62.0 CVEs, and container-compose-smoke /
+          container-iac lack concurrency_suffix and per-stack env_file
+          support.
+        goal: >-
+          ci-container passes Trivy HIGH/CRITICAL library scans and Compose
+          callers can run parallel smoke/IaC jobs and 1:1 stack+env_file
+          validation.
+      acceptance_criteria:
+      - ci-container Debian and Alpine pass Trivy HIGH/CRITICAL library scan
+      - container-compose-smoke and container-iac accept concurrency_suffix
+      - container-iac accepts stacks (compose_file|env_file)
+      - All commondevops callers pin v6.20.1
+      guardrail_refs:
+      - DOCKER-BUILD-006
+      - CI-034
+      - CI-058
+      tasks:
+      - id: CDO-WF-005-T1
+        status: open
+        title: Rebuild ci-container on Go 1.27.5, x/net v0.65.0, compress v1.20.5, ci-lint 6.20.0, and pin commondevops v6.20.1
+        instructions:
+          files:
+          - docker/ci-container/Dockerfile
+          - docker/ci-container/Dockerfile.alpine
+          - .github/workflows/ci-container-image.yml
+          - CHANGELOG.md
+        verification:
+        - docker build and trivy image scan on Debian and Alpine ci-container variants
+        guardrail_refs:
+        - DOCKER-BUILD-006
+        - CI-034
+      - id: CDO-WF-005-T2
+        status: open
+        title: Add concurrency_suffix to container-compose-smoke and container-iac plus stacks to container-iac
+        instructions:
+          files:
+          - .github/workflows/container-compose-smoke.yml
+          - .github/workflows/container-iac.yml
+          - docs/workflows.md
           - CHANGELOG.md
         verification:
         - sh scripts/check-ci-local.sh

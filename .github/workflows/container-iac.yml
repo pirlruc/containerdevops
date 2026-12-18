@@ -18,6 +18,13 @@ on:
         required: false
         type: string
         default: ""
+      stacks:
+        description: >-
+          Optional. Each non-empty line is compose_file or
+          compose_file|env_file for per-stack validation.
+        required: false
+        type: string
+        default: ""
       env_files:
         description: Space-separated env files passed to docker compose --env-file
         required: false
@@ -33,6 +40,11 @@ on:
         default: false
       scripts_ref:
         description: "Commit/tag/branch of this repo to checkout for scripts (must match uses: pin)"
+        required: false
+        type: string
+        default: ""
+      concurrency_suffix:
+        description: Distinguishes parallel calls of this workflow in one run
         required: false
         type: string
         default: ""
@@ -59,6 +71,9 @@ on:
       compose_files:
         type: string
         default: ""
+      stacks:
+        type: string
+        default: ""
       env_files:
         type: string
         default: ""
@@ -71,6 +86,9 @@ on:
       scripts_ref:
         type: string
         default: ""
+      concurrency_suffix:
+        type: string
+        default: ""
 
       runs_on:
         description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
@@ -81,8 +99,11 @@ permissions: {}
 
 # CI-002
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container IaC (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-iac-{0}-{1}', github.workflow, github.ref) }}
-  cancel-in-progress: true
+  group: >-
+    ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container IaC (reusable)'
+        && format('dispatch-{0}-{1}', github.workflow, github.ref)
+        || format('call-iac-{0}-{1}-{2}', github.workflow, github.ref, inputs.concurrency_suffix) }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container IaC (reusable)' }}
 
 
 env:
@@ -181,35 +202,71 @@ jobs:
 
       - name: Compose config
         id: compose_config
-        if: inputs.compose_files != ''
+        if: inputs.compose_files != '' || inputs.stacks != ''
         continue-on-error: true
         env:
           COMPOSE_FILES: ${{ inputs.compose_files }}
+          COMPOSE_STACKS: ${{ inputs.stacks }}
           COMPOSE_ENV_FILES: ${{ inputs.env_files }}
         run: |
           set -euo pipefail
-          env_args=()
-          # shellcheck disable=SC2086
-          for e in ${COMPOSE_ENV_FILES}; do
-            env_args+=(--env-file "${e}")
-          done
-          # shellcheck disable=SC2086
-          for f in $COMPOSE_FILES; do
-            echo "Validating ${f}"
-            docker compose "${env_args[@]}" -f "${f}" config --quiet
-          done
+          if [[ -n "${COMPOSE_STACKS}" ]]; then
+            while IFS= read -r line || [[ -n "${line}" ]]; do
+              line="${line#"${line%%[![:space:]]*}"}"
+              line="${line%"${line##*[![:space:]]}"}"
+              [[ -z "${line}" || "${line}" == \#* ]] && continue
+              compose_file="${line%%|*}"
+              if [[ "${line}" == *"|"* ]]; then
+                env_file="${line#*|}"
+                echo "Validating ${compose_file} (${env_file})"
+                docker compose --env-file "${env_file}" -f "${compose_file}" config --quiet
+              else
+                echo "Validating ${compose_file}"
+                docker compose -f "${compose_file}" config --quiet
+              fi
+            done <<<"${COMPOSE_STACKS}"
+          fi
+          if [[ -n "${COMPOSE_FILES}" ]]; then
+            env_args=()
+            read -ra ENV_ARR <<<"${COMPOSE_ENV_FILES}"
+            for e in "${ENV_ARR[@]}"; do
+              env_args+=(--env-file "${e}")
+            done
+            read -ra FILE_ARR <<<"${COMPOSE_FILES}"
+            for f in "${FILE_ARR[@]}"; do
+              echo "Validating ${f}"
+              docker compose "${env_args[@]}" -f "${f}" config --quiet
+            done
+          fi
 
       - name: Compose gates (DOCKER-COMPOSE-001/002/005/006/007)
         id: compose_gates
-        if: inputs.compose_files != ''
+        if: inputs.compose_files != '' || inputs.stacks != ''
         continue-on-error: true
         env:
           COMPOSE_FILES: ${{ inputs.compose_files }}
+          COMPOSE_STACKS: ${{ inputs.stacks }}
           COMPOSE_ENV_FILES: ${{ inputs.env_files }}
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086
-          COMPOSE_ENV_FILES="${COMPOSE_ENV_FILES}" bash _containerdevops/scripts/check-compose-gates.sh $COMPOSE_FILES
+          if [[ -n "${COMPOSE_STACKS}" ]]; then
+            while IFS= read -r line || [[ -n "${line}" ]]; do
+              line="${line#"${line%%[![:space:]]*}"}"
+              line="${line%"${line##*[![:space:]]}"}"
+              [[ -z "${line}" || "${line}" == \#* ]] && continue
+              compose_file="${line%%|*}"
+              if [[ "${line}" == *"|"* ]]; then
+                env_file="${line#*|}"
+                COMPOSE_ENV_FILES="${env_file}" bash _containerdevops/scripts/check-compose-gates.sh "${compose_file}"
+              else
+                COMPOSE_ENV_FILES="" bash _containerdevops/scripts/check-compose-gates.sh "${compose_file}"
+              fi
+            done <<<"${COMPOSE_STACKS}"
+          fi
+          if [[ -n "${COMPOSE_FILES}" ]]; then
+            read -ra FILE_ARR <<<"${COMPOSE_FILES}"
+            COMPOSE_ENV_FILES="${COMPOSE_ENV_FILES}" bash _containerdevops/scripts/check-compose-gates.sh "${FILE_ARR[@]}"
+          fi
 
       - name: Gate — iac
         if: always()
