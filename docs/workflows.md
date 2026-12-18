@@ -179,6 +179,7 @@ A compile image's structure test has a minimum set of checks. See
 | `ignorefile` | `""` |
 | `blocking` | `false` |
 | `scripts_ref` | `""` |
+| `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
 | `results_artifact` | `container-scan-results` |
 | `sarif_category` | `trivy-image` |
 
@@ -401,6 +402,7 @@ pipeline must rename their `sarif_category` values to match the table above.
 | `project_name` | `compose-smoke-<run_id>` |
 | `blocking` | `false` |
 | `scripts_ref` | `""` |
+| `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
 
 Runs `docker compose up --wait` and always removes the project. Callers that
 boot a heavy stack opt in by calling the workflow. `container-iac` still
@@ -418,8 +420,10 @@ the next line. Leave `compose_files` empty when `stacks` is set.
 | `paths` | `.` |
 | `exclude_paths` | `""` |
 | `compose_files` | `""` |
+| `stacks` | `""` (one stack per line: `compose_file` or `compose_file\|env_file`) |
 | `env_files` | `""` (passed as `docker compose --env-file` to config and the gates) |
 | `kics_config` | `.github/kics.config` |
+| `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
 
 KICS `exclude-queries` IDs and why each is suppressed (not fixed) are recorded in
 [`docs/kics-exclusions.md`](kics-exclusions.md) (DOCKER-LINT-002).

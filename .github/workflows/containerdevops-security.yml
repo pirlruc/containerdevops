@@ -33,11 +33,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
-      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
-      # Must equal the container-published-rescan uses pin inside devops-security-orchestrator v6.18.1 (CI-034).
-      container_scripts_ref: 58b3c3ce7ba9c21222ee482530bc4329eb222084 # 6.14.0
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
       rescans: |
         [
           {"image":"ghcr.io/pirlruc/ci-container:6.15.0@sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true},
@@ -71,7 +69,7 @@ jobs:
     needs: [security, iac]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1

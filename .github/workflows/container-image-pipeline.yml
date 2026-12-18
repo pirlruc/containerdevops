@@ -456,7 +456,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@ec89d06dd7e22d3908717804a2fa2fe3d029bd31 # v6.18.1
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
     with:
       images: >-
         ${{ inputs.include_alpine && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
