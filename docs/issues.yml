@@ -2556,7 +2556,7 @@ milestones:
         - CI-058
 
     - id: CDO-DOCKLE-002
-      status: open
+      status: done
       title: Let official nginx and Python bases pass dockle FATAL
       decision: >-
         In the context of publishing an application image, facing dockle
@@ -2586,7 +2586,7 @@ milestones:
       - DOCKER-BUILD-006
       tasks:
       - id: CDO-DOCKLE-002-T1
-        status: open
+        status: done
         title: Teach dockle-image.sh the two upstream patterns
         instructions:
           files:
@@ -2597,7 +2597,7 @@ milestones:
         guardrail_refs:
         - DOCKER-LINT-005
     - id: CDO-WF-005
-      status: open
+      status: done
       title: Rebuild ci-container on Go 1.27.5 / ci-lint 6.20.0 and add concurrency_suffix and stacks support to compose workflows
       decision: >-
         In the context of container CI tooling and Compose callers, facing
@@ -2629,7 +2629,7 @@ milestones:
       - CI-058
       tasks:
       - id: CDO-WF-005-T1
-        status: open
+        status: done
         title: Rebuild ci-container on Go 1.27.5, x/net v0.65.0, compress v1.20.5, ci-lint 6.20.0, and pin commondevops v6.20.1
         instructions:
           files:
@@ -2643,7 +2643,7 @@ milestones:
         - DOCKER-BUILD-006
         - CI-034
       - id: CDO-WF-005-T2
-        status: open
+        status: done
         title: Add concurrency_suffix to container-compose-smoke and container-iac plus stacks to container-iac
         instructions:
           files:
