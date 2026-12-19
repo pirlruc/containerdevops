@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- Renewed the DOCKER-SEC-001 ignores in `docker/ci-container/.trivyignore.yaml` and `.grype.yaml` to 2027-01-02, the 14-day `lint_exception_max_days` limit for a changed suppression line. Upstream still has no fix: `github.com/docker/docker` has no patched release for `CVE-2026-41567` and `CVE-2026-42306`, and `semgrep` 1.190.0 still pins `mcp==1.29.0` (`CVE-2026-115563`). Trivy 0.73.0 passes on both published `6.17.0` variants.
+
 ## [6.17.1] - 2026-12-18
 
 ### Changed

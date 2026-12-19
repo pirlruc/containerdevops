@@ -2655,3 +2655,92 @@ milestones:
         - sh scripts/check-ci-local.sh
         guardrail_refs:
         - CI-058
+    - id: CDO-RESCAN-001
+      status: open
+      title: Add reusable Compose pinned-image vulnerability rescan workflow (container-compose-rescan.yml)
+      decision: >-
+        In the context of repositories that deploy third-party digest-pinned
+        container images via Compose files, facing CVE drift between
+        dependency update cycles with no scheduled image scan workflow, we
+        decided to propose a reusable container-compose-rescan.yml workflow,
+        to achieve automated Trivy/Grype vulnerability scanning and optional
+        SARIF reporting across Compose catalogs, accepting one additional
+        reusable workflow in containerdevops.
+      overview:
+        problem: >-
+          container-rescan scans images built from a repository's own
+          Dockerfiles, whereas Compose catalogs that reference digest-pinned
+          third-party images lack a reusable scheduled/PR vulnerability
+          rescan workflow.
+        goal: >-
+          Provide a reusable workflow_call workflow that extracts unique
+          digest-pinned image references from Compose files (or stacks list),
+          scans them with Trivy/Grype against docker.profile.thresholds.yml,
+          and optionally uploads SARIF reports.
+      acceptance_criteria:
+      - Extracts unique image digests from compose_files or stacks inputs
+      - Scans extracted images against max_critical_vulnerabilities and vuln_fail_on_severity thresholds
+      - Supports concurrency_suffix, upload_sarif, scripts_ref, and blocking inputs
+      - Documented in docs/workflows.md
+      guardrail_refs:
+      - DOCKER-SEC-001
+      - CI-034
+      - CI-058
+      tasks:
+      - id: CDO-RESCAN-001-T1
+        status: open
+        title: Author container-compose-rescan.yml and compose image extraction script
+        instructions:
+          files:
+          - .github/workflows/container-compose-rescan.yml
+          - scripts/compose-rescan.sh
+          - docs/workflows.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-SEC-001
+        - CI-034
+    - id: CDO-WF-006
+      status: open
+      title: Support private registry auth in container-compose-smoke and isolate container-lint workflow_dispatch concurrency
+      decision: >-
+        In the context of multi-image repositories and private-registry
+        Compose stacks, facing self-cancelling parallel container-lint calls
+        under workflow_dispatch and unauthorized pulls for private GHCR
+        images in container-compose-smoke, we decided to propose optional
+        container_token/container_username inputs on container-compose-smoke
+        and a per-directory discriminator in container-lint's concurrency
+        group, to achieve reliable parallel multi-image lint and private-image
+        Compose smoke, accepting minor non-breaking input additions.
+      overview:
+        problem: >-
+          container-lint omits working_directory/concurrency_suffix from its
+          workflow_dispatch concurrency group, causing parallel calls from a
+          single caller workflow to cancel each other; container-compose-smoke
+          has no optional registry login step, preventing smoke tests of
+          private GHCR images.
+        goal: >-
+          Add optional container_username/container_token login to
+          container-compose-smoke.yml and include a per-call discriminator
+          in container-lint.yml concurrency groups.
+      acceptance_criteria:
+      - container-compose-smoke accepts optional container_username and container_token secret for registry login before compose up
+      - container-lint workflow_dispatch concurrency group includes working_directory or concurrency_suffix
+      guardrail_refs:
+      - CI-002
+      - CI-024
+      - CI-058
+      tasks:
+      - id: CDO-WF-006-T1
+        status: open
+        title: Add optional registry login to container-compose-smoke and fix container-lint dispatch concurrency
+        instructions:
+          files:
+          - .github/workflows/container-compose-smoke.yml
+          - .github/workflows/container-lint.yml
+          - docs/workflows.md
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-002
+        - CI-024
