@@ -1935,6 +1935,22 @@ milestones:
         - rg CDO-MCP-001 docs/guardrail-deviations.yml
         guardrail_refs:
         - DOCKER-SEC-001
+      - id: CDO-MCP-001-T2
+        status: open
+        title: Remove or renew the DOCKER-SEC-001 ignores by 2027-01-02
+        instructions:
+          files:
+          - docs/guardrail-deviations.yml
+          - docker/ci-container/.trivyignore.yaml
+          - .grype.yaml
+        verification:
+        - Check whether a semgrep release allows mcp 1.30.0 or later
+        - Check whether dive or container-structure-test ships a fixed github.com/docker/docker for CVE-2026-41567 and CVE-2026-42306
+        - Remove each ignore that has a fix, and the deviation when none is left
+        - Otherwise renew the dates by at most 14 days (lint_exception_max_days) and keep this task open
+        - rg DOCKER-SEC-001 docs/guardrail-deviations.yml docker/ci-container/.trivyignore.yaml
+        guardrail_refs:
+        - DOCKER-SEC-001
 
     - id: CDO-POSTURE-001
       status: done
