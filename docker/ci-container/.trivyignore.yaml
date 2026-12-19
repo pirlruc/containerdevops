@@ -1,21 +1,21 @@
-# ci-container library scan, 2026-12-05.
+# ci-container library scan, 2026-12-19.
 # dive v0.13.1 and container-structure-test v1.22.1 rebuilt on Go 1.27.
 # docker/cli v29.2.1 cleared CVE-2025-15558.
 # semgrep still requires mcp 1.29.0. Trivy reports that as package metadata.
-# github.com/docker/docker has no fixed release. Review 2026-12-19.
+# github.com/docker/docker has no fixed release. Review 2027-01-18.
 vulnerabilities:
   - id: CVE-2026-41567 # deviation: DOCKER-SEC-001
     paths: # deviation: DOCKER-SEC-001
       - "**/container-structure-test" # deviation: DOCKER-SEC-001
       - "**/dive" # deviation: DOCKER-SEC-001
-    expired_at: 2026-12-19 # deviation: DOCKER-SEC-001
+    expired_at: 2027-01-18 # deviation: DOCKER-SEC-001
     statement: "github.com/docker/docker has no fixed release in the rebuilt tags." # deviation: DOCKER-SEC-001
   - id: CVE-2026-42306 # deviation: DOCKER-SEC-001
     paths: # deviation: DOCKER-SEC-001
       - "**/container-structure-test" # deviation: DOCKER-SEC-001
       - "**/dive" # deviation: DOCKER-SEC-001
-    expired_at: 2026-12-19 # deviation: DOCKER-SEC-001
+    expired_at: 2027-01-18 # deviation: DOCKER-SEC-001
     statement: "github.com/docker/docker has no fixed release in the rebuilt tags." # deviation: DOCKER-SEC-001
   - id: CVE-2026-115563 # deviation: DOCKER-SEC-001
-    expired_at: 2026-12-19 # deviation: DOCKER-SEC-001
+    expired_at: 2027-01-18 # deviation: DOCKER-SEC-001
     statement: "semgrep still requires mcp==1.29.0. Trivy reports package metadata, so a path does not match." # deviation: DOCKER-SEC-001

@@ -226,7 +226,7 @@ workflows:
 ## Suggested next work
 
 1. CDO-DOCKLE-002 is open. `scripts/dockle-image.sh` should ignore `DKL-DI-0005` when the command is `apt-get dist-clean`, and accept the nginx `KEY_SHA512` checksum, so callers can pin current official `python:3.13-slim` and `nginx:1.30-alpine`. WARN stays advisory.
-2. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2026-12-19. The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
+2. CDO-MCP-001 stays open until semgrep allows mcp 1.30.0. DOCKER-SEC-001 review is 2027-01-18 (30-day `vuln_ignore_max_days`). The two `github.com/docker/docker` ignores stay path-scoped. CVE-2025-15558 is gone.
 3. A release publishes ci-container only when `docker/ci-container/` changed since the previous tag (CDO-SCOPE-001). Workflow fixes get a tag. Callers hold one tagged pin (CI-034).
 4. No `schedule` event has landed since 2026-10-30. Do not treat that as fixed until one lands. The next artifact window is 04:13 UTC on 2026-12-06. Wave 3 and wave 4 stay out of `.plans/done/` until then.
 5. Local CI and the pins job run the concurrency check. The ops job runs the ignore-horizon check with `GUARDRAILS_READ_TOKEN`.
