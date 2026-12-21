@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Local CI parity for container gates (CI-008).
+# The image versions match install-container-tools.sh; test_publish_safety.py checks that.
 # Host PATH tools preferred; missing tools run via digest-pinned images.
 #
 # Resolution table (host → Docker fallback, digest-pinned CI-026):
 # | Tool                      | Host preferred     | Docker fallback                         |
 # |---------------------------|--------------------|-----------------------------------------|
-# | hadolint                  | hadolint           | hadolint/hadolint:2.12.0-alpine@sha256:3c206a45… |
-# | trivy                     | trivy              | aquasec/trivy:0.73.0@sha256:7cced7ca…   |
+# | hadolint                  | hadolint           | hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1… |
+# | trivy                     | trivy              | aquasec/trivy:0.77.0@sha256:6c905f47…   |
 # | dive                      | dive               | wagoodman/dive:v0.13.1@sha256:f1886e6c… (matches Dockerfile) |
 # | container-structure-test  | container-structure-test | ghcr.io/googlecontainertools/...:1.22.1@sha256:710da3ca… (matches Dockerfile) |
 #
@@ -120,7 +121,7 @@ echo "==> hadolint (${HADOLINT_LEVEL})"
 if command -v hadolint >/dev/null 2>&1; then
 	hadolint --failure-threshold "${HADOLINT_LEVEL}" "${DOCKERFILE}"
 else
-	docker run --rm -i hadolint/hadolint:2.12.0-alpine@sha256:3c206a451cec6d486367e758645269fd7d696c5ccb6ff59d8b03b0e45268a199 \
+	docker run --rm -i hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552 \
 		hadolint --failure-threshold "${HADOLINT_LEVEL}" - <"${DOCKERFILE}"
 fi
 
@@ -208,7 +209,7 @@ if ((SKIP_SCAN == 0)); then
 		fi
 		docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 			-v "${PWD}:/work:ro" -w /work \
-			aquasec/trivy:0.73.0@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c image --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 \
+			aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 \
 			"${DIGNORE[@]}" "${IMAGE}"
 	fi
 	trc=$?

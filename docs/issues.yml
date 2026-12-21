@@ -3390,3 +3390,99 @@ milestones:
           - fixtures/harness/cases.yml
         verification:
         - caller_harness.py push ends with a green verdict
+    - id: CDO-PUBSAFE-001
+      status: open
+      title: Publish images that stay complete, signed, and current
+      decision: >-
+        In the context of images that a release or a schedule publishes, facing
+        a cleanup that can delete a published manifest, scheduled rebuilds
+        without a signature, and releases that miss a change, we decided to
+        read the registry and the API instead of tags and event fields, to
+        achieve tags that always work and can be verified, accepting a few more
+        API calls in each run.
+      overview:
+        problem: >-
+          The published tags point to an index over the handoff manifest. The
+          cleanup looked at the tags of that manifest only, so a failure after
+          the tag push could break latest. The signature depended on
+          github.event.repository, which a schedule does not have. A release
+          was compared with the previous tag, also when that tag had no image.
+        goal: >-
+          A failed publish leaves the tags usable, every publish of a public
+          repository is signed, and each image change is published.
+      acceptance_criteria:
+      - The cleanup keeps a manifest that a tagged index needs, and stops when an index cannot be read
+      - A scheduled publish of a public repository is signed
+      - A release compares with the last tag that has every variant in the registry
+      guardrail_refs:
+      - SC-SIGN-001
+      - CI-035
+      tasks:
+      - id: CDO-PUBSAFE-001-T1
+        status: open
+        title: Read the tagged indexes before the cleanup deletes a version
+        instructions:
+          files:
+          - .github/workflows/container-handoff-cleanup.yml
+          - scripts/test_publish_safety.py
+        verification:
+        - pytest scripts/test_publish_safety.py
+      - id: CDO-PUBSAFE-001-T2
+        status: open
+        title: Read the visibility from the API and write the cache on a schedule
+        instructions:
+          files:
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/container-build.yml
+          - .github/workflows/container-publish.yml
+        verification:
+        - pytest scripts/test_publish_safety.py
+      - id: CDO-PUBSAFE-001-T3
+        status: open
+        title: Add release_paths to the image pipeline
+        instructions:
+          files:
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/ci-container-image.yml
+        verification:
+        - A workflow-only release does not republish ci-container
+    - id: CDO-GATEGAP-001
+      status: open
+      title: Report calls that cancel each other or check nothing
+      decision: >-
+        In the context of callers that run a workflow several times or in
+        advisory mode, facing cancelled calls and silent results, we decided to
+        put every file input in the concurrency group and to warn when nothing
+        was checked or uploaded, to achieve results that a caller can trust,
+        accepting more warnings.
+      overview:
+        problem: >-
+          container-lint and container-devcontainer left dockerfiles out of the
+          group. Parallel smoke tests shared one project name. A failed SARIF
+          upload and a rescan without an image looked like a pass. The local
+          check used older tools than CI.
+        goal: >-
+          No call cancels another one, and a call that did nothing says so.
+      acceptance_criteria:
+      - Every file input is in the group of the two workflows
+      - A failed upload gives a warning and does not fail the call
+      - A rescan that has to verify a signature fails without an image
+      - A test compares the tool versions of the local check with CI
+      guardrail_refs:
+      - CI-035
+      - CI-058
+      tasks:
+      - id: CDO-GATEGAP-001-T1
+        status: open
+        title: Fix the groups, the project name, the warnings, and the local versions
+        instructions:
+          files:
+          - .github/workflows/container-lint.yml
+          - .github/workflows/container-devcontainer.yml
+          - .github/workflows/container-compose-smoke.yml
+          - .github/workflows/container-published-rescan.yml
+          - .github/workflows/container-scan.yml
+          - .github/workflows/container-iac.yml
+          - scripts/check-container-local.sh
+        verification:
+        - pytest scripts/test_publish_safety.py

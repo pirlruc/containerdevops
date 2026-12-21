@@ -162,6 +162,14 @@ on:
         required: false
         type: boolean
         default: false
+      release_paths:
+        description: >-
+          Newline-separated paths of the image. A release publishes only when one
+          of them changed since the last tag that has an image. Empty publishes on
+          every release.
+        required: false
+        type: string
+        default: ""
     secrets:
       checkout_token:
         required: false
@@ -187,7 +195,12 @@ jobs:
   settings:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      public: ${{ steps.visibility.outputs.public }}
+      run: ${{ steps.scope.outputs.run }}
     steps:
       - name: Check the variant settings
         env:
@@ -230,9 +243,103 @@ jobs:
           for problem in "${problems[@]}"; do echo "::error::${problem}"; done
           ((${#problems[@]} == 0))
 
+      # A schedule has no repository in its event, so the field was empty there and
+      # the image was published without a signature.
+      - name: Read the visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          visibility="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .visibility)"
+          case "${visibility}" in
+            public) echo "public=true" >> "${GITHUB_OUTPUT}" ;;
+            private | internal) echo "public=false" >> "${GITHUB_OUTPUT}" ;;
+            *)
+              echo "::error::the visibility of ${GITHUB_REPOSITORY} is unknown, so signing cannot be decided"
+              exit 1
+              ;;
+          esac
+
+      - name: Checkout the release
+        if: github.event_name == 'release' && inputs.release_paths != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name }}
+
+      # The previous tag can have no image: its publish failed, or it changed
+      # workflows only. So the comparison starts at the last tag with every variant.
+      - name: Compare with the last published image
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PATHS: ${{ inputs.release_paths }}
+          OWNER: ${{ github.repository_owner }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          PROFILE: ${{ inputs.profile }}
+          INCLUDE_ALPINE: ${{ inputs.include_alpine }}
+          DEBIAN_SUFFIX: ${{ inputs.debian_tag_suffix }}
+        run: |
+          set -euo pipefail
+          paths=()
+          while IFS= read -r path; do
+            path="$(xargs <<< "${path}")"
+            if [[ -n "${path}" ]]; then paths+=("${path}"); fi
+          done <<< "${RELEASE_PATHS}"
+          if [[ "${EVENT}" != "release" ]] || ((${#paths[@]} == 0)); then
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          for path in "${paths[@]}"; do
+            if [[ -z "$(git ls-tree "${TAG}" -- "${path%/}")" ]]; then
+              echo "::error::release_paths names ${path}, which is not in ${TAG} (CI-035)"
+              exit 1
+            fi
+          done
+          suffixes=("")
+          if [[ "${PROFILE}" != "service" ]]; then
+            suffixes+=("${DEBIAN_SUFFIX}")
+            if [[ "${INCLUDE_ALPINE}" == "true" ]]; then suffixes+=("-alpine"); fi
+          fi
+          enc="$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "${IMAGE_NAME}")"
+          if ! published="$(gh api --paginate "/users/${OWNER}/packages/container/${enc}/versions" \
+            --jq '.[].metadata.container.tags[]' 2>"${RUNNER_TEMP:-/tmp}/versions.err")"; then
+            cat "${RUNNER_TEMP:-/tmp}/versions.err" >&2
+            # With no package, nothing was published. To publish is the safe side.
+            grep -q 'HTTP 404' "${RUNNER_TEMP:-/tmp}/versions.err" || exit 1
+            published=""
+          fi
+          last=""
+          while IFS= read -r candidate; do
+            if [[ -z "${candidate}" || "${candidate}" == "${TAG}" ]]; then continue; fi
+            complete=true
+            for suffix in "${suffixes[@]}"; do
+              grep -Fxq -- "${candidate#v}${suffix}" <<< "${published}" || complete=false
+            done
+            if [[ "${complete}" == "true" ]]; then
+              last="${candidate}"
+              break
+            fi
+          done <<< "$(git tag --merged "${TAG}" --sort=-version:refname)"
+          if [[ -z "${last}" ]]; then
+            echo "no earlier tag has an image, so ${TAG} is published"
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+          elif git diff --quiet "${last}" "${TAG}" -- "${paths[@]}"; then
+            echo "ghcr.io/${OWNER}/${IMAGE_NAME} is not republished for ${TAG}: ${paths[*]} did not change since ${last}." | tee -a "${GITHUB_STEP_SUMMARY}"
+            echo "run=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "${paths[*]} changed since ${last}, the last tag with an image"
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+          fi
+
   lint:
     needs: settings
     if: >-
+      needs.settings.outputs.run == 'true' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -254,6 +361,7 @@ jobs:
   lint-alpine:
     needs: settings
     if: >-
+      needs.settings.outputs.run == 'true' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -452,7 +560,7 @@ jobs:
       vendor_vex: ${{ inputs.vendor_vex }}
 
   publish:
-    needs: [build, scan]
+    needs: [settings, build, scan]
     if: >-
       !cancelled() &&
       needs.build.result == 'success' &&
@@ -482,7 +590,7 @@ jobs:
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
       structure_test_config: ${{ inputs.structure_test_config }}
-      sign: ${{ github.event.repository.visibility == 'public' }}
+      sign: ${{ needs.settings.outputs.public == 'true' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest
@@ -498,7 +606,7 @@ jobs:
       ghcr_token: ${{ secrets.ghcr_token }}
 
   publish-alpine:
-    needs: [build-alpine, scan-alpine]
+    needs: [settings, build-alpine, scan-alpine]
     if: >-
       !cancelled() &&
       needs.build-alpine.result == 'success' &&
@@ -529,7 +637,7 @@ jobs:
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
       structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
-      sign: ${{ github.event.repository.visibility == 'public' }}
+      sign: ${{ needs.settings.outputs.public == 'true' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest

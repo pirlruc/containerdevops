@@ -1,8 +1,9 @@
 name: Container handoff cleanup (reusable)
 
 # Deletes a GHCR package *version* whose only remaining tag is the ephemeral
-# ci-run-* handoff tag. Do not call this after publish retag — that digest also
-# carries version/latest tags and deleting the version would unpublish.
+# ci-run-* handoff tag. A publish wraps the handoff manifest in an index, and the
+# tags go to the index. So the manifest of a published image can have no other tag:
+# the job reads every tagged index before it deletes (CDO-PUBSAFE-001).
 
 on:
   workflow_call:
@@ -42,15 +43,14 @@ jobs:
           OWNER: ${{ inputs.owner != '' && inputs.owner || github.repository_owner }}
           PKG: ${{ inputs.package }}
           TAG: ${{ inputs.tag }}
+          ACTOR: ${{ github.actor }}
+          REGISTRY: ghcr.io
         run: |
           set -euo pipefail
           enc="$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "${PKG}")"
-          set +e
-          ids="$(gh api --paginate "/users/${OWNER}/packages/container/${enc}/versions" \
-            --jq ".[] | select(.metadata.container.tags[]? == \"${TAG}\") | .id" 2>versions.err)"
-          rc=$?
-          set -e
-          if [[ "${rc}" -ne 0 ]]; then
+          api="/users/${OWNER}/packages/container/${enc}/versions"
+          if ! versions="$(gh api --paginate "${api}" \
+            --jq '.[] | [.id, .name, (.metadata.container.tags | join(","))] | @tsv' 2>versions.err)"; then
             if grep -q 'HTTP 404' versions.err; then
               echo "no package ${OWNER}/${PKG} — nothing to delete"
               exit 0
@@ -59,19 +59,34 @@ jobs:
             echo "error: listing ${OWNER}/${PKG} versions failed" >&2
             exit 1
           fi
-          if [[ -z "${ids}" ]]; then
+          id="" digest="" tags=""
+          while IFS=$'\t' read -r row_id row_digest row_tags; do
+            if [[ ",${row_tags}," == *",${TAG},"* ]]; then
+              id="${row_id}" digest="${row_digest}" tags="${row_tags}"
+            fi
+          done <<< "${versions}"
+          if [[ -z "${id}" ]]; then
             echo "no version found for ${OWNER}/${PKG}:${TAG}"
             exit 0
           fi
-          while IFS= read -r id; do
-            [[ -z "${id}" ]] && continue
-            tags="$(gh api "/users/${OWNER}/packages/container/${enc}/versions/${id}" \
-              --jq '[.metadata.container.tags[]?] | join(",")')"
-            extra="$(printf '%s' "${tags}" | tr ',' '\n' | grep -v -e "^${TAG}$" -e '^$' || true)"
-            if [[ -n "${extra}" ]]; then
-              echo "refusing to delete version ${id} — also tagged: ${extra}"
-              continue
+          if [[ "${tags}" != "${TAG}" ]]; then
+            echo "refusing to delete version ${id} — tagged: ${tags}"
+            exit 0
+          fi
+
+          printf '%s' "${GH_TOKEN}" | docker login "${REGISTRY}" --username "${ACTOR}" --password-stdin
+          while IFS=$'\t' read -r row_id row_digest row_tags; do
+            # sha256-* tags hold the signatures of a digest, and ci-run-* tags hold other handoffs.
+            named="$(tr ',' '\n' <<< "${row_tags}" | grep -Ev '^(sha256-|ci-run-|$)' || true)"
+            if [[ -z "${named}" ]]; then continue; fi
+            if ! index="$(docker buildx imagetools inspect --raw "${REGISTRY}/${OWNER}/${PKG}@${row_digest}")"; then
+              echo "::error::cannot read ${row_digest} (${row_tags}), so version ${id} stays: that image can need it"
+              exit 1
             fi
-            echo "deleting ${OWNER}/${PKG} version ${id} (tag ${TAG})"
-            gh api -X DELETE "/users/${OWNER}/packages/container/${enc}/versions/${id}"
-          done <<< "${ids}"
+            if grep -qF "${digest}" <<< "${index}"; then
+              echo "::warning::version ${id} stays: the image tagged ${row_tags} needs its manifest. The publish failed after it moved the tags."
+              exit 0
+            fi
+          done <<< "${versions}"
+          echo "deleting ${OWNER}/${PKG} version ${id} (tag ${TAG})"
+          gh api -X DELETE "${api}/${id}"

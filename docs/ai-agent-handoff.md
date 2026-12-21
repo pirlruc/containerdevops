@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.23.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.28.0** (`956f5016fd5c8bb80dd8bd0969c308cdd3e5b229`). |
+| **Branch** | `main`. Release **6.24.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.28.0** (`956f5016fd5c8bb80dd8bd0969c308cdd3e5b229`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -39,7 +39,7 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.2.3-debian` linux/amd64 `sha256:8e8a2958…` (2026-12-04) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.23.0** tagged (workflows and scripts only). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
+| Release (reusables) | **6.24.0** tagged (workflows and scripts only). A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
 | Release (ci-container image) | **6.19.0** published and signed on GHCR (on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
@@ -184,11 +184,14 @@ python3 .github/scaffold/scripts/issues-sync.py \
   Host dive fallback writes `dive-report.json` in the repo (gitignored); do not
   mount `/tmp` for the JSON on Docker Desktop.
 - **Size deviation:** retired. ci-container uses `ci_image_max_size_mb` (2000).
-  REL-CHG-001 is closed by root `CHANGELOG.md`. The repository is public, so publish signs. The 6.11.0 publish job pushed signatures for the linux/amd64 digests. `cosign` 3.1.6 `verify` on those digests still reports no matching signatures, so `verify_signature` stays off.
+  REL-CHG-001 is closed by root `CHANGELOG.md`. The repository is public, so publish signs. The rescans verify the signatures (`verify_signature: true`).
 - **GHCR handoff:** do **not** delete published GHCR/Packages versions. PR
-  cleanup may delete a version only when its tags are solely `ci-run-*`. After
-  publish retag the same digest carries `5.0.0`/`latest` — never sweep it.
-  Compose scan/publish refs from `handoff_package` + `digest`. A full
+  cleanup may delete a version only when its tags are solely `ci-run-*` and no
+  tagged index needs its manifest. After a publish, `latest` is an index over the
+  handoff manifest, which itself has no other tag.
+- **Schedule event:** `github.event.repository` is empty there. Do not decide
+  signing, cache, or branch from it. The pipeline reads the visibility from the API.
+- **Handoff refs:** compose scan/publish refs from `handoff_package` + `digest`. A full
   `ghcr.io/<owner>/…` `image_ref` is secret-masked when `DOCKERHUB_USERNAME`
   equals the owner (5.0.1 left callers with an empty `image`).
 - **6.0.0 handoff:** `upload_image_artifact` / `image_artifact` are gone. Scan a
@@ -211,7 +214,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
   1.26.10 with `x/crypto` v0.57.0, `x/net` v0.60.0, `x/text` v0.42.0, and
   `compress` v1.18.7. CST also pins containerd v1.7.33. `docker/cli` v29.2.0
   does not compile. `docker/docker` has no fix. Those ignores expire
-  2027-02-23. A full local image build needs a GHCR token with `read:packages`.
+  2027-01-02. A full local image build needs a GHCR token with `read:packages`.
 
 ## vcpkg binary cache images
 
@@ -232,10 +235,11 @@ workflows:
 ## Suggested next work
 
 1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. A renewal needs the approval of the Engineering Lead, a new scan, and a date at most 14 days ahead. That image release is the first one with signed tags: change the verify text in `docs/docker-hub.md` and `docs/github-packages.md` with it. Fix CDO-DUPUSER-001 in the same release.
-2. A release publishes `ci-container` only when `docker/ci-container/` changed since the previous tag, and the ignore file counts (CDO-SCOPE-001). Workflow fixes get a tag.
+2. A release publishes `ci-container` only when `docker/ci-container/` changed since the last tag that has an image, and the ignore file counts (CDO-SCOPE-001, CDO-PUBSAFE-001). Workflow fixes get a tag.
 
 ## Recent history
 
+- 2026-12-21: **6.24.0** (ops wave 12) keeps the manifest of a published image during cleanup, signs the scheduled rebuild, compares a release with the last published image, and reports uploads and rescans that did nothing (CDO-PUBSAFE-001). No image was republished.
 - 2026-12-21: **6.23.0** (ops wave 11) lists the images of `COPY --from` and `RUN --mount=from`, runs KICS 2.2.3, rescans by release, holds the scripts at 95% coverage, and adds the job `required` and the harness cases. Pins commondevops v6.28.0. The default-branch ruleset requires `required / aggregate`.
 - 2026-12-21: **6.22.0** (ops wave 10) adds `container-compose-rescan` (CDO-RESCAN-001) with one image extractor, `scripts/image_refs.py`, and `profile: service`, `build_contexts`, and `build_secrets` on the image pipeline (CDO-PIPE-003). Pins commondevops v6.26.0.
 - 2026-12-21: **6.21.0** (ops wave 10) makes gates fail when they check nothing, adds `vendor_vex` for advisory scans (CDO-VEX-001) and `http_checks` for the Compose smoke test (CDO-HEADERS-001), and runs the CI jobs locally from the pinned commondevops. No image was republished.

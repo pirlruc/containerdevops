@@ -161,22 +161,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.ghcr_token || github.token }}
 
-      - id: probe
+      - name: Probe the image
+        id: probe
         env:
           IMAGE: ${{ inputs.image }}
           BLOCKING: ${{ inputs.blocking }}
+          VERIFY: ${{ inputs.verify_signature }}
         run: |
           set -euo pipefail
           if docker pull "${IMAGE}"; then
             echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "${IMAGE} not pullable yet; rescan will skip"
-            if [[ "${BLOCKING}" == "true" ]]; then
-              echo "::error::${IMAGE} not pullable (blocking rescan)"
-              exit 1
-            fi
+            exit 0
           fi
+          echo "present=false" >> "$GITHUB_OUTPUT"
+          echo "${IMAGE} cannot be pulled, so nothing was scanned or verified." >> "${GITHUB_STEP_SUMMARY}"
+          if [[ "${BLOCKING}" == "true" || "${VERIFY}" == "true" ]]; then
+            echo "::error::${IMAGE} cannot be pulled, so nothing was scanned or verified (CI-035)"
+            exit 1
+          fi
+          echo "::warning::${IMAGE} cannot be pulled, so this advisory rescan checked nothing"
 
   verify:
     needs: probe

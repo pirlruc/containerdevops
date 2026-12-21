@@ -51,6 +51,11 @@ on:
         required: false
         type: string
         default: '"ubuntu-24.04"'
+      concurrency_suffix:
+        description: Distinguishes parallel calls of this workflow in one run
+        required: false
+        type: string
+        default: ""
     secrets:
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
@@ -85,7 +90,7 @@ permissions: {}
 
 # CI-002
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Devcontainer (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-devcontainer-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.working_directory, inputs.dockerfile) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Devcontainer (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-devcontainer-{0}-{1}-{2}-{3}-{4}-{5}', github.workflow, github.ref, inputs.working_directory, inputs.dockerfile, inputs.dockerfiles, inputs.concurrency_suffix) }}
   cancel-in-progress: true
 
 env:
