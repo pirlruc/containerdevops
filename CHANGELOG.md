@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- Every commondevops caller pins v6.23.0.
+
 ## [6.20.0] - 2026-12-21
 
 Workflow release: `ci-container` is not republished. The Compose gates and the posture scans can report new findings to a caller.

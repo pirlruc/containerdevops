@@ -1988,7 +1988,7 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-001
     - id: CDO-SIGN-003
-      status: open
+      status: done
       title: Sign the digest that a published tag resolves to
       decision: >-
         In the context of an image that is scanned first and tagged later, facing
@@ -2011,7 +2011,7 @@ milestones:
       - SC-PROV-001
       tasks:
       - id: CDO-SIGN-003-T1
-        status: open
+        status: done
         title: Sign and attest the tag digest in container-publish
         instructions:
           files:
@@ -2023,7 +2023,7 @@ milestones:
         - SC-SIGN-001
         - SC-SIGN-004
     - id: CDO-GATE-001
-      status: open
+      status: done
       title: Close the gaps in the Compose gates and the posture scans
       decision: >-
         In the context of gates that callers trust, facing inputs that pass
@@ -2047,7 +2047,7 @@ milestones:
       - CI-047
       tasks:
       - id: CDO-GATE-001-T1
-        status: open
+        status: done
         title: Check profiles, restart, pids limits, and disabled health checks
         instructions:
           files:
@@ -2060,7 +2060,7 @@ milestones:
         - DOCKER-COMPOSE-006
         - DOCKER-COMPOSE-007
       - id: CDO-GATE-001-T2
-        status: open
+        status: done
         title: Make ignorefile none effective for both scanners
         instructions:
           files:
@@ -2071,7 +2071,7 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-005
       - id: CDO-GATE-001-T3
-        status: open
+        status: done
         title: Run the published rescans on the schedule only
         instructions:
           files:
