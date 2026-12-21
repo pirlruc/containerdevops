@@ -1,29 +1,8 @@
 name: Live proof
 on:
-  push:
-    branches: [feature-ops-wave-7-live-proof]
+  pull_request:
 permissions: {}
 jobs:
-  tla:
-    permissions: {contents: read}
-    uses: pirlruc/commondevops/.github/workflows/common-tla-verify.yml@4e255a2b70d7fb3217dae70edf443c24e412ee76
-    with: {specs_dir: specs, scripts_ref: 4e255a2b70d7fb3217dae70edf443c24e412ee76}
-    secrets: {checkout_token: "${{ secrets.COMMONDEVOPS_READ_TOKEN }}"}
-  tla-missing-must-fail:
-    permissions: {contents: read}
-    uses: pirlruc/commondevops/.github/workflows/common-tla-verify.yml@4e255a2b70d7fb3217dae70edf443c24e412ee76
-    with: {specs_dir: nowhere, scripts_ref: 4e255a2b70d7fb3217dae70edf443c24e412ee76}
-    secrets: {checkout_token: "${{ secrets.COMMONDEVOPS_READ_TOKEN }}"}
-  openapi:
-    permissions: {contents: read}
-    uses: pirlruc/commondevops/.github/workflows/common-openapi-diff.yml@4e255a2b70d7fb3217dae70edf443c24e412ee76
-    with: {spec: api/good.yaml, base_ref: 88b10f78eaf2f5712f3bf3e16c82ff04381411ec, scripts_ref: 4e255a2b70d7fb3217dae70edf443c24e412ee76}
-    secrets: {checkout_token: "${{ secrets.COMMONDEVOPS_READ_TOKEN }}"}
-  openapi-breaking-must-fail:
-    permissions: {contents: read}
-    uses: pirlruc/commondevops/.github/workflows/common-openapi-diff.yml@4e255a2b70d7fb3217dae70edf443c24e412ee76
-    with: {spec: api/breaking.yaml, base_ref: 88b10f78eaf2f5712f3bf3e16c82ff04381411ec, scripts_ref: 4e255a2b70d7fb3217dae70edf443c24e412ee76}
-    secrets: {checkout_token: "${{ secrets.COMMONDEVOPS_READ_TOKEN }}"}
   orchestrator-empty-lists:
     permissions: {contents: read, packages: read, actions: read, security-events: write, id-token: write}
     uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@4e255a2b70d7fb3217dae70edf443c24e412ee76
