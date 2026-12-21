@@ -59,6 +59,14 @@ on:
         required: false
         type: boolean
         default: false
+      upload_sarif:
+        description: >-
+          Upload the Trivy SARIF to code scanning. A private repository without
+          code scanning sets this false. The caller still grants
+          security-events: write, because the upload job declares it.
+        required: false
+        type: boolean
+        default: true
     secrets:
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
@@ -98,6 +106,9 @@ on:
       vendor_vex:
         type: boolean
         default: false
+      upload_sarif:
+        type: boolean
+        default: true
 
 # CI-025
 permissions: {}
@@ -258,7 +269,7 @@ jobs:
 
   upload-sarif:
     needs: scan
-    if: always() && needs.scan.result != 'skipped' && needs.scan.result != 'cancelled'
+    if: always() && inputs.upload_sarif && needs.scan.result != 'skipped' && needs.scan.result != 'cancelled'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -56,6 +56,14 @@ on:
         required: false
         type: string
         default: '"ubuntu-24.04"'
+      upload_sarif:
+        description: >-
+          Upload the KICS SARIF to code scanning. A private repository without
+          code scanning sets this false. The caller still grants
+          security-events: write, because the upload job declares it.
+        required: false
+        type: boolean
+        default: true
     secrets:
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
@@ -94,6 +102,9 @@ on:
         description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
         type: string
         default: '"ubuntu-24.04"'
+      upload_sarif:
+        type: boolean
+        default: true
 # CI-025
 permissions: {}
 
@@ -331,7 +342,7 @@ jobs:
 
   upload-sarif:
     needs: iac
-    if: always() && needs.iac.result != 'skipped' && needs.iac.result != 'cancelled'
+    if: always() && inputs.upload_sarif && needs.iac.result != 'skipped' && needs.iac.result != 'cancelled'
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: 10
     permissions:
