@@ -1,16 +1,13 @@
 name: Containerdevops Security (scheduled)
 
-# Time-varying gates. Deterministic lint stays on containerdevops-ci.yml.
+# Time-varying gates. Pull requests and pushes run containerdevops-ci.yml. A
+# pull request cannot change a published digest, so rescans stay here (CI-047).
 # The shared jobs live in devops-security-orchestrator. KICS stays here.
 
 on:
   schedule:
     # Weekly Tuesday 06:18 UTC
     - cron: "18 6 * * 2"
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       blocking:
@@ -26,7 +23,6 @@ permissions: {}
 
 jobs:
   security:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       packages: read
@@ -52,7 +48,6 @@ jobs:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
 
   iac:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       actions: read

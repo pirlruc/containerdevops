@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.20.0] - 2026-12-21
+
+Workflow release: `ci-container` is not republished. The Compose gates and the posture scans can report new findings to a caller.
+
+### Changed
+
+- `check-compose-gates.sh` reads services behind `profiles:`, and rejects a disabled health check, a missing `restart:`, a missing `pids_limit`, and a published port without a host port or bind address. A one-shot service (`restart: "no"`) no longer needs a health check (DOCKER-COMPOSE-002, 006, 007, CDO-GATE-001).
+- `container-image-pipeline` runs the secrets and SAST scan once instead of once for each variant. The Alpine build waits for both lint jobs.
+- The security workflow of this repository runs on its schedule and by dispatch. The supply-chain scan moved to the CI workflow for pull requests, and the published-image rescans no longer run there (CI-047).
+
+### Fixed
+
+- `container-publish` signs and attests the digest that the published tags resolve to. Only the inner manifest was signed, so `cosign verify` on a tag found no signature. Images from earlier releases stay as they are: verify those by their `linux/amd64` digest (SC-SIGN-001, CDO-SIGN-003).
+- `container-publish` verifies its signature against its own workflow identity, not against any workflow of the owner (SC-SIGN-004).
+- A second publish of the same image waits instead of cancelling the first between push and signature.
+- `ignorefile: none` disables `.trivyignore` and `.grype.yaml`. Both scanners loaded them from the working directory, so a posture scan could hide findings.
+
 ## [6.19.1] - 2026-12-21
 
 Digest release: no image or workflow change.

@@ -57,6 +57,20 @@ jobs:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
+  supply-chain:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
+    with:
+      blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
+      working_directory: .
+      license_deny_list: "[]"
+      scripts_ref: fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
+
   script-tests:
     # Token-free (CI-024).
     runs-on: ubuntu-24.04

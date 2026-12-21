@@ -72,7 +72,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.18.1**, `ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). dockle runs after
+tag **v6.22.1**, `fb515b4ca076a8b783bcc4883c66f7321b08e86c`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -202,7 +202,7 @@ Local tags skip login.
 |-------|-----------|
 | path to a file | Use that ignorefile (`--ignorefile <path>`) |
 | empty (`""`) | Fall back to caller-workspace `.trivyignore.yaml` or `.trivyignore` when present |
-| `none` | Disable all ignorefiles (for advisory posture scans that must not suppress findings) |
+| `none` | Disable all ignorefiles (for advisory posture scans that must not suppress findings). Trivy and Grype get an empty file, because both load `.trivyignore` and `.grype.yaml` from the working directory on their own. No other `.grype.yaml` setting applies either |
 
 Local parity: `bash scripts/check-container-local.sh --no-ignorefile` mirrors
 `ignorefile: none`.
@@ -303,7 +303,16 @@ variant jobs keep separate caches.
 **Concurrency (CI-058):** the call-side concurrency group includes
 `inputs.image_name` (`call-<workflow>-<ref>-<image_name>-<tag_suffix>`) so
 concurrent publishes of different images in one caller workflow do not cancel
-each other.
+each other. A second publish of the same image waits: a cancelled one could
+leave a pushed tag without a signature.
+
+**Signatures (SC-SIGN-001, SC-PROV-001):** with `sign: true`, the job signs and
+attests two digests on GHCR: the scanned manifest, and the index that the tags
+resolve to. A retag creates that index, so its digest differs. `cosign verify`
+then works on a tag and on both digests. The certificate identity is
+`container-publish.yml` of this repository, not a workflow of the caller.
+Images published before 6.20.0 have a signature on the manifest digest only.
+Docker Hub copies have none.
 
 **`latest` tag:** the reusable enables `latest` when `tag_latest` is true **or**
 when `github.ref_name == main` on `push`, `schedule`, or `workflow_dispatch`.
@@ -451,8 +460,19 @@ per file, when the matching compose rule already holds:
 Do not put those IDs in a file-wide `exclude-queries` list.
 
 When `compose_files` is set, `scripts/check-compose-gates.sh` also enforces
-measurable DOCKER-COMPOSE rules (digest-pinned images, healthcheck, privileged
-cap, port bind, memory limits). Unmeasurable rules (bind-mount comments, volume
+measurable DOCKER-COMPOSE rules on every service, also one behind `profiles:`:
+
+| Rule | Fails when |
+|------|------------|
+| 001 | The image has no digest |
+| 002 | The service has no `restart:`, or its health check is missing or disabled |
+| 005 | More services are privileged than the cap allows |
+| 006 | A published port, also one with a random host port, is not bound to the default interface |
+| 007 | The service has no memory limit or no positive `pids_limit` |
+
+A service with `restart: "no"` is one-shot. It needs no health check and no
+`pids_limit`. The `deploy:` form of the restart policy and of the limits
+counts too. Unmeasurable rules (bind-mount comments, volume
 backup docs) stay documented here.
 
 `KICS_IMAGE` is a digest-pinned workflow env (`checkmarx/kics@sha256:…`), not a

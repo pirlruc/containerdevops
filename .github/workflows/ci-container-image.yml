@@ -40,7 +40,8 @@ on:
 
 concurrency:
   group: ci-container-image-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a pull request run is safe to cancel. The others can publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
