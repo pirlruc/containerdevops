@@ -3169,3 +3169,159 @@ milestones:
         guardrail_refs:
         - CI-002
         - CI-024
+    - id: CDO-COPYFROM-001
+      status: done
+      title: List the images that COPY and RUN read from
+      decision: >-
+        In the context of container-compose-rescan, facing Dockerfiles that
+        copy from an image no FROM line names, we decided to read COPY --from
+        and RUN --mount=from too, to achieve a scan of every image that a
+        build pulls, accepting that such an image without a digest now fails.
+      overview:
+        problem: >-
+          The image list came from FROM lines only. An image that only COPY
+          --from uses was not scanned, and its missing digest was not
+          reported.
+        goal: >-
+          Every registry image of a Dockerfile is in the list.
+      acceptance_criteria:
+      - COPY --from and RUN --mount=from images are listed
+      - A stage name and a stage number are not
+      guardrail_refs:
+      - DOCKER-SEC-001
+      - DOCKER-BUILD-003
+      tasks:
+      - id: CDO-COPYFROM-001-T1
+        status: done
+        title: Read the source of COPY and RUN
+        instructions:
+          files:
+          - scripts/image_refs.py
+        verification:
+        - A unit test fails on the old script and passes on the new one
+    - id: CDO-PYTEST-001
+      status: done
+      title: Enforce coverage and ruff for the Python scripts
+      decision: >-
+        In the context of the helper scripts here, facing tests without a
+        floor, we decided to run them with common-python-scripts-test at 95%,
+        to achieve the coverage that the profile asks for, accepting that
+        vendored files are left out because they are tested upstream.
+      overview:
+        problem: >-
+          The CI runs pytest without coverage and without ruff, so a script
+          without a test passes.
+        goal: >-
+          Each script of this repository keeps 95% branch coverage.
+      acceptance_criteria:
+      - 'The job fails below 95%'
+      - The list of omitted files has only tests and vendored files
+      guardrail_refs:
+      - PY-TEST-002
+      - CI-034
+      tasks:
+      - id: CDO-PYTEST-001-T1
+        status: done
+        title: Call the shared workflow
+        instructions:
+          files:
+          - .github/workflows/containerdevops-ci.yml
+        verification:
+        - sh scripts/check-ci-local.sh
+    - id: CDO-HARNESS-001
+      status: done
+      title: Call the reusable workflows from another repository before a tag
+      decision: >-
+        In the context of the reusable workflows here, facing self-tests that
+        run where every script exists, we decided to keep a case file for the
+        caller harness of commondevops, to achieve a failure before the tag,
+        accepting that workflows which write to a registry have a reason and
+        no case.
+      overview:
+        problem: >-
+          A workflow that needs a file of this repository passes here and
+          fails for a caller.
+        goal: >-
+          Each reusable workflow has a passing and a failing call, or a stated
+          reason.
+      acceptance_criteria:
+      - The harness stops when a reusable workflow has neither
+      guardrail_refs:
+      - CI-034
+      - CI-035
+      - CI-057
+      tasks:
+      - id: CDO-HARNESS-001-T1
+        status: done
+        title: Add the case file
+        instructions:
+          files:
+          - fixtures/harness/cases.yml
+        verification:
+        - caller_harness.py push ends with a green verdict
+    - id: CDO-KICS-001
+      status: done
+      title: Update KICS to 2.2.3
+      decision: >-
+        In the context of container-iac, facing an image from 2.1.20, we
+        decided to move to 2.2.3, to achieve its current queries and fixes,
+        accepting that a caller can see new findings.
+      overview:
+        problem: >-
+          KICS is several releases behind, and no bot updates a digest in the
+          environment block.
+        goal: >-
+          container-iac runs the newest KICS image that is at least 7 days
+          old.
+      acceptance_criteria:
+      - This repository has no finding at the gate levels
+      - A file with known faults still fails
+      guardrail_refs:
+      - DOCKER-LINT-002
+      - CI-026
+      tasks:
+      - id: CDO-KICS-001-T1
+        status: done
+        title: Move the digest
+        instructions:
+          files:
+          - .github/workflows/container-iac.yml
+        verification:
+        - sh scripts/check-ci-local.sh
+    - id: CDO-REQUIRED-001
+      status: open
+      title: Block a merge on every job with one required check
+      decision: >-
+        In the context of the default branch rules, facing tests, lint, and
+        CodeQL that can fail without blocking a merge, we decided to add one
+        job that needs every other job and to require it, to achieve a merge
+        only after all checks, accepting that a flaky job now blocks one.
+      overview:
+        problem: >-
+          The ruleset requires two jobs of the CI workflow. A pull request
+          with failing tests can be merged.
+        goal: >-
+          Every job of the CI workflow counts, also a new one.
+      acceptance_criteria:
+      - The job needs each other job directly
+      - The ruleset requires the check, and a skipped job still passes
+      guardrail_refs:
+      - CI-032
+      - CI-044
+      tasks:
+      - id: CDO-REQUIRED-001-T1
+        status: done
+        title: Add the required job
+        instructions:
+          files:
+          - .github/workflows/containerdevops-ci.yml
+        verification:
+        - sh scripts/check-ci-local.sh
+      - id: CDO-REQUIRED-001-T2
+        status: open
+        title: Require the check in the default-branch ruleset
+        instructions:
+          files:
+          - docs/ai-agent-handoff.md
+        verification:
+        - A draft pull request with a failing job cannot merge

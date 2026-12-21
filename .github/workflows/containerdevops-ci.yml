@@ -71,25 +71,17 @@ jobs:
       license_deny_list: "[]"
       scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
 
+  # Token-free (CI-024). The files that omit names are vendored and tested upstream.
   script-tests:
-    # Token-free (CI-024).
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Run the script tests
-        run: |
-          set -euo pipefail
-          python3 -m venv .venv
-          .venv/bin/pip install -q --require-hashes -r scripts/requirements-test.txt
-          .venv/bin/python -m pytest -q scripts
+    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    with:
+      tests: scripts
+      source: scripts
+      runner: pytest
+      omit: >-
+        scripts/test_*,scripts/conftest.py,scripts/suppression_*.py,scripts/check_suppressions.py,scripts/lint-doc-links.py,scripts/validate-yaml.py
 
   suppressions:
     permissions:
@@ -181,3 +173,23 @@ jobs:
       paths: .
       scripts_ref: ${{ github.sha }}
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
+
+  # One required check for every other job (CI-032, CI-044). A skipped job passes,
+  # so a Dependabot pull request can still merge.
+  required:
+    if: always()
+    needs:
+      - pins
+      - ops
+      - supply-chain
+      - script-tests
+      - suppressions
+      - codeql
+      - scaffold
+      - lint
+      - lint-dependabot
+      - iac
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    with:
+      results: ${{ toJSON(needs) }}

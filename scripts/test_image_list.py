@@ -57,6 +57,21 @@ def test_every_image_is_listed_once(
     assert "--env-file" not in compose[1]
 
 
+def test_an_image_that_only_a_copy_uses_is_listed() -> None:
+    """The build pulls it, so its findings count. A stage, a number, and a shell flag do not."""
+    text = f"""ARG TOOL=tool{D}
+FROM base{D} AS Build
+COPY --chown=1:1 --from=files{D} /a /b
+RUN --mount=type=cache,target=/c --mount=type=bind,from=mounted{D},source=/x \\
+    cp --from=other /a /b
+copy --from=${{TOOL}} /a /b
+FROM scratch
+COPY --from=build /a /b
+COPY --from=0 /a /b
+"""
+    assert image_refs.dockerfile_images(text) == [f"base{D}", f"files{D}", f"mounted{D}", f"tool{D}"]
+
+
 @pytest.mark.parametrize(
     ("files", "problem"),
     [

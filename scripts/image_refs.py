@@ -4,7 +4,8 @@
 ``list`` prints every registry image of the Compose files and Dockerfiles, one
 per line and each one once. Compose services of every profile count. A service
 that only has ``build`` has no registry image: name its Dockerfile. An image
-without a digest fails (DOCKER-COMPOSE-001, DOCKER-BUILD-003).
+without a digest fails (DOCKER-COMPOSE-001, DOCKER-BUILD-003). In a Dockerfile,
+``FROM``, ``COPY --from``, and ``RUN --mount=from`` count.
 
 ``contexts`` checks BUILD_CONTEXTS, the named build contexts of a build. An image
 needs a digest, and a remote Git repository needs a commit.
@@ -30,6 +31,8 @@ from pathlib import Path
 VAR_RE = re.compile(r"\$(?:(?P<plain>[A-Za-z_]\w*)|\{(?P<name>[A-Za-z_]\w*)(?:(?P<op>:?[-+])(?P<word>[^}]*))?\})")
 ARG_RE = re.compile(r"(?i)^ARG\s+(.*)$")
 FROM_RE = re.compile(r"(?i)^FROM\s+(.*)$")
+COPY_RE = re.compile(r"(?i)^(?:ONBUILD\s+)?(?:COPY|RUN)\s+((?:--\S+\s+)+)")
+SOURCE_RE = re.compile(r"--from=(\S+)|--mount=(?:\S*,)?from=([^,\s]+)")
 
 
 @dataclass(frozen=True)
@@ -115,17 +118,23 @@ def final_base(text: str, build_args: str = "") -> str:
     return "" if base == "scratch" else base
 
 
+def copied(line: str) -> list[str]:
+    """Return what the flags of a COPY or RUN line read from: a stage, a number, or an image."""
+    flags = COPY_RE.match(line)
+    return [first or second for first, second in SOURCE_RE.findall(flags.group(1))] if flags else []
+
+
 def dockerfile_images(text: str, build_args: str = "") -> list[str]:
-    """Return the registry images of every stage. An alias and scratch are none."""
+    """Return the registry images that a build pulls. A stage and scratch are none."""
     lines = instructions(text)
     values = {**global_args(lines), **pairs(build_args)}
     seen = {"scratch"}
     images = []
-    for stage in stages(lines):
-        ref = resolve(stage.ref, values)
-        if ref.lower() not in seen:
-            images.append(ref)
-        seen.add(stage.alias)
+    for line in lines:
+        bases = stages([line])
+        refs = [resolve(ref, values) for ref in [*(stage.ref for stage in bases), *copied(line)]]
+        images += [ref for ref in refs if ref.lower() not in seen and not ref.isdigit()]
+        seen.update(stage.alias for stage in bases)
     return images
 
 
