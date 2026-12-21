@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.19.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.21.0** (`fb515b4ca076a8b783bcc4883c66f7321b08e86c`). |
+| **Branch** | `main`. Release **6.19.1**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.22.1** (`fb515b4ca076a8b783bcc4883c66f7321b08e86c`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -27,8 +27,8 @@ Shared infra/secrets/supply-chain forward to
 | `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | methodologies (links only; not a submodule) | tag **1.19.0** |
-| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.18.0` linux/amd64 `sha256:60600a9d11c63ba6fd35ead4115d8a65435491975368e0935deae6cd17a2793c`. Index `sha256:7871e9d456bea2b1d228571be059f1226602b959d6f00571b4e79681a4353830` |
-| `ghcr.io/pirlruc/ci-container` (debian) | `6.18.0-debian` linux/amd64 `sha256:808004934ce7f8299486a35563f3a520d93432725d702c424f34d25550327200`. Index `sha256:e1ff4cb4f93db78af35e869ba02a45fcad80623cb0eaaf5ef8ab6cae51982b72` |
+| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.19.0` linux/amd64 `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`. Index `sha256:1a5cd2b09e3dff7c0eb81c1a7be122083da7fa27a23affbe28b40632a0d3e0b7` |
+| `ghcr.io/pirlruc/ci-container` (debian) | `6.19.0-debian` linux/amd64 `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea`. Index `sha256:7dddec7adc6b077ae2b52a7b2f1ec5474d71c43045d03c94f435b469a130202b` |
 | commondevops (single pin, CI-034) | tag **v6.22.1** → `fb515b4ca076a8b783bcc4883c66f7321b08e86c` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.22.0` linux/amd64 digest `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` (OpenSSL 3.5.10) |
 | `CI_BASE` (ci-lint alpine) | `6.22.0-alpine` linux/amd64 digest `sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1` (OpenSSL 3.5.10) |
@@ -39,7 +39,7 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.1.20-debian` linux/amd64 `sha256:aaf7bd61…` (re-confirmed 2026-09-11; no Hub tag for GitHub `v2.1.21`) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.18.0** tagged (workflows only). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
+| Release (reusables) | **6.19.1** tagged (image digests only). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
 | Release (ci-container image) | **6.19.0** published and signed on GHCR (on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
@@ -232,6 +232,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-21: **6.19.1** pins the 6.19.0 `ci-container` digests in the rescans and the package docs (CI-062). The rescan of 6.18.0 failed on mcp 1.29.0 until then, because 6.19.0 deleted that ignore.
 - 2026-12-21: **6.19.0** rebuilds `ci-container` on ci-lint 6.22.0, drops the semgrep ignores, and puts Go modules in the library scan (CDO-GOSCAN-001). It pins commondevops v6.22.1.
 - 2026-12-21: **6.18.0** (ops wave 7) pins guardrails and scaffold 1.23.0 and commondevops v6.21.0, fixes the concurrency groups of dispatched callers and the skipped needs of the pipeline, prints logs after a failed smoke, and adds dockle to the published rescan. The tag republished `ci-container`, because the renewed ignore file is under `docker/`.
 - 2026-12-20: the artifact sweep ran on its schedule (50610960016), the first `schedule` event since 2026-10-30.
@@ -327,4 +328,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-21 — 6.19.0 on commondevops v6.22.1. Next: DOCKER-SEC-001 is due 2027-01-02.*
+*Last updated: 2026-12-21 — 6.19.1 on commondevops v6.22.1. Next: DOCKER-SEC-001 is due 2027-01-02.*
