@@ -3030,7 +3030,7 @@ milestones:
         guardrail_refs:
         - CI-035
     - id: CDO-PIPE-003
-      status: open
+      status: done
       title: Add service-image profile and build-context/secret inputs to container pipelines
       decision: >-
         In the context of application service containers that bundle pinned
@@ -3052,7 +3052,7 @@ milestones:
       guardrail_refs:
       - SC-PROV-001
     - id: CDO-RESCAN-001
-      status: open
+      status: done
       title: Add reusable Compose pinned-image vulnerability rescan workflow (container-compose-rescan.yml)
       decision: >-
         In the context of repositories that deploy third-party digest-pinned
@@ -3084,12 +3084,13 @@ milestones:
       - CI-058
       tasks:
       - id: CDO-RESCAN-001-T1
-        status: open
+        status: done
         title: Author container-compose-rescan.yml and compose image extraction script
         instructions:
           files:
           - .github/workflows/container-compose-rescan.yml
-          - scripts/compose-rescan.sh
+          - scripts/image_refs.py
+          - scripts/check-images.sh
           - docs/workflows.md
         verification:
         - sh scripts/check-ci-local.sh

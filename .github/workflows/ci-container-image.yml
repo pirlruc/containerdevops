@@ -120,9 +120,7 @@ jobs:
       dockerhub_short_description: "CI toolchain: ci-lint plus dive and container-structure-test"
       documentation_url: https://hub.docker.com/r/pirlruc/ci-container
       verify_command: /bin/true
-      # The ci user is its own duplicate to dockle, because the uid and the gid are
-      # both 1000. settings.py is a semgrep and mcp module, not a credential file.
-      dockle_ignore: DKL-LI-0002
+      # settings.py is a semgrep and mcp module, not a credential file.
       dockle_accept_files: settings.py
       vendor_vex: true
       blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}

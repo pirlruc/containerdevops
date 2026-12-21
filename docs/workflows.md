@@ -51,6 +51,7 @@ or the run fails at startup before any step runs.
 | `container-scan.yml` | `contents: read`, `actions: read`, `security-events: write`, `packages: read` |
 | `container-published-rescan.yml` | `contents: read`, `actions: read`, `security-events: write`, `packages: read` |
 | `container-publish.yml` | `contents: read`, `packages: write`, `id-token: write`, `attestations: write` |
+| `container-compose-rescan.yml` | `contents: read`, `packages: read`, `actions: read`, `security-events: write` |
 | `container-image-pipeline.yml` | `contents: write`, `packages: write`, `actions: read`, `security-events: write`, `id-token: write`, `attestations: write` |
 | `container-iac.yml` | `contents: read`, `actions: read`, `security-events: write` |
 | `container-compose-smoke.yml` | `contents: read` |
@@ -83,6 +84,7 @@ the image loads. A published rescan can verify the signature when
 | `context` | `.` |
 | `dockerfile` | `Dockerfile` |
 | `image_name` | `containerdevops-ci:local` |
+| `build_contexts` | `""`. Named contexts, one `name=source` per line. An image needs a digest, and a remote Git repository needs `#<commit>` (DOCKER-BUILD-003) |
 | `image_title` | `""` (OCI title; empty uses `image_name`) |
 | `image_description` | `""` (OCI description; empty uses `image_name`) |
 | `image_documentation` | `""` (OCI documentation URL; set at build time) |
@@ -99,6 +101,10 @@ the image loads. A published rescan can verify the signature when
 | `size_class` | `application` |
 | `image_max_size_mb` | `""` (override; empty reads the vendored key for `size_class`) |
 | `min_image_efficiency_percent` | `""` (empty reads the vendored floor; a lower value needs a matching DOCKER-PERF-001 entry in the caller's `docs/guardrail-deviations.yml`) |
+
+The secret `build_secrets` holds BuildKit secrets, one `id=value` per line. A
+`RUN` reads one with `--mount=type=secret,id=<id>`, and it is not in a layer. Do
+not pass a secret as a build argument (DOCKER-SEC-005).
 
 Outputs: `digest` (`sha256:…`), `handoff_tag`, `handoff_package`, and
 `image_ref` (`<pkg>@sha256:…` — **no** registry/owner).
@@ -274,6 +280,39 @@ call at startup when `actions: read` is missing.
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
 orchestrator's `uses:` pin under CI-034).
 
+## container-compose-rescan.yml
+
+Scans every image that the Compose files and Dockerfiles of a repository use,
+and can verify the signatures of the images of named owners. One job reads all
+images, so a catalog of many images needs one runner. Call it on a schedule, and
+on a change of those files.
+
+| Input | Default |
+|-------|---------|
+| `compose_files` | `""`. One file per line. An environment file goes after a bar: `compose.yml\|sample.env` |
+| `dockerfiles` | `""`. One file per line. The image of every `FROM` line counts |
+| `run_scan` | `true`. Trivy, Syft, and Grype at `vuln_fail_on_severity` (DOCKER-SEC-001) |
+| `pkg_types`, `ignorefile` | `os,library`, `""` (see container-scan.yml) |
+| `upload_sarif`, `sarif_category` | `false`, `trivy-compose` |
+| `verify_prefixes` | `""`. Space-separated, such as `ghcr.io/<owner>` |
+| `certificate_identity_regexp` | `""`. Required with `verify_prefixes`. Name the workflow and not only the owner (SC-SIGN-004) |
+| `verify_attestation` | `true`. Also the SLSA provenance (SC-PROV-001) |
+| `allow_no_match` | `false`. Accept that no image is below `verify_prefixes` |
+| `timeout_minutes` | `60` |
+| `blocking` | `true` |
+| `concurrency_suffix`, `scripts_ref` | `""` |
+
+- Services of every Compose profile count. A service with `build` has no
+  registry image to scan, so name its Dockerfile.
+- An image without a digest fails, and so does a list without an image (CI-035).
+- All images are checked before the job fails.
+- The results of each image are in the artifact `compose-rescan-results`. The
+  Trivy results of all images are one SARIF run.
+- With `run_scan: false` the workflow only verifies signatures. That run is
+  short enough for a pull request.
+- `ghcr_token` reads private images of another owner. `DOCKERHUB_USERNAME` and
+  `DOCKERHUB_TOKEN` also log in to `dhi.io`.
+
 ## container-publish.yml
 
 | Input | Default |
@@ -379,11 +418,40 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 
 | Input | Default | Meaning |
 |-------|---------|---------|
+| `profile` | `toolchain` | `service` publishes one image, see below. |
+| `build_args`, `build_contexts`, secret `build_secrets` | `""` | Forwarded to both builds, see container-build.yml. |
 | `image_name` | required | GHCR package name. Also names the build cache scope, scan artifacts, and SARIF categories. Must not end in `-alpine`. |
 | `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
 | `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
 | `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
+
+### One service image
+
+`profile: service` publishes the image of an application, with the same scan,
+signature, provenance, and digest steps.
+
+- There is no Alpine variant and no tag suffix.
+- The size limit is the one of an application (DOCKER-PERF-001).
+- The three `dockerhub_*` inputs are optional. Without `dockerhub_image`, the
+  image goes to GHCR only. With profile `toolchain` they are still required.
+
+```yaml
+jobs:
+  image:
+    uses: pirlruc/containerdevops/.github/workflows/container-image-pipeline.yml@<sha>
+    with:
+      scripts_ref: <sha>
+      profile: service
+      image_name: my-service
+      description: What the service does
+      documentation_url: https://github.com/<owner>/<repo>
+      build_contexts: |
+        assets=./assets
+    secrets:
+      build_secrets: |
+        download_token=${{ secrets.DOWNLOAD_TOKEN }}
+```
 
 ### Per-image artifact, cache, and SARIF names
 
