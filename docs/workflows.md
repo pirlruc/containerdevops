@@ -72,7 +72,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.23.0**, `2fe57b6a983d618da9560966d8f31cb88e3e1537`). dockle runs after
+tag **v6.24.0**, `389fc3021d7430f0c316005f610f94befd2d8161`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -166,6 +166,16 @@ gate. The warning is the signal to bump the digest while a newer base exists.
 When the vendor has not published a newer digest, the warning stays a warning
 until the threshold day.
 
+A stage alias, `--platform`, and an `ARG` in the final `FROM` are resolved. An
+image from a reproducible build has no real build date, so the check reads the
+label `org.opencontainers.image.created`, and fails when that is missing too. A
+final `scratch` stage has no base to check.
+
+**dockle (DOCKER-LINT-005):** no exemption applies by default. An image passes
+its own with `dockle_ignore` (space-separated checkpoint codes) and
+`dockle_accept_files` (file names that are not credentials). Write the reason
+next to the input.
+
 A compile image's structure test has a minimum set of checks. See
 [docs/compile-image.md](compile-image.md).
 
@@ -182,6 +192,7 @@ A compile image's structure test has a minimum set of checks. See
 | `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
 | `results_artifact` | `container-scan-results` |
 | `sarif_category` | `trivy-image` |
+| `vendor_vex` | `false` (advisory scans only, see below) |
 
 Callers should compose the GHCR digest ref from `handoff_package` + `digest`
 (see container-build.yml above). A ref that does not start with `ghcr.io/` is
@@ -211,6 +222,18 @@ When a caller runs multiple scans in one workflow (blocking + posture, or distro
 variants), pass distinct `results_artifact` and `sarif_category` values so
 artifact downloads and code-scanning uploads do not collide or overwrite.
 
+### Vendor statements in an advisory scan
+
+Docker Hardened Images rebuild distribution packages with a `+dhi` version and
+publish OpenVEX statements for them. With `vendor_vex: true` the Trivy result
+leaves out a finding when the package has a `+dhi` version and the vendor states
+that it is not affected. A scan with this input must pass `blocking: false` and
+`ignorefile: none`, or the job fails. The blocking scan never uses statements.
+
+- Each hidden finding is in the job log, and in `hidden.json` in the results artifact with the justification.
+- When the statements are not available, or when the filter hides anything else, the job warns and reports the unfiltered result.
+- Grype does not use the statements.
+
 ## container-published-rescan.yml
 
 Probe a registry tag (GHCR login + `docker pull`) then, when the image is
@@ -235,6 +258,8 @@ unreleased branch from another private repo.
 | `verify_signature` | `false` (verify keyless cosign signature and SLSA provenance) |
 | `certificate_identity_regexp` | `""` (defaults to `^https://github.com/<owner>/`) |
 | `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed) |
+| `dockle_ignore`, `dockle_accept_files` | `""` (exemptions of this image, see container-build.yml) |
+| `vendor_vex` | `false` (forwarded to `container-scan.yml`) |
 
 Secrets: `ghcr_token`, `scripts_token` (both optional; forwarded to
 `container-scan.yml`, and `scripts_token` is also passed to the `verify` job's
@@ -243,7 +268,7 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.23.0**) for digest-pinned
+`devops-security-orchestrator.yml` (**v6.24.0**) for digest-pinned
 `ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`
 (CI-026; do not float `:latest`). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
@@ -356,6 +381,9 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 |-------|---------|---------|
 | `image_name` | required | GHCR package name. Also names the build cache scope, scan artifacts, and SARIF categories. Must not end in `-alpine`. |
 | `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
+| `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
+| `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
+| `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
 
 ### Per-image artifact, cache, and SARIF names
 
@@ -390,8 +418,7 @@ pipeline must rename their `sarif_category` values to match the table above.
 ### Release digests
 
 - `release-digests` calls `pirlruc/commondevops/.github/workflows/common-release-digests.yml`
-  pinned at **v6.18.1** (`ec89d06dd7e22d3908717804a2fa2fe3d029bd31`). At v6.18.1,
-  `common-release-digests` runs inline from its `uses:` pin and preserves
+  at the commondevops version of this repository. It runs inline from its `uses:` pin and preserves
   concurrent per-image digest sections; callers must **not** pass `scripts_ref`
   (deprecated and ignored with a warning).
 - `commondevops_ref` on `container-image-pipeline.yml` is deprecated, optional
@@ -409,6 +436,7 @@ pipeline must rename their `sarif_category` values to match the table above.
 | `compose_files` | `""` (required unless `stacks` is set) |
 | `stacks` | `""`. One stack per line: `compose_file` or `compose_file\|env_file` |
 | `env_files` | `""` |
+| `http_checks` | `""` (one check per line, see below) |
 | `project_name` | `compose-smoke-<run_id>` |
 | `blocking` | `false` |
 | `scripts_ref` | `""` |
@@ -425,7 +453,11 @@ unhealthy container, and the last 100 log lines of each container. The job log
 is readable by everybody who can see the run, so a smoke stack must not log
 secrets.
 
-Runs `docker compose up --wait` and always removes the project. Callers that
+Runs `docker compose up --wait` and always removes the project. The state of each
+service decides the result. A one-shot service must end with 0: that is a service
+with `restart: "no"`, or one that another service waits for with
+`service_completed_successfully`. Every other service must run, and be healthy when
+it has a health check. Callers that
 boot a heavy stack opt in by calling the workflow. `container-iac` still
 validates config and KICS and does not start containers. Pass the same
 `env_files` the stack needs to render.
@@ -433,6 +465,21 @@ validates config and KICS and does not start containers. Pass the same
 `stacks` brings several projects up one after another. Each line is a compose
 file, or `compose_file|env_file`. The job removes a project before it starts
 the next line. Leave `compose_files` empty when `stacks` is set.
+
+`http_checks` finds header and proxy faults that a health check does not see. It
+runs while the stack is up, so it needs `compose_files` or exactly one stack:
+
+```yaml
+http_checks: |
+  http://127.0.0.1:8080/ | 200 | Content-Type: text/html | X-Frame-Options: DENY
+  http://127.0.0.1:8080/assets/app.js | 200 | X-Content-Type-Options: nosniff
+  http://127.0.0.1:8080/old | 301 | Location: /new
+```
+
+The status is exact and a redirect is not followed. Each header must be present
+and contain the text. List every path that has its own proxy block, because such
+a block can drop the headers of its parent. To keep the stack away from external
+services, pass an env file in `env_files` that turns them off.
 
 ## container-iac.yml
 
@@ -444,7 +491,10 @@ the next line. Leave `compose_files` empty when `stacks` is set.
 | `stacks` | `""` (one stack per line: `compose_file` or `compose_file\|env_file`) |
 | `env_files` | `""` (passed as `docker compose --env-file` to config and the gates) |
 | `kics_config` | `.github/kics.config` |
-| `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
+| `concurrency_suffix` | `""` (distinguishes parallel calls in one run, also in the artifact name and the SARIF category) |
+
+`stacks` or `compose_files` that hold only blanks or comments fail, and so does a
+`kics_config` that does not exist (CI-035).
 
 KICS `exclude-queries` IDs and why each is suppressed (not fixed) are recorded in
 [`docs/kics-exclusions.md`](kics-exclusions.md) (DOCKER-LINT-002).
@@ -487,6 +537,7 @@ ecosystem watches `/docker/ci-container` only). Refresh the pin in
 |-------|---------|
 | `dockerfile` | `.devcontainer/Dockerfile` (used when `dockerfiles` is empty) |
 | `dockerfiles` | `""` (newline-separated; devcontainer and Molecule fixtures) |
+| `allow_missing` | `false` (a missing Dockerfile fails unless this is true) |
 | `working_directory` | `.` |
 | `structure_test_config` | `""` (skip when empty) |
 | `scripts_ref` | `""` |

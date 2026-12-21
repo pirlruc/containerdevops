@@ -5,9 +5,37 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.21.0] - 2026-12-21
+
+Workflow release: `ci-container` is not republished. Read **Stricter gates** first. A caller that passed without a check can now fail.
+
+### Stricter gates
+
+- `container-build` and `container-published-rescan` have no dockle exemption by default. `DKL-LI-0002` and `settings.py` were exempt for every caller. An image that needs them passes `dockle_ignore: DKL-LI-0002` and `dockle_accept_files: settings.py` (DOCKER-LINT-005).
+- `container-image-pipeline` fails when no variant or both variants write the unsuffixed tag, and when `include_alpine` has no Alpine Dockerfile or description. With `include_alpine: false`, set `debian_tag_suffix: ""` or `unsuffixed_owner: debian`.
+- `container-devcontainer` fails when the Dockerfile does not exist. Pass `allow_missing: true` for a repository that has none yet (CI-035).
+- `container-iac` fails when `stacks` or `compose_files` hold only blanks or comments, and when a named `kics_config` does not exist.
+- `container-compose-smoke` fails when a one-shot service ends with an error after the other services are ready.
+- The installer replaces a tool on the runner that is not the pinned release (CI-039).
+
+### Added
+
+- `vendor_vex` on `container-scan`, `container-published-rescan`, and `container-image-pipeline`. An advisory scan can leave out the findings that the vendor of a Docker Hardened Image states as not affected. Each hidden finding is listed. Blocking scans do not change (CDO-VEX-001).
+- `http_checks` on `container-compose-smoke` checks the status and the headers of a list of URLs (CDO-HEADERS-001).
+
 ### Changed
 
-- Every commondevops caller pins v6.23.0.
+- Every commondevops caller pins v6.24.0.
+- `sh scripts/check-ci-local.sh` runs the jobs of the CI workflow here, and names each job that only GitHub can run (CI-008).
+- `scripts/check-ci-docker.sh` is removed. The local run above includes its scans.
+- `concurrency_suffix` is also in the artifact name and the SARIF category of `container-iac`.
+- codeql-action 4.39.7.
+
+### Fixed
+
+- The base-image age check follows a stage alias, skips `--platform`, and resolves an `ARG` in the final `FROM`. It took the first word after `FROM` as the image (DOCKER-BUILD-006).
+- An image without a real build date uses the label `org.opencontainers.image.created`.
+- `container-compose-smoke` passes when a one-shot service ends with 0 before the other services are ready.
 
 ## [6.20.0] - 2026-12-21
 

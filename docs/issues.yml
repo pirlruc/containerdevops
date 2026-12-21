@@ -2933,7 +2933,7 @@ milestones:
       - DOCKER-LINT-003
       - CI-008
     - id: CDO-HEADERS-001
-      status: open
+      status: done
       title: Check response headers and proxy paths in the Compose smoke workflow
       decision: >-
         In the context of web images behind a reverse proxy, facing header and
@@ -2955,6 +2955,80 @@ milestones:
       - The smoke stack can be told not to call external services
       guardrail_refs:
       - CI-034
+    - id: CDO-VEX-001
+      status: done
+      title: Use the statements of the image vendor in advisory scans
+      decision: >-
+        In the context of advisory posture scans of images on Docker Hardened
+        Images, facing findings that the vendor states as not affected, we
+        decided to hide those findings in the advisory result only, to achieve
+        a list that a reader can act on, accepting trust in the statements of
+        the vendor for packages that the vendor rebuilds.
+      overview:
+        problem: >-
+          On 2026-12-21, 34 of 45 high findings in the posture scan of ci-lint
+          were in packages that the vendor patched or does not ship the
+          affected code for. The list hid the 11 findings that need a look.
+        goal: The advisory result has only findings without a vendor statement.
+      acceptance_criteria:
+      - Only a package with a +dhi version and the status not_affected is hidden
+      - Each hidden finding is in the log and in the artifact, with the justification
+      - Without vendor data the job warns and reports the unfiltered result
+      - A blocking scan cannot use the input
+      guardrail_refs:
+      - DOCKER-SEC-001
+      tasks:
+      - id: CDO-VEX-001-T1
+        status: done
+        title: Add vendor_vex to the scan, rescan, and pipeline workflows
+        instructions:
+          files:
+          - scripts/vendor_vex.py
+          - scripts/scan-image.sh
+          - .github/workflows/container-scan.yml
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-SEC-001
+    - id: CDO-GATE-002
+      status: done
+      title: Fail when a container gate has nothing to check
+      decision: >-
+        In the context of reusables that callers trust as gates, facing inputs
+        that lead to no check or to the wrong image, we decided to fail and name
+        the input, to achieve a green result that means a check ran, accepting
+        that a caller with a wrong input starts to fail.
+      overview:
+        problem: >-
+          container-devcontainer and container-iac passed without a file. The
+          age check read a stage alias as an image. The pipeline accepted
+          settings that publish no unsuffixed tag, or publish it twice. Every
+          caller had the dockle exemptions of one image. A tool on the runner
+          replaced the pinned one.
+        goal: Each of these inputs is checked or fails.
+      acceptance_criteria:
+      - Each change has a test that fails without it
+      - The changelog lists each stricter gate first
+      guardrail_refs:
+      - CI-035
+      - CI-039
+      - DOCKER-BUILD-006
+      - DOCKER-LINT-005
+      tasks:
+      - id: CDO-GATE-002-T1
+        status: done
+        title: Close the gaps and test the steps
+        instructions:
+          files:
+          - scripts/image_refs.py
+          - scripts/compose_settle.py
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/container-iac.yml
+          - .github/workflows/container-devcontainer.yml
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-035
     - id: CDO-PIPE-003
       status: open
       title: Add service-image profile and build-context/secret inputs to container pipelines
