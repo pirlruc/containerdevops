@@ -5,7 +5,8 @@
 # Usage: scan-image.sh trivy|syft|grype
 #   IMAGE        required image ref (local tag or registry digest)
 #   PKG_TYPES    trivy --pkg-types (default os,library)
-#   IGNOREFILE   path, empty (auto .trivyignore.yaml), or none
+#   IGNOREFILE   path, empty (auto .trivyignore.yaml), or none (no Trivy or
+#                Grype ignore applies, and .grype.yaml is not read)
 #   SEV          fail threshold (trivy wants upper case, grype lower)
 #   SCANNERS     trivy --scanners (default vuln,secret)
 #   IMAGE_CONFIG_SCANNERS  trivy --image-config-scanners (default misconfig,secret; empty disables)
@@ -22,6 +23,14 @@ IMAGE_CONFIG_SCANNERS="${IMAGE_CONFIG_SCANNERS-misconfig,secret}"
 RESULTS_DIR="${RESULTS_DIR:-scan-results}"
 mkdir -p "${RESULTS_DIR}"
 
+# Trivy and Grype load .trivyignore and .grype.yaml from the working directory
+# without a flag, so "none" must pass an empty file.
+NO_IGNORES=""
+if [[ "${IGNOREFILE}" == "none" ]]; then
+	NO_IGNORES="$(mktemp --suffix=.yaml)"
+fi
+trap 'rm -f "${NO_IGNORES}"' EXIT
+
 case "${cmd}" in
 trivy)
 	SEV="${SEV:?SEV is required}"
@@ -30,6 +39,7 @@ trivy)
 	IGNORE=()
 	if [[ "${IGNOREFILE}" == "none" ]]; then
 		echo "ignorefile=none — skipping Trivy ignorefiles"
+		IGNORE=(--ignorefile "${NO_IGNORES}")
 	elif [[ -n "${IGNOREFILE}" && -f "${IGNOREFILE}" ]]; then
 		IGNORE=(--ignorefile "${IGNOREFILE}")
 	elif [[ -n "${IGNOREFILE}" ]]; then
@@ -69,10 +79,14 @@ syft)
 grype)
 	SEV="${SEV:?SEV is required}"
 	CFG=()
-	[[ -f .grype.yaml ]] && CFG=(--config .grype.yaml)
+	if [[ -n "${NO_IGNORES}" ]]; then
+		CFG=(--config "${NO_IGNORES}")
+	elif [[ -f .grype.yaml ]]; then
+		CFG=(--config .grype.yaml)
+	fi
 	if [[ -f "${RESULTS_DIR}/sbom.syft.json" ]]; then
 		# Input for this step only. It is too large for the results artifact.
-		trap 'rm -f "${RESULTS_DIR}/sbom.syft.json"' EXIT
+		trap 'rm -f "${RESULTS_DIR}/sbom.syft.json" "${NO_IGNORES}"' EXIT
 		grype "sbom:${RESULTS_DIR}/sbom.syft.json" "${CFG[@]}" --fail-on "${SEV}" \
 			-o "json=${RESULTS_DIR}/grype.json"
 	else

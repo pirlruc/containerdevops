@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -14,6 +15,8 @@ echo "$*" >> "$LOG"
 case "$*" in
 *"up --wait"*) exit "${UP_RC:-0}" ;;
 *"ps --all --quiet"*) echo c1 ;;
+*"config --format json"*) cat "$COMPOSE_JSON" ;;
+*"imagetools inspect"*) printf '%s\\n' "${TAG_DIGEST:-}" ;;
 run*)
 	for arg in "$@"; do
 		case "${arg}" in
@@ -124,3 +127,129 @@ def test_scan_gives_grype_the_go_symbols(work: Path) -> None:
         "sbom.cdx.json",
         "sbom.spdx.json",
     ]
+
+
+GOOD_SERVICE = {
+    "image": f"a:1@sha256:{'0' * 64}",
+    "restart": "unless-stopped",
+    "healthcheck": {"test": ["CMD", "true"]},
+    "mem_limit": "67108864",
+    "pids_limit": 100,
+    "ports": [{"target": 80, "published": "80", "host_ip": "127.0.0.1"}],
+}
+ONE_SHOT = {"image": GOOD_SERVICE["image"], "restart": "no", "mem_limit": "67108864"}
+SWARM_LIMITS = {
+    "restart": None,
+    "pids_limit": None,
+    "deploy": {"restart_policy": {"condition": "any"}, "resources": {"limits": {"pids": 5}}},
+}
+
+
+def compose_gates(work: Path, service: dict[str, object]) -> tuple[int, str, str]:
+    """Run the gates on one resolved service and return the code, stderr, and docker calls."""
+    resolved = work / "resolved.json"
+    resolved.write_text(json.dumps({"services": {"app": service}}))
+    log = work / "log"
+    log.write_text("")
+    env = {"PATH": f"{work / 'bin'}:{os.environ['PATH']}", "LOG": str(log), "HOME": str(work)}
+    result = subprocess.run(
+        ["bash", str(SCRIPTS / "check-compose-gates.sh"), "compose.yml"],
+        cwd=work,
+        env={**env, "COMPOSE_JSON": str(resolved)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode, result.stderr, log.read_text()
+
+
+@pytest.mark.parametrize("change", [{}, SWARM_LIMITS], ids=["compose", "swarm"])
+def test_compose_gates_accept_a_complete_service(work: Path, change: dict[str, object]) -> None:
+    """Both ways to set a limit count, and profiles are resolved."""
+    code, errors, log = compose_gates(work, {**GOOD_SERVICE, **change})
+    assert (code, errors) == (0, "")
+    assert "--profile * " in log
+
+
+def test_compose_gates_accept_a_one_shot_service(work: Path) -> None:
+    """A one-shot service ends, so it has no health check (DOCKER-COMPOSE-002)."""
+    assert compose_gates(work, ONE_SHOT)[:2] == (0, "")
+
+
+@pytest.mark.parametrize(
+    ("rule", "change"),
+    [
+        ("001", {"image": "a:1"}),
+        ("002", {"healthcheck": None}),
+        ("002", {"healthcheck": {"disable": True}}),
+        ("002", {"healthcheck": {"test": ["NONE"]}}),
+        ("002", {"restart": None}),
+        ("005", {"privileged": True}),
+        ("006", {"ports": [{"target": 80, "published": "80"}]}),
+        ("006", {"ports": [{"target": 80}]}),
+        ("007", {"mem_limit": None}),
+        ("007", {"pids_limit": None}),
+        ("007", {"pids_limit": -1}),
+    ],
+)
+def test_compose_gates_reject(work: Path, rule: str, change: dict[str, object]) -> None:
+    """Each broken rule fails and is the only rule that is named."""
+    code, errors, _ = compose_gates(work, {**GOOD_SERVICE, **change})
+    assert code == 1
+    assert errors.count("DOCKER-COMPOSE-") == 1
+    assert f"DOCKER-COMPOSE-{rule}" in errors
+
+
+def scanner_stub(work: Path, name: str) -> None:
+    """Record the arguments of a scanner and the size of an ignore file or config."""
+    stub = work / "bin" / name
+    stub.write_text(
+        f'#!/bin/sh\necho "{name} $*" >> "$LOG"\n'
+        'while [ $# -gt 0 ]; do case "$1" in --ignorefile|--config)\n'
+        'echo "$1 bytes=$(wc -c < "$2")" >> "$LOG" ;; esac; shift; done\n'
+    )
+    stub.chmod(0o755)
+
+
+@pytest.mark.parametrize(
+    ("name", "flag", "ignore"),
+    [("trivy", "--ignorefile", ".trivyignore"), ("grype", "--config", ".grype.yaml")],
+)
+def test_ignorefile_none_overrides_the_files_a_scanner_finds(
+    work: Path, name: str, flag: str, ignore: str
+) -> None:
+    """Both scanners load their ignore file from the working directory without a flag."""
+    scanner_stub(work, name)
+    (work / ignore).write_text("CVE-2020-0001\n")
+    env = {"IMAGE": "a:1", "SEV": "high", "IGNOREFILE": "none"}
+    code, log = run(work, "bash", str(SCRIPTS / "scan-image.sh"), name, **env)
+    assert code == 0
+    assert f"{flag} bytes=0" in log
+    assert ignore not in log
+
+
+def tag_digest(work: Path, tags: str, digest: str) -> subprocess.CompletedProcess[str]:
+    """Resolve published tags with the docker stub."""
+    env = {"PATH": f"{work / 'bin'}:{os.environ['PATH']}", "LOG": str(work / "log")}
+    return subprocess.run(
+        ["bash", str(SCRIPTS / "published-digest.sh"), "ghcr.io/o/i"],
+        env={**env, "TAGS": tags, "TAG_DIGEST": digest},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_published_digest_reads_every_tag_of_the_signed_package(work: Path) -> None:
+    """Docker Hub copies are not signed, so their tags are left out."""
+    digest = f"sha256:{'1' * 64}"
+    result = tag_digest(work, "ghcr.io/o/i:1\nghcr.io/o/i:latest\no/i:1\n", digest)
+    assert (result.returncode, result.stdout) == (0, f"{digest}\n")
+    assert (work / "log").read_text().count("imagetools inspect ghcr.io/o/i:") == 2
+    assert "inspect o/i" not in (work / "log").read_text()
+
+
+@pytest.mark.parametrize(("tags", "digest"), [("o/i:1", f"sha256:{'1' * 64}"), ("ghcr.io/o/i:1", "")])
+def test_published_digest_fails_without_a_digest(work: Path, tags: str, digest: str) -> None:
+    """Nothing to sign is an error, not a pass (CI-035)."""
+    assert tag_digest(work, tags, digest).returncode == 1

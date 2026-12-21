@@ -179,7 +179,8 @@ jobs:
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       runner_image: ""
       run_infra_lint: false
-      run_secrets_scan: true
+      # The scan covers the whole repository, so the lint job runs it once.
+      run_secrets_scan: false
       blocking: ${{ inputs.blocking }}
     secrets:
       checkout_token: ${{ secrets.checkout_token }}
@@ -220,9 +221,10 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   build-alpine:
-    needs: [lint-alpine]
+    needs: [lint, lint-alpine]
     if: >-
       !cancelled() &&
+      needs.lint.result == 'success' &&
       needs.lint-alpine.result == 'success' &&
       inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&

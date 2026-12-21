@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.19.1**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.22.1** (`fb515b4ca076a8b783bcc4883c66f7321b08e86c`). |
+| **Branch** | `main`. Release **6.20.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.22.1** (`fb515b4ca076a8b783bcc4883c66f7321b08e86c`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -39,7 +39,7 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.1.20-debian` linux/amd64 `sha256:aaf7bd61…` (re-confirmed 2026-09-11; no Hub tag for GitHub `v2.1.21`) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.19.1** tagged (image digests only). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
+| Release (reusables) | **6.20.0** tagged (workflows and scripts only). A release publishes ci-container only when `docker/ci-container/` changed since the previous tag. |
 | Release (ci-container image) | **6.19.0** published and signed on GHCR (on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
@@ -107,6 +107,9 @@ python3 .github/scaffold/scripts/issues-sync.py \
 ## Known pitfalls
 
 - **Cosign verify:** the verify container does not see the host docker login. The publish job passes the job token. Signature verify runs after sign. Attestation verify runs after the provenance push. The 6.12.0 release signed the digest and failed the in-job verify. 6.12.1 publishes signatures that `verify_signature` can read. Anonymous GHCR pulls of this package return 401.
+- **Tag digest:** `docker buildx imagetools create` wraps a single-platform manifest in an index, so a tag and the scanned manifest have different digests. `container-publish` signs both since 6.20.0. The 6.19.0 image has a signature on the `linux/amd64` digest only.
+- **Scanner ignore files:** Trivy and Grype read `.trivyignore` and `.grype.yaml` from the working directory without a flag. Leaving the flag out does not disable them, so `scan-image.sh` passes an empty file. Grype rejects `/dev/null` as a config.
+- **Security workflow:** `containerdevops-security.yml` runs on Tuesdays and by dispatch only (CI-047). Dispatch it after a release that changes the rescan digests.
 - **Tuesday schedule:** The actor re-registration theory is disproven. A cron is late only after 24 hours past the window. No `schedule` event has landed since 2026-10-30. The 2026-10-27 `startup_failure` was missing `actions: read` on the SARIF jobs. That permission is on the caller now. Do not move the cron to force an event.
 - **Call concurrency:** the call-side group names `github.workflow` and `github.ref`. It does not use `github.run_id`. `check_concurrency_groups.py` from commondevops checks that on every pull request.
 - **Host tool PATH:** `install-container-tools.sh` installs into `$HOME/.local/bin` and appends that directory to `GITHUB_PATH`. A self-hosted runner does not put `~/.local/bin` on the default PATH, so a later step cannot see hadolint without that append.
@@ -229,6 +232,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-21: **6.20.0** (ops wave 8) signs the digest that the published tags resolve to (CDO-SIGN-003), closes gaps in the Compose gates, and makes `ignorefile: none` effective (CDO-GATE-001). No image was republished.
 - 2026-12-21: **6.19.1** pins the 6.19.0 `ci-container` digests in the rescans and the package docs (CI-062). The rescan of 6.18.0 failed on mcp 1.29.0 until then, because 6.19.0 deleted that ignore.
 - 2026-12-21: **6.19.0** rebuilds `ci-container` on ci-lint 6.22.0, drops the semgrep ignores, and puts Go modules in the library scan (CDO-GOSCAN-001). It pins commondevops v6.22.1.
 - 2026-12-21: **6.18.0** (ops wave 7) pins guardrails and scaffold 1.23.0 and commondevops v6.21.0, fixes the concurrency groups of dispatched callers and the skipped needs of the pipeline, prints logs after a failed smoke, and adds dockle to the published rescan. The tag republished `ci-container`, because the renewed ignore file is under `docker/`.
@@ -325,4 +329,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-21 — 6.19.1 on commondevops v6.22.1. Next: DOCKER-SEC-001 is due 2027-01-02.*
+*Last updated: 2026-12-21 — 6.20.0 on commondevops v6.22.1. Next: DOCKER-SEC-001 is due 2027-01-02.*

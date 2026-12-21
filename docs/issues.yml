@@ -1987,6 +1987,101 @@ milestones:
         - Otherwise renew the dates by at most 14 days (lint_exception_max_days) with the approval of the Engineering Lead
         guardrail_refs:
         - DOCKER-SEC-001
+    - id: CDO-SIGN-003
+      status: open
+      title: Sign the digest that a published tag resolves to
+      decision: >-
+        In the context of an image that is scanned first and tagged later, facing
+        a retag that wraps the manifest in an index with its own digest, we
+        decided to sign and attest both digests, to achieve a signature that a
+        consumer finds from a tag and from either digest, accepting a second
+        signature and attestation for each publish.
+      overview:
+        problem: >-
+          On 2026-12-21, cosign verify found no signature on ci-lint 6.22.0 and
+          ci-container 6.19.0 by tag. The inner linux/amd64 digest verified.
+        goal: cosign verify succeeds on a tag, on its index, and on the manifest.
+      acceptance_criteria:
+      - The publish job resolves the digest of the tags from the registry
+      - The publish job verifies the signature and the provenance of both digests
+      - The accepted certificate identity is the signing workflow
+      guardrail_refs:
+      - SC-SIGN-001
+      - SC-SIGN-004
+      - SC-PROV-001
+      tasks:
+      - id: CDO-SIGN-003-T1
+        status: open
+        title: Sign and attest the tag digest in container-publish
+        instructions:
+          files:
+          - .github/workflows/container-publish.yml
+          - scripts/published-digest.sh
+        verification:
+        - A dispatched publish from a branch signs its sha tag, and cosign verify reads it by tag
+        guardrail_refs:
+        - SC-SIGN-001
+        - SC-SIGN-004
+    - id: CDO-GATE-001
+      status: open
+      title: Close the gaps in the Compose gates and the posture scans
+      decision: >-
+        In the context of gates that callers trust, facing inputs that pass
+        without being checked, we decided to resolve every profile and to give
+        the scanners an empty ignore file, to achieve a result that covers the
+        whole stack and image, accepting new findings for some callers.
+      overview:
+        problem: >-
+          A service behind a profile, a disabled health check, and a random host
+          port passed the Compose gates. Trivy and Grype read their ignore files
+          from the working directory even with ignorefile none.
+        goal: Each measurable rule fails on a service that breaks it.
+      acceptance_criteria:
+      - Each rule has a test that fails without the fix
+      - A posture scan reports a finding that the repository ignores
+      guardrail_refs:
+      - DOCKER-COMPOSE-002
+      - DOCKER-COMPOSE-006
+      - DOCKER-COMPOSE-007
+      - DOCKER-SEC-005
+      - CI-047
+      tasks:
+      - id: CDO-GATE-001-T1
+        status: open
+        title: Check profiles, restart, pids limits, and disabled health checks
+        instructions:
+          files:
+          - scripts/check-compose-gates.sh
+          - scripts/test_shell_helpers.py
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-COMPOSE-002
+        - DOCKER-COMPOSE-006
+        - DOCKER-COMPOSE-007
+      - id: CDO-GATE-001-T2
+        status: open
+        title: Make ignorefile none effective for both scanners
+        instructions:
+          files:
+          - scripts/scan-image.sh
+          - scripts/test_shell_helpers.py
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - DOCKER-SEC-005
+      - id: CDO-GATE-001-T3
+        status: open
+        title: Run the published rescans on the schedule only
+        instructions:
+          files:
+          - .github/workflows/containerdevops-security.yml
+          - .github/workflows/containerdevops-ci.yml
+        verification:
+        - A pull request runs the supply-chain scan and no published rescan
+        guardrail_refs:
+        - CI-047
+        - CI-029
     - id: CDO-GOSCAN-001
       status: done
       title: Report Go advisories in a library scan

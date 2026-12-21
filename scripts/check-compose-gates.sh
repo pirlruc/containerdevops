@@ -47,7 +47,8 @@ for f in "$@"; do
 		continue
 	fi
 	echo "==> compose gates: ${f}"
-	json="$(docker compose "${env_args[@]}" -f "${f}" config --format json)"
+	# Without a profile, config leaves out every service that has one.
+	json="$(docker compose "${env_args[@]}" --profile '*' -f "${f}" config --format json)"
 
 	# DOCKER-COMPOSE-001 — every service image is digest-pinned.
 	while IFS= read -r img; do
@@ -58,12 +59,29 @@ for f in "$@"; do
 		fi
 	done < <(jq -r '.services // {} | to_entries[] | .value.image // empty' <<<"${json}")
 
-	# DOCKER-COMPOSE-002 — long-running services declare healthcheck.
+	# DOCKER-COMPOSE-002 — every service says how it restarts. A one-shot
+	# service (restart: "no") ends, so only the others need a health check.
 	while IFS= read -r svc; do
 		[[ -z "${svc}" ]] && continue
-		echo "DOCKER-COMPOSE-002: ${f} service ${svc} has no healthcheck" >&2
+		echo "DOCKER-COMPOSE-002: ${f} service ${svc} declares no restart policy" >&2
 		status=1
-	done < <(jq -r '.services // {} | to_entries[] | select(.value.healthcheck == null) | .key' <<<"${json}")
+	done < <(jq -r '
+      .services // {} | to_entries[]
+      | select((.value.restart // .value.deploy.restart_policy.condition) == null)
+      | .key
+    ' <<<"${json}")
+	while IFS= read -r svc; do
+		[[ -z "${svc}" ]] && continue
+		echo "DOCKER-COMPOSE-002: ${f} service ${svc} has no active healthcheck" >&2
+		status=1
+	done < <(jq -r '
+      .services // {} | to_entries[]
+      | select(.value.restart != "no")
+      | select(.value.healthcheck == null
+               or .value.healthcheck.disable == true
+               or .value.healthcheck.test[0]? == "NONE")
+      | .key
+    ' <<<"${json}")
 
 	# DOCKER-COMPOSE-005 — privileged services capped.
 	priv="$(jq '[.services // {} | to_entries[] | select(.value.privileged == true)] | length' <<<"${json}")"
@@ -79,12 +97,11 @@ for f in "$@"; do
 		status=1
 	done < <(jq -r --arg bind "${PORT_BIND}" '
       .services // {} | to_entries[] | .value.ports // [] | .[]
-      | select((.published // "") != "")
       | select((.host_ip // "0.0.0.0") != $bind)
-      | "\(.host_ip // "0.0.0.0"):\(.published)"
+      | "\(.host_ip // "0.0.0.0"):\(.published // "random"):\(.target)"
     ' <<<"${json}")
 
-	# DOCKER-COMPOSE-007 — memory limits on long-running services.
+	# DOCKER-COMPOSE-007 — memory limits, and pids limits on long-running services.
 	while IFS= read -r svc; do
 		[[ -z "${svc}" ]] && continue
 		echo "DOCKER-COMPOSE-007: ${f} service ${svc} has no mem_limit / deploy.resources.limits.memory" >&2
@@ -93,6 +110,16 @@ for f in "$@"; do
       .services // {} | to_entries[]
       | select((.value.mem_limit == null)
                and ((.value.deploy.resources.limits.memory // null) == null))
+      | .key
+    ' <<<"${json}")
+	while IFS= read -r svc; do
+		[[ -z "${svc}" ]] && continue
+		echo "DOCKER-COMPOSE-007: ${f} service ${svc} has no pids_limit / deploy.resources.limits.pids" >&2
+		status=1
+	done < <(jq -r '
+      .services // {} | to_entries[]
+      | select(.value.restart != "no")
+      | select((.value.pids_limit // .value.deploy.resources.limits.pids // 0) <= 0)
       | .key
     ' <<<"${json}")
 done
