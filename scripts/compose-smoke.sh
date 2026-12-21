@@ -8,8 +8,12 @@
 #                      compose_file|env_file. Stacks come up one after another.
 #   COMPOSE_PROJECT    project name (default: compose-smoke)
 #   COMPOSE_LOG_LINES  log lines per container after a failure (default: 100)
-# Requires: docker. COMPOSE_FILES or COMPOSE_STACKS is required.
+#   COMPOSE_SETTLE_SECONDS  time for one-shot services to end (default: 60)
+#   HTTP_CHECKS        optional. Lines for http_checks.py. They run while the stack
+#                      is up, so they need COMPOSE_FILES or exactly one stack.
+# Requires: docker, python3. COMPOSE_FILES or COMPOSE_STACKS is required.
 set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
 
 if ! command -v docker >/dev/null 2>&1; then
 	echo "error: docker is required" >&2
@@ -35,6 +39,12 @@ show_failure() {
 	done < <(docker compose "$@" ps --all --quiet || true)
 	docker compose "$@" logs --no-color --tail "${COMPOSE_LOG_LINES:-100}" || true
 	echo "::endgroup::"
+}
+
+check_http() {
+	if [[ -n "${HTTP_CHECKS:-}" ]]; then
+		python3 "${HERE}/http_checks.py"
+	fi
 }
 
 smoke_one() {
@@ -78,8 +88,12 @@ smoke_one() {
 	trap "${down_cmd}" EXIT
 
 	echo "Smoke up --wait project=${project}"
-	if ! docker compose --project-name "${project}" "${env_args[@]}" "${file_args[@]}" up --wait; then
-		show_failure --project-name "${project}" "${env_args[@]}" "${file_args[@]}"
+	local -a options=(--project-name "${project}" "${env_args[@]}" "${file_args[@]}")
+	docker compose "${options[@]}" up --wait ||
+		echo "up --wait returned an error. It does so for a one-shot service that has ended, so the states decide."
+	if ! python3 "${HERE}/compose_settle.py" "${COMPOSE_SETTLE_SECONDS:-60}" "${options[@]}" ||
+		! check_http; then
+		show_failure "${options[@]}"
 		echo "error: smoke failed project=${project}" >&2
 		exit 1
 	fi
@@ -95,6 +109,10 @@ docker compose version
 base="${COMPOSE_PROJECT:-compose-smoke}"
 
 if [[ -n "${COMPOSE_STACKS:-}" ]]; then
+	if [[ -n "${HTTP_CHECKS:-}" && "$(grep -cvE '^[[:space:]]*(#|$)' <<<"${COMPOSE_STACKS}")" -gt 1 ]]; then
+		echo "error: HTTP_CHECKS needs exactly one stack. Call the workflow once for each stack." >&2
+		exit 2
+	fi
 	index=0
 	while IFS= read -r line || [[ -n "${line}" ]]; do
 		line="${line#"${line%%[![:space:]]*}"}"

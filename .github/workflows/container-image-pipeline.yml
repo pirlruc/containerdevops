@@ -126,6 +126,21 @@ on:
         required: false
         type: string
         default: ""
+      dockle_ignore:
+        description: Space-separated dockle checkpoint codes that this image is exempt from
+        required: false
+        type: string
+        default: ""
+      dockle_accept_files:
+        description: Space-separated file names in this image that dockle must not report as credentials
+        required: false
+        type: string
+        default: ""
+      vendor_vex:
+        description: Hide the findings of +dhi packages that the image vendor states as not affected, in the advisory posture scans only
+        required: false
+        type: boolean
+        default: false
     secrets:
       checkout_token:
         required: false
@@ -143,7 +158,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Exactly one variant writes the unsuffixed tag. With none, the release has a tag
+  # that does not exist. With two, the last publish wins.
+  settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check the variant settings
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          INCLUDE_ALPINE: ${{ inputs.include_alpine }}
+          OWNER: ${{ inputs.unsuffixed_owner }}
+          DEBIAN_SUFFIX: ${{ inputs.debian_tag_suffix }}
+          DOCKERFILE_ALPINE: ${{ inputs.dockerfile_alpine }}
+          DESCRIPTION_ALPINE: ${{ inputs.description_alpine }}
+        run: |
+          set -euo pipefail
+          problems=()
+          case "${IMAGE_NAME}" in *-alpine) problems+=("image_name must not end in -alpine") ;; esac
+          case "${OWNER}" in alpine | debian) ;; *) problems+=("unsuffixed_owner must be alpine or debian, got '${OWNER}'") ;; esac
+          writers=0
+          if [[ "${OWNER}" == "debian" || -z "${DEBIAN_SUFFIX}" ]]; then writers=$((writers + 1)); fi
+          if [[ "${INCLUDE_ALPINE}" == "true" ]]; then
+            if [[ "${OWNER}" == "alpine" ]]; then writers=$((writers + 1)); fi
+            if [[ "${DEBIAN_SUFFIX}" == "-alpine" ]]; then problems+=("debian_tag_suffix is the Alpine suffix"); fi
+            if [[ -z "${DOCKERFILE_ALPINE}" ]]; then problems+=("include_alpine needs dockerfile_alpine"); fi
+            if [[ -z "${DESCRIPTION_ALPINE}" ]]; then problems+=("include_alpine needs description_alpine"); fi
+          fi
+          if ((writers == 0)); then
+            problems+=("no variant writes the unsuffixed tag. Set unsuffixed_owner: debian, or debian_tag_suffix: \"\"")
+          elif ((writers > 1)); then
+            problems+=("both variants write the unsuffixed tag. Set unsuffixed_owner: debian, or a debian_tag_suffix")
+          fi
+          for problem in "${problems[@]}"; do echo "::error::${problem}"; done
+          ((${#problems[@]} == 0))
+
   lint:
+    needs: settings
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -164,6 +216,7 @@ jobs:
       checkout_token: ${{ secrets.checkout_token }}
 
   lint-alpine:
+    needs: settings
     if: >-
       inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
@@ -215,6 +268,8 @@ jobs:
       image_url: ${{ inputs.documentation_url }}
       blocking: ${{ inputs.blocking }}
       dhi_login: ${{ inputs.dhi_login }}
+      dockle_ignore: ${{ inputs.dockle_ignore }}
+      dockle_accept_files: ${{ inputs.dockle_accept_files }}
     secrets:
       ghcr_token: ${{ secrets.ghcr_token }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -251,6 +306,8 @@ jobs:
       image_url: ${{ inputs.documentation_url }}
       blocking: ${{ inputs.blocking }}
       dhi_login: ${{ inputs.dhi_login }}
+      dockle_ignore: ${{ inputs.dockle_ignore }}
+      dockle_accept_files: ${{ inputs.dockle_accept_files }}
     secrets:
       ghcr_token: ${{ secrets.ghcr_token }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -325,6 +382,7 @@ jobs:
       pkg_types: os,library
       ignorefile: none
       blocking: false
+      vendor_vex: ${{ inputs.vendor_vex }}
 
   scan-posture-alpine:
     needs: build-alpine
@@ -349,6 +407,7 @@ jobs:
       pkg_types: os,library
       ignorefile: none
       blocking: false
+      vendor_vex: ${{ inputs.vendor_vex }}
 
   publish:
     needs: [build, scan]
@@ -489,7 +548,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
     with:
       images: >-
         ${{ inputs.include_alpine && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
