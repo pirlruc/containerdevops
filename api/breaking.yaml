@@ -3,7 +3,7 @@ info:
   title: Petstore fixture
   version: 1.0.0
 paths:
-  /pets:
+  /animals:
     get:
       operationId: listPets
       responses:
