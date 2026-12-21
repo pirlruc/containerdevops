@@ -3289,7 +3289,7 @@ milestones:
         verification:
         - sh scripts/check-ci-local.sh
     - id: CDO-REQUIRED-001
-      status: open
+      status: done
       title: Block a merge on every job with one required check
       decision: >-
         In the context of the default branch rules, facing tests, lint, and
@@ -3318,7 +3318,7 @@ milestones:
         verification:
         - sh scripts/check-ci-local.sh
       - id: CDO-REQUIRED-001-T2
-        status: open
+        status: done
         title: Require the check in the default-branch ruleset
         instructions:
           files:
@@ -3356,3 +3356,37 @@ milestones:
           - scripts/test_concurrency_groups.py
         verification:
         - The caller harness ends with a green verdict
+    - id: CDO-SARIF-001
+      status: done
+      title: Make the code scanning upload of the scan workflows optional
+      decision: >-
+        In the context of a caller without code scanning and of the caller
+        harness, facing scans that always upload their results, we decided to
+        add upload_sarif to container-iac, container-scan, and
+        container-published-rescan, to achieve a scan without an upload,
+        accepting one more input.
+      overview:
+        problem: >-
+          The three workflows always upload. A test call from another
+          repository would write its results there, so the harness left them
+          out and a fault in a caller stayed unseen.
+        goal: >-
+          The harness has a passing and a failing call for each scan workflow.
+      acceptance_criteria:
+      - The default stays true, so a caller sees no change
+      - The harness calls the three workflows without an upload
+      guardrail_refs:
+      - CI-024
+      - CI-035
+      tasks:
+      - id: CDO-SARIF-001-T1
+        status: done
+        title: Add the input and the harness calls
+        instructions:
+          files:
+          - .github/workflows/container-iac.yml
+          - .github/workflows/container-scan.yml
+          - .github/workflows/container-published-rescan.yml
+          - fixtures/harness/cases.yml
+        verification:
+        - caller_harness.py push ends with a green verdict

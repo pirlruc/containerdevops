@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- `container-iac`, `container-scan`, and `container-published-rescan` take `upload_sarif`. With `false` they write no code scanning result. The default is `true` (CDO-SARIF-001).
+
 ## [6.23.0] - 2026-12-21
 
 Workflow release: `ci-container` is not republished.

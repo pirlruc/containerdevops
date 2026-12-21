@@ -199,6 +199,7 @@ A compile image's structure test has a minimum set of checks. See
 | `results_artifact` | `container-scan-results` |
 | `sarif_category` | `trivy-image` |
 | `vendor_vex` | `false` (advisory scans only, see below) |
+| `upload_sarif` | `true`. Set `false` without code scanning |
 
 Callers should compose the GHCR digest ref from `handoff_package` + `digest`
 (see container-build.yml above). A ref that does not start with `ghcr.io/` is
@@ -266,6 +267,7 @@ unreleased branch from another private repo.
 | `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed) |
 | `dockle_ignore`, `dockle_accept_files` | `""` (exemptions of this image, see container-build.yml) |
 | `vendor_vex` | `false` (forwarded to `container-scan.yml`) |
+| `upload_sarif` | `true` (forwarded to `container-scan.yml`) |
 
 Secrets: `ghcr_token`, `scripts_token` (both optional; forwarded to
 `container-scan.yml`, and `scripts_token` is also passed to the `verify` job's
@@ -560,6 +562,7 @@ services, pass an env file in `env_files` that turns them off.
 | `env_files` | `""` (passed as `docker compose --env-file` to config and the gates) |
 | `kics_config` | `.github/kics.config` |
 | `concurrency_suffix` | `""` (distinguishes parallel calls in one run, also in the artifact name and the SARIF category) |
+| `upload_sarif` | `true`. Set `false` without code scanning |
 
 `stacks` or `compose_files` that hold only blanks or comments fail, and so does a
 `kics_config` that does not exist (CI-035).

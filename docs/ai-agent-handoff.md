@@ -232,12 +232,11 @@ workflows:
 ## Suggested next work
 
 1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. A renewal needs the approval of the Engineering Lead, a new scan, and a date at most 14 days ahead. That image release is the first one with signed tags: change the verify text in `docs/docker-hub.md` and `docs/github-packages.md` with it. Fix CDO-DUPUSER-001 in the same release.
-2. After commondevops 6.27.0: name the rescan entries of `containerdevops-security.yml` with `release_image`, so the rescan follows the newest release.
-3. A release publishes `ci-container` only when `docker/ci-container/` changed since the previous tag, and the ignore file counts (CDO-SCOPE-001). Workflow fixes get a tag.
+2. A release publishes `ci-container` only when `docker/ci-container/` changed since the previous tag, and the ignore file counts (CDO-SCOPE-001). Workflow fixes get a tag.
 
 ## Recent history
 
-- 2026-12-21: **6.23.0** (ops wave 11) lists the images of `COPY --from` and `RUN --mount=from`, runs KICS 2.2.3, rescans by release, holds the scripts at 95% coverage, and adds the job `required` and the harness cases. Pins commondevops v6.28.0. CDO-REQUIRED-001 stays open until the ruleset requires the job.
+- 2026-12-21: **6.23.0** (ops wave 11) lists the images of `COPY --from` and `RUN --mount=from`, runs KICS 2.2.3, rescans by release, holds the scripts at 95% coverage, and adds the job `required` and the harness cases. Pins commondevops v6.28.0. The default-branch ruleset requires `required / aggregate`.
 - 2026-12-21: **6.22.0** (ops wave 10) adds `container-compose-rescan` (CDO-RESCAN-001) with one image extractor, `scripts/image_refs.py`, and `profile: service`, `build_contexts`, and `build_secrets` on the image pipeline (CDO-PIPE-003). Pins commondevops v6.26.0.
 - 2026-12-21: **6.21.0** (ops wave 10) makes gates fail when they check nothing, adds `vendor_vex` for advisory scans (CDO-VEX-001) and `http_checks` for the Compose smoke test (CDO-HEADERS-001), and runs the CI jobs locally from the pinned commondevops. No image was republished.
 - 2026-12-21: **6.20.0** (ops wave 8) signs the digest that the published tags resolve to (CDO-SIGN-003), closes gaps in the Compose gates, and makes `ignorefile: none` effective (CDO-GATE-001). No image was republished.
