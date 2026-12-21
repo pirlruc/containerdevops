@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Read the image references of a Dockerfile.
+"""Read the image references of Dockerfiles and Compose files.
+
+``list`` prints every registry image of the Compose files and Dockerfiles, one
+per line and each one once. Compose services of every profile count. A service
+that only has ``build`` has no registry image: name its Dockerfile. An image
+without a digest fails (DOCKER-COMPOSE-001, DOCKER-BUILD-003).
+
+``contexts`` checks BUILD_CONTEXTS, the named build contexts of a build. An image
+needs a digest, and a remote Git repository needs a commit.
 
 ``final-base`` prints the registry image under the final stage. A stage alias is
 followed to its own base, ``--platform`` and other flags are skipped, and an
@@ -10,15 +18,16 @@ stage on ``scratch`` has no base, and nothing is printed.
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-VAR_RE = re.compile(
-    r"\$(?:(?P<plain>[A-Za-z_]\w*)|\{(?P<name>[A-Za-z_]\w*)(?:(?P<op>:?[-+])(?P<word>[^}]*))?\})"
-)
+VAR_RE = re.compile(r"\$(?:(?P<plain>[A-Za-z_]\w*)|\{(?P<name>[A-Za-z_]\w*)(?:(?P<op>:?[-+])(?P<word>[^}]*))?\})")
 ARG_RE = re.compile(r"(?i)^ARG\s+(.*)$")
 FROM_RE = re.compile(r"(?i)^FROM\s+(.*)$")
 
@@ -106,19 +115,123 @@ def final_base(text: str, build_args: str = "") -> str:
     return "" if base == "scratch" else base
 
 
-def main(argv: list[str]) -> int:
-    """Print the final base of one Dockerfile."""
-    if len(argv) != 2 or argv[0] != "final-base":
-        print("usage: image_refs.py final-base DOCKERFILE", file=sys.stderr)
-        return 2
-    try:
-        base = final_base(Path(argv[1]).read_text(encoding="utf-8"), os.environ.get("BUILD_ARGS", ""))
-    except (OSError, ValueError) as error:
-        print(f"error: {argv[1]}: {error}", file=sys.stderr)
-        return 1
+def dockerfile_images(text: str, build_args: str = "") -> list[str]:
+    """Return the registry images of every stage. An alias and scratch are none."""
+    lines = instructions(text)
+    values = {**global_args(lines), **pairs(build_args)}
+    seen = {"scratch"}
+    images = []
+    for stage in stages(lines):
+        ref = resolve(stage.ref, values)
+        if ref.lower() not in seen:
+            images.append(ref)
+        seen.add(stage.alias)
+    return images
+
+
+def compose_images(entry: str) -> list[str]:
+    """Return the images of a Compose file, given as ``file`` or ``file|env-file``."""
+    file, _, env_file = (part.strip() for part in entry.partition("|"))
+    env = ["--env-file", env_file] if env_file else []
+    command = [
+        "docker",
+        "compose",
+        *env,
+        "--profile",
+        "*",
+        "-f",
+        file,
+        "config",
+        "--format",
+        "json",
+    ]
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise ValueError(f"docker compose cannot read it: {done.stderr.strip()}")
+    services = json.loads(done.stdout).get("services") or {}
+    return [service["image"] for service in services.values() if service.get("image") and "build" not in service]
+
+
+def entries(text: str) -> list[str]:
+    """Return the lines without blanks and comments."""
+    lines = [line.strip() for line in text.splitlines()]
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def list_images(compose: str, dockerfiles: str) -> list[str]:
+    """Return each image once, in order.
+
+    Raises:
+        ValueError: A file cannot be read, has an image without a digest, or no
+            file has an image.
+    """
+    images: dict[str, None] = {}
+    readers = [(entry, compose_images) for entry in entries(compose)]
+    readers += [
+        (entry, lambda name: dockerfile_images(Path(name).read_text(encoding="utf-8")))
+        for entry in entries(dockerfiles)
+    ]
+    for entry, read in readers:
+        try:
+            found = read(entry)
+        except (OSError, ValueError) as error:
+            raise ValueError(f"{entry}: {error}") from error
+        loose = [image for image in found if "@sha256:" not in image]
+        if loose:
+            raise ValueError(f"{entry}: {', '.join(loose)} has no digest")
+        images |= dict.fromkeys(found)
+    if not images:
+        raise ValueError("no file names a registry image")
+    return list(images)
+
+
+def context_problems(text: str) -> list[str]:
+    """Return the named build contexts that can change without a commit."""
+    problems = []
+    for line in entries(text):
+        name, _, source = line.partition("=")
+        if not source:
+            problems.append(f"{line} is not name=source")
+        elif source.startswith("docker-image://") and "@sha256:" not in source:
+            problems.append(f"{name}: the image has no digest")
+        elif re.match(r"(https?|git|ssh)://|git@", source) and not re.search(r"#[0-9a-f]{40}(:|$)", source):
+            problems.append(f"{name}: a remote context needs #<commit>. Use ADD --checksum for an archive")
+    return problems
+
+
+def _run(options: argparse.Namespace) -> int:
+    """Run one command and print its result."""
+    if options.command == "contexts":
+        problems = context_problems(os.environ.get("BUILD_CONTEXTS", ""))
+        print(*(f"::error::{problem}" for problem in problems), sep="\n")
+        return int(bool(problems))
+    if options.command == "list":
+        print(*list_images(options.compose, options.dockerfiles), sep="\n")
+        return 0
+    base = final_base(options.dockerfile.read_text(encoding="utf-8"), os.environ.get("BUILD_ARGS", ""))
     if base:
         print(base)
     return 0
+
+
+def main(argv: list[str]) -> int:
+    """Read the arguments and report an error on one line."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("final-base").add_argument("dockerfile", type=Path)
+    commands.add_parser("contexts")
+    listing = commands.add_parser("list")
+    listing.add_argument("--compose", default="", help="One file, or file|env-file, per line")
+    listing.add_argument("--dockerfiles", default="", help="One file per line")
+    options = parser.parse_args(argv)
+    try:
+        return _run(options)
+    except (OSError, ValueError) as error:
+        print(
+            f"error: {getattr(options, 'dockerfile', options.command)}: {error}",
+            file=sys.stderr,
+        )
+        return 1
 
 
 if __name__ == "__main__":

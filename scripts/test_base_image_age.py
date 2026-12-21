@@ -41,7 +41,12 @@ def test_final_base(dockerfile: str, build_args: str, base: str) -> None:
 
 @pytest.mark.parametrize(
     ("dockerfile", "build_args"),
-    [("RUN true", ""), ("FROM ${V}", ""), ("ARG V\nFROM a:$V", ""), ("ARG V=1\nFROM $V", "V=${W}")],
+    [
+        ("RUN true", ""),
+        ("FROM ${V}", ""),
+        ("ARG V\nFROM a:$V", ""),
+        ("ARG V=1\nFROM $V", "V=${W}"),
+    ],
 )
 def test_an_unknown_base_is_an_error(dockerfile: str, build_args: str) -> None:
     """A guess would check another image."""
@@ -71,13 +76,20 @@ def days_ago(days: int) -> str:
 @pytest.mark.parametrize(("days", "code", "text"), [(1, 0, ""), (25, 0, "warning"), (31, 1, "31 days old")])
 def test_the_limit(stub_docker: Path, days: int, code: int, text: str) -> None:
     """The last week before the limit warns."""
-    result = age(stub_docker, "FROM --platform=linux/amd64 a:1 AS x\nFROM x", CREATED=days_ago(days))
+    result = age(
+        stub_docker,
+        "FROM --platform=linux/amd64 a:1 AS x\nFROM x",
+        CREATED=days_ago(days),
+    )
     assert result.returncode == code
     assert text in result.stderr
     assert "pull --quiet a:1" in (stub_docker / "log").read_text()
 
 
-@pytest.mark.parametrize("created", ["", "0001-01-01T00:00:00Z", "1970-01-01T00:00:00Z", "1980-01-01T00:00:00Z"])
+@pytest.mark.parametrize(
+    "created",
+    ["", "0001-01-01T00:00:00Z", "1970-01-01T00:00:00Z", "1980-01-01T00:00:00Z"],
+)
 def test_a_reproducible_build_uses_its_label(stub_docker: Path, created: str) -> None:
     """A date before 2000 is no build date. Without the label the age is unknown."""
     assert age(stub_docker, "FROM a:1", CREATED=created, LABEL=days_ago(1)).returncode == 0
@@ -97,7 +109,8 @@ def test_scratch_has_no_age_and_a_failed_pull_fails(stub_docker: Path) -> None:
 
 def test_the_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A wrong call and a missing file are errors."""
-    assert image_refs.main([]) == 2
+    with pytest.raises(SystemExit):
+        image_refs.main([])
     assert image_refs.main(["final-base", str(tmp_path / "none")]) == 1
     (tmp_path / "Dockerfile").write_text("FROM a:1")
     assert image_refs.main(["final-base", str(tmp_path / "Dockerfile")]) == 0

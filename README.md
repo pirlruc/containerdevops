@@ -18,6 +18,7 @@ Guardrails: [pirlruc/guardrails `docker/`](https://github.com/pirlruc/guardrails
 | `container-scan.yml` | Trivy + Syft SBOM + Grype on the **built image** |
 | `container-published-rescan.yml` | GHCR probe + `container-scan.yml` for a published registry tag |
 | `container-publish.yml` | Multi-arch push to GHCR and Docker Hub; optional cosign + provenance |
+| `container-compose-rescan.yml` | Scan the images that Compose files and Dockerfiles use, and verify the signatures of named owners |
 | `container-iac.yml` | KICS + `docker compose config` + DOCKER-COMPOSE measurable gates |
 | `container-compose-smoke.yml` | `docker compose up --wait`, then remove the project. `stacks` runs that once per line |
 | `container-devcontainer.yml` | Devcontainer Dockerfile lint (structure-test stub) |

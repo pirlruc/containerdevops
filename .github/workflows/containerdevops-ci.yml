@@ -42,9 +42,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
-      scripts_ref: 19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
@@ -64,12 +64,12 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
       license_deny_list: "[]"
-      scripts_ref: 19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
 
   script-tests:
     # Token-free (CI-024).
@@ -94,16 +94,16 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
-      scripts_ref: 19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
 
   codeql:
     permissions:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
       languages: actions
 
@@ -111,10 +111,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: 19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}

@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.22.0] - 2026-12-21
+
+Workflow release: `ci-container` is not republished.
+
+### Added
+
+- `container-compose-rescan` scans every image that Compose files and Dockerfiles use, and can verify the signatures of the images of named owners. One job reads all images (CDO-RESCAN-001, SC-SIGN-002).
+- `profile: service` on `container-image-pipeline` publishes one application image. It has no Alpine variant, the size limit of an application, and optional Docker Hub inputs (CDO-PIPE-003).
+- `build_args`, `build_contexts`, and the secret `build_secrets` on `container-image-pipeline`, and the last two on `container-build`. A remote or image context without a commit or a digest fails (DOCKER-BUILD-003).
+
+### Changed
+
+- Every commondevops caller pins v6.26.0.
+- The weekly security run uses the statements of the image vendor in the posture scans, and keeps one issue open for each deviation that is close to its review date.
+- `docs/issues.yml` proposes CDO-DUPUSER-001: the Alpine `ci-container` lists its user twice, and the image build ignores the finding.
+
 ## [6.21.0] - 2026-12-21
 
 Workflow release: `ci-container` is not republished. Read **Stricter gates** first. A caller that passed without a check can now fail.

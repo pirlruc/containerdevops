@@ -1,0 +1,103 @@
+"""The image list has every image of the Compose files and Dockerfiles (DOCKER-SEC-001)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import image_refs
+import pytest
+
+D = "@sha256:" + "a" * 64
+
+
+@pytest.fixture
+def compose(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    """Replace docker compose: a file name is a key of the services below."""
+    services = {
+        "good.yml": {
+            "web": {"image": f"web{D}"},
+            "own": {"image": "own", "build": {}},
+            "tool": {"image": f"tool{D}"},
+        },
+        "loose.yml": {"web": {"image": "web:1"}},
+        "built.yml": {"own": {"build": {}}},
+        "empty.yml": None,
+    }
+    calls: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        name = command[command.index("-f") + 1]
+        if name not in services:
+            return subprocess.CompletedProcess(command, 1, "", "no such file")
+        return subprocess.CompletedProcess(command, 0, json.dumps({"services": services[name]}), "")
+
+    monkeypatch.setattr(image_refs.subprocess, "run", run)
+    return calls
+
+
+def test_every_image_is_listed_once(
+    compose: list[list[str]], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """All profiles count. A stage alias, scratch, and a built service do not."""
+    dockerfile = tmp_path / "Dockerfile"
+    dockerfile.write_text(f"FROM base{D} AS a\nFROM a AS b\nFROM web{D}\nFROM scratch\n")
+    arguments = [
+        "list",
+        "--compose",
+        "# note\ngood.yml | sample.env\n\ngood.yml",
+        "--dockerfiles",
+        str(dockerfile),
+    ]
+    assert image_refs.main(arguments) == 0
+    assert capsys.readouterr().out.splitlines() == [f"web{D}", f"tool{D}", f"base{D}"]
+    assert compose[0][2:6] == ["--env-file", "sample.env", "--profile", "*"]
+    assert "--env-file" not in compose[1]
+
+
+@pytest.mark.parametrize(
+    ("files", "problem"),
+    [
+        ("loose.yml", "web:1 has no digest"),
+        ("none.yml", "no such file"),
+        ("built.yml", "no file names a registry image"),
+        ("empty.yml", "no file names a registry image"),
+        ("", "no file names a registry image"),
+    ],
+)
+def test_a_list_that_would_miss_an_image_fails(
+    compose: list[list[str]],
+    capsys: pytest.CaptureFixture[str],
+    files: str,
+    problem: str,
+) -> None:
+    """An empty list is an error too (CI-035)."""
+    assert image_refs.main(["list", "--compose", files]) == 1
+    assert problem in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ("", ""),
+        ("src=../src", ""),
+        (f"base=docker-image://x{D}", ""),
+        (f"repo=https://github.com/x/y.git#{'a' * 40}:sub", ""),
+        ("src", "is not name=source"),
+        ("base=docker-image://x:1", "no digest"),
+        ("repo=https://github.com/x/y.git#main", "needs #<commit>"),
+        ("repo=git@github.com:x/y.git", "needs #<commit>"),
+    ],
+)
+def test_a_named_context_is_pinned(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    line: str,
+    problem: str,
+) -> None:
+    """A context that can change without a commit fails (DOCKER-BUILD-003)."""
+    monkeypatch.setenv("BUILD_CONTEXTS", line)
+    assert image_refs.main(["contexts"]) == int(bool(problem))
+    assert problem in capsys.readouterr().out

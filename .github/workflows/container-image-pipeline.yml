@@ -1,11 +1,19 @@
 ---
-# Two-variant image pipeline. Lint, build, scan, publish, then the
+# Image pipeline for a two-variant toolchain image or one service image. Lint, build, scan, publish, then the
 # commondevops digest write-back. Alpine owns the unsuffixed tag.
 name: Container Image Pipeline (reusable)
 
 on:
   workflow_call:
     inputs:
+      profile:
+        description: >-
+          toolchain publishes a Debian and an Alpine variant. service publishes
+          one image: no Alpine variant, no tag suffix, the size limit of an
+          application (DOCKER-PERF-001), and Docker Hub only when named.
+        required: false
+        type: string
+        default: toolchain
       image_name:
         description: "GHCR package name. Also names the build cache scope, scan artifacts, and SARIF categories. Must not end in `-alpine`."
         required: true
@@ -46,21 +54,34 @@ on:
         type: string
         default: ""
       dockerhub_image:
-        description: Docker Hub repository
-        required: true
+        description: Docker Hub repository. Optional with profile service.
+        required: false
         type: string
+        default: ""
       dockerhub_readme:
-        description: Docker Hub overview path
-        required: true
+        description: Docker Hub overview path. Optional with profile service.
+        required: false
         type: string
+        default: ""
       dockerhub_short_description:
-        description: Docker Hub short description
-        required: true
+        description: Docker Hub short description. Optional with profile service.
+        required: false
         type: string
+        default: ""
       documentation_url:
         description: Image documentation URL
         required: true
         type: string
+      build_args:
+        description: Newline-separated Docker build-args (KEY=value)
+        required: false
+        type: string
+        default: ""
+      build_contexts:
+        description: Newline-separated named build contexts (name=path, name=docker-image://ref@sha256:…, or name=https://…#sha)
+        required: false
+        type: string
+        default: ""
       verify_command:
         description: Command the publish job runs in the image
         required: false
@@ -144,6 +165,9 @@ on:
     secrets:
       checkout_token:
         required: false
+      build_secrets:
+        description: Newline-separated BuildKit secrets (id=value). A RUN reads one with --mount=type=secret
+        required: false
       ghcr_token:
         required: false
       DOCKERHUB_USERNAME:
@@ -167,6 +191,8 @@ jobs:
     steps:
       - name: Check the variant settings
         env:
+          PROFILE: ${{ inputs.profile }}
+          DOCKERHUB: ${{ inputs.dockerhub_image != '' && inputs.dockerhub_readme != '' && inputs.dockerhub_short_description != '' }}
           IMAGE_NAME: ${{ inputs.image_name }}
           INCLUDE_ALPINE: ${{ inputs.include_alpine }}
           OWNER: ${{ inputs.unsuffixed_owner }}
@@ -177,6 +203,16 @@ jobs:
           set -euo pipefail
           problems=()
           case "${IMAGE_NAME}" in *-alpine) problems+=("image_name must not end in -alpine") ;; esac
+          case "${PROFILE}" in
+            toolchain)
+              if [[ "${DOCKERHUB}" != "true" ]]; then problems+=("profile toolchain needs dockerhub_image, dockerhub_readme, and dockerhub_short_description"); fi
+              ;;
+            service)
+              INCLUDE_ALPINE=false
+              DEBIAN_SUFFIX=""
+              ;;
+            *) problems+=("profile must be toolchain or service, got '${PROFILE}'") ;;
+          esac
           case "${OWNER}" in alpine | debian) ;; *) problems+=("unsuffixed_owner must be alpine or debian, got '${OWNER}'") ;; esac
           writers=0
           if [[ "${OWNER}" == "debian" || -z "${DEBIAN_SUFFIX}" ]]; then writers=$((writers + 1)); fi
@@ -218,7 +254,7 @@ jobs:
   lint-alpine:
     needs: settings
     if: >-
-      inputs.include_alpine &&
+      inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -260,17 +296,20 @@ jobs:
       structure_test_config: ${{ inputs.structure_test_config }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
-      size_class: ${{ inputs.size_class }}
+      size_class: ${{ inputs.profile == 'service' && 'application' || inputs.size_class }}
       min_image_efficiency_percent: ${{ inputs.min_image_efficiency_percent }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description }}
       image_documentation: ${{ inputs.documentation_url }}
       image_url: ${{ inputs.documentation_url }}
       blocking: ${{ inputs.blocking }}
+      build_args: ${{ inputs.build_args }}
+      build_contexts: ${{ inputs.build_contexts }}
       dhi_login: ${{ inputs.dhi_login }}
       dockle_ignore: ${{ inputs.dockle_ignore }}
       dockle_accept_files: ${{ inputs.dockle_accept_files }}
     secrets:
+      build_secrets: ${{ secrets.build_secrets }}
       ghcr_token: ${{ secrets.ghcr_token }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -281,7 +320,7 @@ jobs:
       !cancelled() &&
       needs.lint.result == 'success' &&
       needs.lint-alpine.result == 'success' &&
-      inputs.include_alpine &&
+      inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -298,17 +337,20 @@ jobs:
       structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
-      size_class: ${{ inputs.size_class }}
+      size_class: ${{ inputs.profile == 'service' && 'application' || inputs.size_class }}
       min_image_efficiency_percent: ${{ inputs.min_image_efficiency_percent }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description_alpine }}
       image_documentation: ${{ inputs.documentation_url }}
       image_url: ${{ inputs.documentation_url }}
       blocking: ${{ inputs.blocking }}
+      build_args: ${{ inputs.build_args }}
+      build_contexts: ${{ inputs.build_contexts }}
       dhi_login: ${{ inputs.dhi_login }}
       dockle_ignore: ${{ inputs.dockle_ignore }}
       dockle_accept_files: ${{ inputs.dockle_accept_files }}
     secrets:
+      build_secrets: ${{ secrets.build_secrets }}
       ghcr_token: ${{ secrets.ghcr_token }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -341,7 +383,7 @@ jobs:
     if: >-
       !cancelled() &&
       needs.build-alpine.result == 'success' &&
-      inputs.include_alpine &&
+      inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -389,7 +431,7 @@ jobs:
     if: >-
       !cancelled() &&
       needs.build-alpine.result == 'success' &&
-      inputs.include_alpine &&
+      inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -430,7 +472,7 @@ jobs:
       dockerhub_image: ${{ inputs.dockerhub_image }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       platforms: linux/amd64
-      tag_suffix: ${{ inputs.debian_tag_suffix }}
+      tag_suffix: ${{ inputs.profile != 'service' && inputs.debian_tag_suffix || '' }}
       tag_alias_unsuffixed: ${{ inputs.unsuffixed_owner == 'debian' }}
       image_title: ${{ inputs.image_name }}
       image_description: ${{ inputs.description }}
@@ -461,7 +503,7 @@ jobs:
       !cancelled() &&
       needs.build-alpine.result == 'success' &&
       needs.scan-alpine.result == 'success' &&
-      inputs.include_alpine &&
+      inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       inputs.publish
     permissions:
@@ -525,7 +567,7 @@ jobs:
     needs: [build-alpine, scan-posture-alpine, publish-alpine]
     if: >-
       always() &&
-      inputs.include_alpine &&
+      inputs.include_alpine && inputs.profile != 'service' &&
       needs.build-alpine.result != 'skipped' &&
       needs.build-alpine.outputs.handoff_tag != '' &&
       needs.scan-posture-alpine.result != '' &&
@@ -548,7 +590,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
       images: >-
-        ${{ inputs.include_alpine && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
+        ${{ (inputs.include_alpine && inputs.profile != 'service') && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}

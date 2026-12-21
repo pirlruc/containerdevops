@@ -44,6 +44,11 @@ on:
         required: false
         type: string
         default: ""
+      build_contexts:
+        description: Newline-separated named build contexts (name=path, name=docker-image://ref@sha256:…, or name=https://…#sha)
+        required: false
+        type: string
+        default: ""
       image_max_size_mb:
         description: Override size floor in MB (empty = vendored threshold for size_class)
         required: false
@@ -143,6 +148,9 @@ on:
         required: false
       DOCKERHUB_TOKEN:
         required: false
+      build_secrets:
+        description: Newline-separated BuildKit secrets (id=value)
+        required: false
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
         required: false
@@ -180,6 +188,9 @@ on:
         type: string
         default: ""
       build_args:
+        type: string
+        default: ""
+      build_contexts:
         type: string
         default: ""
       image_max_size_mb:
@@ -339,6 +350,12 @@ jobs:
           bash _containerdevops/scripts/check-base-image-age.sh \
             "${DOCKERFILE}" "${MAX}"
 
+      - name: Named contexts are pinned (DOCKER-BUILD-003)
+        if: inputs.build_contexts != ''
+        env:
+          BUILD_CONTEXTS: ${{ inputs.build_contexts }}
+        run: python3 _containerdevops/scripts/image_refs.py contexts
+
       - name: Build (load)
         id: build
         continue-on-error: ${{ env.ADVISORY == 'true' }}
@@ -350,6 +367,8 @@ jobs:
           tags: ${{ inputs.image_name }}
           platforms: ${{ inputs.platforms }}
           build-args: ${{ inputs.build_args }}
+          build-contexts: ${{ inputs.build_contexts }}
+          secrets: ${{ secrets.build_secrets }}
           # Per-variant scope so parallel debian/alpine builds do not thrash one cache.
           # Write only from the default branch. PR and tag runs restore that cache
           # (GHA exposes the default-branch cache) and must not create a scope that

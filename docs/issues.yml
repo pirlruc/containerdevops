@@ -3030,7 +3030,7 @@ milestones:
         guardrail_refs:
         - CI-035
     - id: CDO-PIPE-003
-      status: open
+      status: done
       title: Add service-image profile and build-context/secret inputs to container pipelines
       decision: >-
         In the context of application service containers that bundle pinned
@@ -3051,8 +3051,36 @@ milestones:
       - container-build accepts optional build_contexts and secrets, and the defaults do not change
       guardrail_refs:
       - SC-PROV-001
-    - id: CDO-RESCAN-001
+    - id: CDO-DUPUSER-001
       status: open
+      title: Create the ci user of the Alpine image once
+      decision: >-
+        In the context of an image that inherits its user from the base, facing a check that BusyBox cannot run, we decided to look the user up by name in /etc/passwd, to achieve one entry and no dockle exemption, accepting one image release.
+      overview:
+        problem: >-
+          docker/ci-container/Dockerfile.alpine runs `id -u 1000` to see if the user exists. BusyBox reads 1000 as a name and fails, so the user and the group are written a second time. dockle reports it as DKL-LI-0002, and the image build ignores the finding as a false positive.
+        goal: The image has one ci user, and the exemption is gone.
+      acceptance_criteria:
+      - /etc/passwd and /etc/group of both variants have one entry with the id 1000
+      - ci-container-image.yml does not pass dockle_ignore
+      - The structure test checks the number of entries
+      guardrail_refs:
+      - DOCKER-LINT-005
+      tasks:
+      - id: CDO-DUPUSER-001-T1
+        status: open
+        title: Fix the user check and remove the exemption
+        instructions:
+          files:
+          - docker/ci-container/Dockerfile
+          - docker/ci-container/Dockerfile.alpine
+          - .github/workflows/ci-container-image.yml
+        verification:
+        - sh scripts/check-container-local.sh
+        guardrail_refs:
+        - DOCKER-LINT-005
+    - id: CDO-RESCAN-001
+      status: done
       title: Add reusable Compose pinned-image vulnerability rescan workflow (container-compose-rescan.yml)
       decision: >-
         In the context of repositories that deploy third-party digest-pinned
@@ -3084,12 +3112,13 @@ milestones:
       - CI-058
       tasks:
       - id: CDO-RESCAN-001-T1
-        status: open
+        status: done
         title: Author container-compose-rescan.yml and compose image extraction script
         instructions:
           files:
           - .github/workflows/container-compose-rescan.yml
-          - scripts/compose-rescan.sh
+          - scripts/image_refs.py
+          - scripts/check-images.sh
           - docs/workflows.md
         verification:
         - sh scripts/check-ci-local.sh
