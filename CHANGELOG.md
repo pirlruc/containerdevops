@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.19.1] - 2026-12-21
+
+Digest release: no image or workflow change.
+
+### Changed
+
+- The rescans and the package docs pin the `ci-container` 6.19.0 digests (CI-062). The rescan of 6.18.0 fails on mcp 1.29.0, because 6.19.0 deleted that ignore.
+
 ## [6.19.0] - 2026-12-21
 
 Image release: `ci-container` is republished. Grype now sees Go binaries in a library scan, so a caller can see findings that were hidden before.
