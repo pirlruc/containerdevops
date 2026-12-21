@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.21.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.24.0** (`389fc3021d7430f0c316005f610f94befd2d8161`). |
+| **Branch** | `main`. Release **6.21.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.24.1** (`19d127f1934769c9c800daa4fc5c7d169af81b24`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -29,7 +29,7 @@ Shared infra/secrets/supply-chain forward to
 | methodologies (links only; not a submodule) | tag **1.19.0** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.19.0` linux/amd64 `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`. Index `sha256:1a5cd2b09e3dff7c0eb81c1a7be122083da7fa27a23affbe28b40632a0d3e0b7` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.19.0-debian` linux/amd64 `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea`. Index `sha256:7dddec7adc6b077ae2b52a7b2f1ec5474d71c43045d03c94f435b469a130202b` |
-| commondevops (single pin, CI-034) | tag **v6.24.0** → `389fc3021d7430f0c316005f610f94befd2d8161` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
+| commondevops (single pin, CI-034) | tag **v6.24.1** → `19d127f1934769c9c800daa4fc5c7d169af81b24` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.22.0` linux/amd64 digest `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` (OpenSSL 3.5.10) |
 | `CI_BASE` (ci-lint alpine) | `6.22.0-alpine` linux/amd64 digest `sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1` (OpenSSL 3.5.10) |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
@@ -333,4 +333,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-21 — 6.21.0; pins commondevops v6.24.0. Next: DOCKER-SEC-001 is due 2027-01-02.*
+*Last updated: 2026-12-21 — 6.21.0; pins commondevops v6.24.1. Next: DOCKER-SEC-001 is due 2027-01-02.*

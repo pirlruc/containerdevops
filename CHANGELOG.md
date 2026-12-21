@@ -25,7 +25,7 @@ Workflow release: `ci-container` is not republished. Read **Stricter gates** fir
 
 ### Changed
 
-- Every commondevops caller pins v6.24.0.
+- Every commondevops caller pins v6.24.1.
 - `sh scripts/check-ci-local.sh` runs the jobs of the CI workflow here, and names each job that only GitHub can run (CI-008).
 - `scripts/check-ci-docker.sh` is removed. The local run above includes its scans.
 - `concurrency_suffix` is also in the artifact name and the SARIF category of `container-iac`.
