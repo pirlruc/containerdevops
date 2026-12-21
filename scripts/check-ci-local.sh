@@ -50,7 +50,7 @@ run_tool shellcheck shellcheck scripts/*.sh
 run_tool hadolint hadolint docker/ci-container/Dockerfile docker/ci-container/Dockerfile.alpine
 
 echo "==> script tests"
-uv venv -q --allow-existing .venv
+uv venv -q --python 3.13 --allow-existing .venv
 uv pip install -q --python .venv/bin/python --require-hashes -r scripts/requirements-test.txt
 .venv/bin/python -m pytest -q scripts
 
