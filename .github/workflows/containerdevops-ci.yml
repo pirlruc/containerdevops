@@ -42,9 +42,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
-      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
@@ -64,18 +64,18 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
       license_deny_list: "[]"
-      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
 
   # Token-free (CI-024). The files that omit names are vendored and tested upstream.
   script-tests:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       tests: scripts
       source: scripts
@@ -86,16 +86,16 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
-      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
 
   codeql:
     permissions:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       languages: actions
 
@@ -103,10 +103,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
@@ -190,6 +190,6 @@ jobs:
       - lint-dependabot
       - iac
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       results: ${{ toJSON(needs) }}
