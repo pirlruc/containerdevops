@@ -5,6 +5,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.23.0] - 2026-12-21
+
+Workflow release: `ci-container` is not republished.
+
+### Stricter gates
+
+- `container-compose-rescan` lists the images of `COPY --from` and `RUN --mount=from`, scans them, and fails when one has no digest (DOCKER-SEC-001, CDO-COPYFROM-001).
+- `container-iac` runs KICS 2.2.3 (was 2.1.20). A caller can see new findings (CDO-KICS-001).
+
+### Fixed
+
+- Calls of two different reusable workflows with the same inputs cancelled each other, for example `container-lint` and `container-devcontainer` for one Dockerfile (CI-058, CDO-CONCGROUP-001).
+
+### Changed
+
+- Every commondevops caller pins v6.28.0.
+- The weekly security run scans the newest published `ci-container` by release and not by a literal digest, and `latest` when the monthly build moved it (CI-029).
+- The script tests keep 95% branch coverage and pass ruff (CDO-PYTEST-001).
+- The self-CI has one job `required` over all others (CDO-REQUIRED-001).
+- `fixtures/harness/cases.yml` has the calls for the caller harness of commondevops (CDO-HARNESS-001).
+
 ## [6.22.0] - 2026-12-21
 
 Workflow release: `ci-container` is not republished.

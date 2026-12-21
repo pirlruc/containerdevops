@@ -73,7 +73,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.26.0**, `4ea134e04302e24ed1ba9d8f534f155673c30d77`). dockle runs after
+tag **v6.28.0**, `956f5016fd5c8bb80dd8bd0969c308cdd3e5b229`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -274,9 +274,9 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.26.0**) for digest-pinned
-`ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`
-(CI-026; do not float `:latest`). Callers pin a released SHA of this file and
+`devops-security-orchestrator.yml` (**v6.28.0**) with `release_image`. It scans
+the newest release of `ghcr.io/pirlruc/ci-container`, or `latest` when a scheduled
+build moved it (CI-029). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
 orchestrator's `uses:` pin under CI-034).
 
@@ -290,7 +290,7 @@ on a change of those files.
 | Input | Default |
 |-------|---------|
 | `compose_files` | `""`. One file per line. An environment file goes after a bar: `compose.yml\|sample.env` |
-| `dockerfiles` | `""`. One file per line. The image of every `FROM` line counts |
+| `dockerfiles` | `""`. One file per line. The image of every `FROM` line, `COPY --from`, and `RUN --mount=from` counts |
 | `run_scan` | `true`. Trivy, Syft, and Grype at `vuln_fail_on_severity` (DOCKER-SEC-001) |
 | `pkg_types`, `ignorefile` | `os,library`, `""` (see container-scan.yml) |
 | `upload_sarif`, `sarif_category` | `false`, `trivy-compose` |

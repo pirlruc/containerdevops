@@ -17,4 +17,4 @@ jobs:
   sweep:
     permissions:
       actions: write
-    uses: pirlruc/commondevops/.github/workflows/artifact-sweep.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+    uses: pirlruc/commondevops/.github/workflows/artifact-sweep.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0

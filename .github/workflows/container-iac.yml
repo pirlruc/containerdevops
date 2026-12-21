@@ -108,10 +108,9 @@ concurrency:
 
 env:
   ADVISORY: ${{ inputs.blocking == false }}
-  # checkmarx/kics:v2.1.20-debian linux/amd64 (CI-026). Re-confirmed 2026-09-11:
-  # Hub has no v2.1.21 image (GitHub release 2026-07-30). Index digest is
-  # sha256:b29ec62a…; this pin is the linux/amd64 manifest (matches --platform).
-  KICS_IMAGE: checkmarx/kics@sha256:aaf7bd6147f45b3717d4868be71d1c5ab2dceefbe9a2f95d3980d1ce8be6655a
+  # checkmarx/kics:v2.2.3-debian linux/amd64 (CI-026), published 2026-12-04. The
+  # index digest is sha256:e63d4b44…, and this pin matches --platform.
+  KICS_IMAGE: checkmarx/kics@sha256:8e8a29583e0185388ca0f5b934a322d9626d1f919c843e1a67b0a50b08e9c69e
 
 jobs:
   iac:
