@@ -62,7 +62,9 @@ sh scripts/check-submodule-pins.sh
 
 run_tool actionlint actionlint -color=false .github/workflows/*.yml
 run_tool shellcheck shellcheck scripts/*.sh
-run_tool hadolint hadolint docker/ci-container/Dockerfile docker/ci-container/Dockerfile.alpine
+# DOCKER-LINT-001. The threshold that container-lint uses.
+LEVEL="$(sed -n 's/^hadolint_failure_threshold: *\([a-z]*\).*/\1/p' docs/guardrails/docker/profile.thresholds.yml)"
+run_tool hadolint hadolint --failure-threshold "${LEVEL:?no hadolint_failure_threshold}" docker/ci-container/Dockerfile docker/ci-container/Dockerfile.alpine
 
 echo "==> script tests"
 uv venv -q --python 3.13 --allow-existing .venv
