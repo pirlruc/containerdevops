@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
     with:
-      scripts_ref: fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
       rescans: |
         [
           {"image":"ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true,"run_dockle":true},
@@ -64,7 +64,7 @@ jobs:
     needs: [security, iac]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
