@@ -68,7 +68,7 @@ Shared infra/secrets/supply-chain forward to
 | CDO-AGE-001 / CDO-STRUCT-001 / CDO-OVL-001 | Done (`6.3.0`, docs + age warning) |
 | CDO-EFF-001 — dive efficiency override | Done (`6.14.0`) |
 | CDO-CMN-001 — commondevops v6.18.1 + ci-lint 6.18.0 | Done (`6.15.0` / `6.15.1`) |
-| CDO-PIPE-002 — per-image pipeline names + `run_infra_lint` | In progress (`T1` done for `6.16.0`; `T2` stale SARIF config deletion pending owner approval) |
+| CDO-PIPE-002 — per-image pipeline names + `run_infra_lint` | Done (`6.16.0`). The owner deleted the five stale configurations on 2026-12-21 |
 | CDO-CONC-002 — working_directory in lint concurrency | Done (`6.16.2`) |
 | CDO-DOCKLE-002 — official nginx KEY_SHA512 & python apt-get dist-clean | Done (`6.17.0`) |
 | CDO-WF-005 — Go 1.27.5 ci-container rebuild & Compose concurrency_suffix/stacks | Done (`6.17.0`) |
@@ -130,13 +130,11 @@ python3 .github/scaffold/scripts/issues-sync.py \
   or artifacts collide and SARIF uploads overwrite each other in code scanning.
   `container-image-pipeline.yml` derives all of these from `inputs.image_name`
   (`image_name` must not end in `-alpine`).
-- **Stale Code Scanning configurations (CDO-PIPE-002-T2):** after 6.16.0, old
-  categories `trivy-image-{debian,alpine}` and `trivy-posture-{debian,alpine}`
-  stop receiving uploads and keep any open alerts until a repository owner
-  deletes them under Security -> Code scanning -> Tool status -> Delete
-  configuration, only after every new per-image category has at least one
-  default-branch upload. Do not delete any Code Scanning configuration without
-  owner approval and verified overlap.
+- **Stale Code Scanning configurations:** a renamed SARIF category leaves the old
+  one behind with its open alerts. A repository owner deletes it under Security ->
+  Code scanning -> Tool status -> Delete configuration, after the new category has
+  a default-branch upload. The deletion adds an empty analysis with the old name.
+  Do not delete a configuration without owner approval.
 - **Variant tags:** `tag_suffix` + `tag_alias_unsuffixed` — the lower-vulnerability
   variant should own unsuffixed tags; others set `tag_alias_unsuffixed: false`.
   Hub Overview sync runs only for the unsuffixed-owning variant.
@@ -226,9 +224,8 @@ workflows:
 ## Suggested next work
 
 1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. A renewal needs the approval of the Engineering Lead, a new scan, and a date at most 14 days ahead.
-2. **CDO-PIPE-002-T2 (owner action):** delete the stale code-scanning configurations.
-3. Proposals: CDO-RESCAN-001, CDO-HEADERS-001, CDO-PIPE-003.
-4. A release publishes `ci-container` only when `docker/ci-container/` changed since the previous tag, and the ignore file counts (CDO-SCOPE-001). Workflow fixes get a tag.
+2. Proposals: CDO-RESCAN-001, CDO-HEADERS-001, CDO-PIPE-003.
+3. A release publishes `ci-container` only when `docker/ci-container/` changed since the previous tag, and the ignore file counts (CDO-SCOPE-001). Workflow fixes get a tag.
 
 ## Recent history
 
