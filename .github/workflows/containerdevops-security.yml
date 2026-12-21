@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:
-      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
       # The newest release, or latest when the monthly build moved it (CI-029).
       rescans: |
         [
@@ -64,7 +64,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
 
   # The orchestrator already aggregates its own jobs. This one adds KICS.
   security-aggregate:
@@ -72,7 +72,7 @@ jobs:
     needs: [security, iac]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0

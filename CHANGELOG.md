@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.24.1] - 2026-12-21
+
+Workflow release: `ci-container` is not republished.
+
+### Changed
+
+- `container-lint` and `container-image-pipeline` call commondevops v6.29.0.
+- The self-CI runs the suppression checker of the pin, so a pull request cannot change its own gate (CI-034, CI-067).
+
 ## [6.24.0] - 2026-12-21
 
 Workflow release: `ci-container` is not republished.
