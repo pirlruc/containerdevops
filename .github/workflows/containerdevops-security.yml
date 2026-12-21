@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
-      scripts_ref: 19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
       rescans: |
         [
           {"image":"ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true,"run_dockle":true},
@@ -39,8 +39,8 @@ jobs:
         ]
       posture_rescans: |
         [
-          {"image":"ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-ci-container-alpine","verify_signature":true},
-          {"image":"ghcr.io/pirlruc/ci-container:6.19.0-debian@sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-ci-container","verify_signature":true}
+          {"image":"ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-ci-container-alpine","verify_signature":true,"vendor_vex":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.19.0-debian@sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-ci-container","verify_signature":true,"vendor_vex":true}
         ]
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
@@ -58,13 +58,20 @@ jobs:
       scripts_ref: ${{ github.sha }}
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
 
+  # One issue for each deviation that is close to its review date.
+  deviations:
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
+
   # The orchestrator already aggregates its own jobs. This one adds KICS.
   security-aggregate:
     if: always()
     needs: [security, iac]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: 19d127f1934769c9c800daa4fc5c7d169af81b24 # v6.24.1
+      scripts_ref: 4ea134e04302e24ed1ba9d8f534f155673c30d77 # v6.26.0
