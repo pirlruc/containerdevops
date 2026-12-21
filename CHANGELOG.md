@@ -5,9 +5,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.18.0] - 2026-12-21
+
 ### Changed
 
 - Renewed the DOCKER-SEC-001 ignores in `docker/ci-container/.trivyignore.yaml` and `.grype.yaml` to 2027-01-02, the 14-day `lint_exception_max_days` limit for a changed suppression line. Upstream still has no fix: `github.com/docker/docker` has no patched release for `CVE-2026-41567` and `CVE-2026-42306`, and `semgrep` 1.190.0 still pins `mcp==1.29.0` (`CVE-2026-115563`). Trivy 0.73.0 passes on both published `6.17.0` variants.
+- `docs/guardrails` and `.github/scaffold` are 1.23.0. The sync adds the Claude Code and Antigravity copies of the agent rules.
+- Every commondevops caller pins v6.21.0. `scripts/check_suppressions.py` is the current seven-module version, which also reports deleted thresholds, weaker flags and severities, and Sonar and zizmor inline ignores (CI-067).
+- `scripts/check-ci-local.sh` runs every gate of the self-CI: script tests, workflow policy, ignore horizon, suppression diff, links, manifest, agent instructions, and image pins. The policy scripts come from commondevops at the CI pin, so this repository no longer keeps copies (CI-008).
+- `container-build` and `container-publish` accept a full commit SHA or a tag as `scripts_ref`. A branch name fails, because those jobs hold a write token (CI-034, CDO-WF-007).
+
+### Added
+
+- `container-published-rescan` input `run_dockle` runs dockle on the published image. A FATAL finding fails a blocking rescan (DOCKER-LINT-005, CDO-WF-007-T2).
+- `container-compose-smoke` logs in to a private registry when the caller passes `container_token` (CDO-WF-006).
+- A failed Compose smoke prints the container state, the health-check output, and the last log lines before cleanup. Every run prints the Docker and Compose versions (CDO-SMOKELOG-001).
+- `docs/issues.yml` lists CDO-SMOKELOG-001, CDO-HEADERS-001, and CDO-PIPE-003, which existed only on GitHub.
+
+### Fixed
+
+- Parallel Debian and Alpine calls of `container-lint`, `container-build`, `container-publish`, and `container-devcontainer` no longer cancel each other when the caller was dispatched by hand (CI-058, CDO-WF-006).
+- The pipeline and the published rescan name the results that each job accepts. An image is published only when its build and its blocking scan succeeded (CI-071, CDO-WF-007).
+- The handoff cleanup waits for the posture scan. It could delete the image while that scan was reading it.
+- `verify-image-signature.sh` gives cosign the registry token in a private config file. It was a command argument, which every local process can read.
+- `dockle-image.sh` scans an image given by digest, and it prints the reason when dockle cannot scan. dockle cannot read a digest reference from the Docker daemon.
+- `gate-aggregate.sh` fails on a cancelled step. It counted as a pass (CI-035).
 
 ## [6.17.1] - 2026-12-18
 

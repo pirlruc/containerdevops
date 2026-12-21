@@ -50,6 +50,11 @@ on:
         required: false
         type: string
         default: ""
+      run_dockle:
+        description: Run dockle on the published image (DOCKER-LINT-005). A FATAL finding fails when blocking is true.
+        required: false
+        type: boolean
+        default: false
     secrets:
       ghcr_token:
         description: Optional PAT with read:packages when pulling a private GHCR image; defaults to github.token
@@ -86,6 +91,9 @@ on:
       certificate_identity_regexp:
         type: string
         default: ""
+      run_dockle:
+        type: boolean
+        default: false
 
 # CI-025
 permissions: {}
@@ -134,7 +142,7 @@ jobs:
 
   verify:
     needs: probe
-    if: inputs.verify_signature && needs.probe.outputs.present == 'true'
+    if: ${{ !cancelled() && needs.probe.result == 'success' && inputs.verify_signature && needs.probe.outputs.present == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -166,9 +174,50 @@ jobs:
           REGISTRY_USERNAME: ${{ github.actor }}
         run: sh scripts/verify-image-signature.sh "${IMAGE}" "${IDENTITY}"
 
+  dockle:
+    needs: probe
+    if: ${{ !cancelled() && needs.probe.result == 'success' && inputs.run_dockle && needs.probe.outputs.present == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/containerdevops
+          ref: ${{ inputs.scripts_ref || github.sha }}
+          token: ${{ secrets.scripts_token || github.token }}
+          persist-credentials: false
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: false
+      - name: Log in to GHCR
+        if: startsWith(inputs.image, 'ghcr.io/')
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.ghcr_token || github.token }}
+
+      - name: dockle
+        id: dockle
+        continue-on-error: true
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          docker pull --quiet "${IMAGE}"
+          sh scripts/dockle-image.sh "${IMAGE}"
+
+      - name: Gate — dockle
+        env:
+          ADVISORY: ${{ inputs.blocking == false }}
+          DOCKLE: ${{ steps.dockle.outcome }}
+        run: bash scripts/gate-aggregate.sh "dockle=${DOCKLE}"
+
   scan:
     needs: probe
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && needs.probe.outputs.present == 'true'
+    if: ${{ !cancelled() && needs.probe.result == 'success' && needs.probe.outputs.present == 'true' }}
     permissions:
       contents: read
       actions: read

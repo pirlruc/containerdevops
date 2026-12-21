@@ -2671,6 +2671,148 @@ milestones:
         - sh scripts/check-ci-local.sh
         guardrail_refs:
         - CI-058
+    - id: CDO-WF-007
+      status: done
+      title: Close the workflow gaps that the commondevops 6.21.0 lints find
+      decision: >-
+        In the context of the reusable container workflows, facing jobs that can
+        be skipped through their needs, privileged jobs that accept a branch as
+        scripts_ref, and a registry token on a command line, we decided to fix
+        each one and to run the commondevops lints in CI and locally from one
+        pinned checkout, to achieve gates that cannot pass by accident,
+        accepting that a caller which passes a branch name must pin a SHA or a
+        tag.
+      overview:
+        problem: >-
+          Fourteen jobs in the pipeline and the published rescan depend on a
+          skippable job without a status function. container-build and
+          container-publish run scripts from any branch with a write token.
+          verify-image-signature.sh passes the registry token as an argument.
+          gate-aggregate.sh counts a cancelled step as a pass.
+        goal: >-
+          Every dependent job names the results it accepts, privileged jobs
+          accept a SHA or a tag, no token is in a process list, and the local
+          script runs the checks that CI runs.
+      acceptance_criteria:
+      - check_workflow_jobs.py from commondevops 6.21.0 passes and runs in CI
+      - An image is published only when its build and its blocking scan succeeded
+      - The signature check passes no token as an argument
+      - check-ci-local.sh runs the suppression diff, the policy lints, and the script tests
+      guardrail_refs:
+      - CI-008
+      - CI-034
+      - CI-035
+      - CI-071
+      tasks:
+      - id: CDO-WF-007-T1
+        status: done
+        title: Fix the skipped needs, the branch refs, the token argument, and the cancelled gate
+        instructions:
+          files:
+          - .github/workflows/container-image-pipeline.yml
+          - .github/workflows/container-published-rescan.yml
+          - .github/workflows/container-build.yml
+          - .github/workflows/container-publish.yml
+          - scripts/verify-image-signature.sh
+          - scripts/gate-aggregate.sh
+        verification:
+        - sh scripts/check-ci-local.sh
+        - A dispatch of ci-container-image.yml with publish false finishes both variants
+        guardrail_refs:
+        - CI-034
+        - CI-071
+      - id: CDO-WF-007-T2
+        status: done
+        title: Add an opt-in dockle job to the published rescan
+        instructions:
+          files:
+          - .github/workflows/container-published-rescan.yml
+          - docs/workflows.md
+        verification:
+        - A dispatch of the rescan with run_dockle true passes on the published image
+        guardrail_refs:
+        - DOCKER-LINT-005
+      - id: CDO-WF-007-T3
+        status: done
+        title: Replace the vendored checker and run every CI gate locally
+        instructions:
+          files:
+          - scripts/check_suppressions.py
+          - scripts/check-ci-local.sh
+          - scripts/test_shell_helpers.py
+        verification:
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-008
+        - CI-067
+    - id: CDO-SMOKELOG-001
+      status: done
+      title: Print container logs when the Compose smoke fails
+      decision: >-
+        In the context of a smoke test on a hosted runner, facing a stack that is
+        gone before anybody can look, we decided that the script prints the
+        state, the last health-check output, and the last log lines of each
+        container before cleanup, to achieve a diagnosis from the first failed
+        run, accepting longer logs on failure.
+      overview:
+        problem: >-
+          compose-smoke.sh stops at the failed up --wait and then removes the
+          stack. The job log says only that a container is unhealthy.
+        goal: A failed smoke run shows why it failed.
+      acceptance_criteria:
+      - On failure, the script prints docker compose ps and the last lines of each container's log
+      - It prints the last output of the health check for each unhealthy container
+      - A successful run prints nothing more than today
+      - The documentation says that a caller must not log secrets, because failed runs print logs
+      - The Docker and Compose versions are in the log of every run
+      guardrail_refs:
+      - DOCKER-LINT-003
+      - CI-008
+    - id: CDO-HEADERS-001
+      status: open
+      title: Check response headers and proxy paths in the Compose smoke workflow
+      decision: >-
+        In the context of web images behind a reverse proxy, facing header and
+        proxy faults that a health check does not see, we decided to add a list
+        of path checks to the Compose smoke workflow, to achieve one place for
+        this check, accepting one more optional input.
+      overview:
+        problem: >-
+          A web image can pass build, scan, and health checks and still break in
+          the browser. A header or proxy fault shows only on a running stack.
+        goal: >-
+          The Compose smoke workflow can check response headers and proxy paths
+          from a small list that the caller supplies.
+      acceptance_criteria:
+      - An optional input lists paths, the expected status, and text that each named header must contain
+      - Every listed path is checked, because a nested location block can drop inherited headers
+      - A missing header fails the job and names the path and the header
+      - Without the input, the workflow behaves as before
+      - The smoke stack can be told not to call external services
+      guardrail_refs:
+      - CI-034
+    - id: CDO-PIPE-003
+      status: open
+      title: Add service-image profile and build-context/secret inputs to container pipelines
+      decision: >-
+        In the context of application service containers that bundle pinned
+        release tarballs or private build contexts, facing boilerplate multi-job
+        workflows for build, scan, signing, and digest pinning, we decided to
+        propose a service-image profile in container-image-pipeline.yml with
+        optional build_contexts and secrets inputs in container-build.yml, to
+        achieve one-call service image pipelines, accepting slightly broader
+        input schemas.
+      overview:
+        problem: >-
+          A service image caller copies the build, scan, sign, and digest jobs,
+          because the pipeline only covers two-variant toolchain images.
+        goal: >-
+          One call builds, scans, signs, and publishes a single service image.
+      acceptance_criteria:
+      - A service-image profile publishes one image to GHCR with the existing gates
+      - container-build accepts optional build_contexts and secrets, and the defaults do not change
+      guardrail_refs:
+      - SC-PROV-001
     - id: CDO-RESCAN-001
       status: open
       title: Add reusable Compose pinned-image vulnerability rescan workflow (container-compose-rescan.yml)
@@ -2717,7 +2859,7 @@ milestones:
         - DOCKER-SEC-001
         - CI-034
     - id: CDO-WF-006
-      status: open
+      status: done
       title: Support private registry auth in container-compose-smoke and isolate container-lint workflow_dispatch concurrency
       decision: >-
         In the context of multi-image repositories and private-registry
@@ -2748,7 +2890,7 @@ milestones:
       - CI-058
       tasks:
       - id: CDO-WF-006-T1
-        status: open
+        status: done
         title: Add optional registry login to container-compose-smoke and fix container-lint dispatch concurrency
         instructions:
           files:

@@ -7,6 +7,7 @@
 #   COMPOSE_STACKS     optional. Each non-empty line is compose_file or
 #                      compose_file|env_file. Stacks come up one after another.
 #   COMPOSE_PROJECT    project name (default: compose-smoke)
+#   COMPOSE_LOG_LINES  log lines per container after a failure (default: 100)
 # Requires: docker. COMPOSE_FILES or COMPOSE_STACKS is required.
 set -euo pipefail
 
@@ -19,6 +20,22 @@ if [[ -z "${COMPOSE_FILES:-}" && -z "${COMPOSE_STACKS:-}" ]]; then
 	echo "error: COMPOSE_FILES or COMPOSE_STACKS is required" >&2
 	exit 2
 fi
+
+# The EXIT trap removes the stack, so print the cause of a failure first.
+# Container logs go to the job log: a stack must not log secrets.
+show_failure() {
+	local id
+	echo "::group::Compose state and logs"
+	docker compose "$@" ps --all || true
+	while IFS= read -r id; do
+		[[ -n "${id}" ]] || continue
+		docker inspect --format \
+			'{{with .State.Health}}{{if ne .Status "healthy"}}{{$.Name}} is {{.Status}}{{range .Log}}{{println}}exit {{.ExitCode}}: {{.Output}}{{end}}{{end}}{{end}}' \
+			"${id}" | tail -n 20 || true
+	done < <(docker compose "$@" ps --all --quiet || true)
+	docker compose "$@" logs --no-color --tail "${COMPOSE_LOG_LINES:-100}" || true
+	echo "::endgroup::"
+}
 
 smoke_one() {
 	local project="$1"
@@ -61,11 +78,19 @@ smoke_one() {
 	trap "${down_cmd}" EXIT
 
 	echo "Smoke up --wait project=${project}"
-	docker compose --project-name "${project}" "${env_args[@]}" "${file_args[@]}" up --wait
+	if ! docker compose --project-name "${project}" "${env_args[@]}" "${file_args[@]}" up --wait; then
+		show_failure --project-name "${project}" "${env_args[@]}" "${file_args[@]}"
+		echo "error: smoke failed project=${project}" >&2
+		exit 1
+	fi
 	eval "${down_cmd}"
 	trap - EXIT
 	echo "Smoke up succeeded project=${project}"
 }
+
+# Builders and Compose versions differ, so name them in every run.
+docker version --format 'Docker client {{.Client.Version}}, server {{.Server.Version}}'
+docker compose version
 
 base="${COMPOSE_PROJECT:-compose-smoke}"
 

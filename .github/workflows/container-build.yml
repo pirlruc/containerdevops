@@ -35,7 +35,7 @@ on:
         type: boolean
         default: false
       scripts_ref:
-        description: "Commit/tag/branch of this repo to checkout for scripts (must match uses: pin)"
+        description: "Commit SHA or tag of this repo to checkout for scripts (must match uses: pin)"
         required: false
         type: string
         default: ""
@@ -182,7 +182,7 @@ permissions: {}
 # CI-002. Dispatch cancels a previous dispatch. A workflow_call keeps a
 # unique group so parallel Debian/Alpine jobs in one run do not cancel.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.ref, inputs.artifact_name) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Build (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}', github.workflow, github.ref, inputs.artifact_name) }}
   cancel-in-progress: true
 
 env:
@@ -208,6 +208,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # This job can write packages, so a branch name is not accepted: it can
+      # move after review.
+      - name: Require an immutable scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.scripts_token || github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SCRIPTS_REF}" ]]; then
+            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+          elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+              exit 1
+            fi
+          fi
 
       - name: Checkout containerdevops scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -251,17 +272,6 @@ jobs:
         env:
           INSTALL_ONLY: trivy,syft,grype
         run: bash _containerdevops/scripts/install-container-tools.sh
-
-      - name: Require scripts_ref for cross-repo callers (CI-034)
-        env:
-          SCRIPTS_REF: ${{ inputs.scripts_ref }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if [[ "${REPO}" != "pirlruc/containerdevops" && -z "${SCRIPTS_REF}" ]]; then
-            echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
-            exit 1
-          fi
 
       - name: Resolve docker thresholds
         id: thr

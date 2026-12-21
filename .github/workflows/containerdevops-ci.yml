@@ -33,8 +33,6 @@ jobs:
           persist-credentials: false
       - name: SC-DEP-004 submodule pin assert
         run: sh scripts/check-submodule-pins.sh
-      - name: CI-058 call-side concurrency groups
-        run: python3 scripts/check_concurrency_groups.py .github/workflows
 
   ops:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -44,9 +42,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
@@ -54,23 +52,44 @@ jobs:
       check_ignore_horizon: true
       check_schedule_liveness: true
       check_workflow_policy: true
+      check_workflow_jobs: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
+  script-tests:
+    # Token-free (CI-024).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Run the script tests
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/pip install -q --require-hashes -r scripts/requirements-test.txt
+          .venv/bin/python -m pytest -q scripts
+
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
 
   codeql:
     permissions:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
       languages: actions
 
@@ -78,10 +97,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
