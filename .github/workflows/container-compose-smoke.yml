@@ -52,7 +52,20 @@ on:
         required: false
         type: string
         default: '"ubuntu-24.04"'
+      container_registry:
+        description: Registry for the optional login
+        required: false
+        type: string
+        default: ghcr.io
+      container_username:
+        description: User for the registry login. Empty uses github.actor.
+        required: false
+        type: string
+        default: ""
     secrets:
+      container_token:
+        description: Optional. Logs in to container_registry before the stack starts, for private images.
+        required: false
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
         required: false
@@ -80,6 +93,12 @@ on:
         type: string
         default: ""
 
+      container_registry:
+        type: string
+        default: ghcr.io
+      container_username:
+        type: string
+        default: ""
       runs_on:
         description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
         type: string
@@ -130,6 +149,19 @@ jobs:
             echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
             exit 1
           fi
+
+      - name: Registry login for private images
+        env:
+          TOKEN: ${{ secrets.container_token }}
+          REGISTRY: ${{ inputs.container_registry }}
+          REGISTRY_USER: ${{ inputs.container_username != '' && inputs.container_username || github.actor }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${TOKEN}" ]]; then
+            echo "no container_token; the stack can pull public images only"
+            exit 0
+          fi
+          printf '%s' "${TOKEN}" | docker login "${REGISTRY}" --username "${REGISTRY_USER}" --password-stdin
 
       - name: Compose smoke
         id: smoke

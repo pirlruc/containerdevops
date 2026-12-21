@@ -188,6 +188,8 @@ jobs:
   build:
     needs: [lint]
     if: >-
+      !cancelled() &&
+      needs.lint.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -220,6 +222,8 @@ jobs:
   build-alpine:
     needs: [lint-alpine]
     if: >-
+      !cancelled() &&
+      needs.lint-alpine.result == 'success' &&
       inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -253,6 +257,8 @@ jobs:
   scan:
     needs: build
     if: >-
+      !cancelled() &&
+      needs.build.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -274,6 +280,8 @@ jobs:
   scan-alpine:
     needs: build-alpine
     if: >-
+      !cancelled() &&
+      needs.build-alpine.result == 'success' &&
       inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -296,6 +304,8 @@ jobs:
   scan-posture:
     needs: build
     if: >-
+      !cancelled() &&
+      needs.build.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -317,6 +327,8 @@ jobs:
   scan-posture-alpine:
     needs: build-alpine
     if: >-
+      !cancelled() &&
+      needs.build-alpine.result == 'success' &&
       inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -339,6 +351,9 @@ jobs:
   publish:
     needs: [build, scan]
     if: >-
+      !cancelled() &&
+      needs.build.result == 'success' &&
+      needs.scan.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       inputs.publish
     permissions:
@@ -382,6 +397,9 @@ jobs:
   publish-alpine:
     needs: [build-alpine, scan-alpine]
     if: >-
+      !cancelled() &&
+      needs.build-alpine.result == 'success' &&
+      needs.scan-alpine.result == 'success' &&
       inputs.include_alpine &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       inputs.publish
@@ -425,9 +443,16 @@ jobs:
 
   # Delete the ephemeral tag when this run did not publish. After publish retag
   # the same digest carries version/latest — never delete that version.
+  # Any result of the posture scan is accepted, but it must have finished: it
+  # reads the same tag. The publish job already waits for the blocking scan.
   cleanup:
-    needs: [build, scan, publish]
-    if: always() && needs.build.outputs.handoff_tag != '' && needs.publish.result != 'success'
+    needs: [build, scan-posture, publish]
+    if: >-
+      always() &&
+      needs.build.result != 'skipped' &&
+      needs.build.outputs.handoff_tag != '' &&
+      needs.scan-posture.result != '' &&
+      needs.publish.result != 'success'
     permissions:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
@@ -436,8 +461,14 @@ jobs:
       tag: ${{ needs.build.outputs.handoff_tag }}
 
   cleanup-alpine:
-    needs: [build-alpine, scan-alpine, publish-alpine]
-    if: always() && inputs.include_alpine && needs.build-alpine.outputs.handoff_tag != '' && needs.publish-alpine.result != 'success'
+    needs: [build-alpine, scan-posture-alpine, publish-alpine]
+    if: >-
+      always() &&
+      inputs.include_alpine &&
+      needs.build-alpine.result != 'skipped' &&
+      needs.build-alpine.outputs.handoff_tag != '' &&
+      needs.scan-posture-alpine.result != '' &&
+      needs.publish-alpine.result != 'success'
     permissions:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
@@ -456,7 +487,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
       images: >-
         ${{ inputs.include_alpine && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}

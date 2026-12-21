@@ -22,7 +22,7 @@ of `blocking` (CI-022 / CI-035).
 
 | Input | Required | Meaning |
 |-------|----------|---------|
-| `scripts_ref` | Cross-repo callers | Commit/tag/branch matching the `uses: …@pin` (CI-034). Same-repo `workflow_dispatch` falls back to `github.sha`. Do **not** use `github.workflow_sha` (that is the caller’s workflow). Empty `scripts_ref` on a cross-repo caller fails closed. |
+| `scripts_ref` | Cross-repo callers | Commit SHA or tag matching the `uses: …@pin` (CI-034). `container-build` and `container-publish` reject a branch name. Same-repo `workflow_dispatch` falls back to `github.sha`. Do **not** use `github.workflow_sha` (that is the caller’s workflow). Empty `scripts_ref` on a cross-repo caller fails closed. |
 | `runs_on` | No | JSON value for `runs-on` on `container-iac` and `container-compose-smoke`. The default is `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. |
 
 Reusable jobs sparse-checkout this repository into `_containerdevops` for
@@ -234,6 +234,7 @@ unreleased branch from another private repo.
 | `sarif_category` | `trivy-image` |
 | `verify_signature` | `false` (verify keyless cosign signature and SLSA provenance) |
 | `certificate_identity_regexp` | `""` (defaults to `^https://github.com/<owner>/`) |
+| `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed) |
 
 Secrets: `ghcr_token`, `scripts_token` (both optional; forwarded to
 `container-scan.yml`, and `scripts_token` is also passed to the `verify` job's
@@ -242,7 +243,7 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.20.1**) for digest-pinned
+`devops-security-orchestrator.yml` (**v6.21.0**) for digest-pinned
 `ghcr.io/pirlruc/ci-container:6.17.0@sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d`
 (CI-026; do not float `:latest`). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
@@ -403,6 +404,17 @@ pipeline must rename their `sarif_category` values to match the table above.
 | `blocking` | `false` |
 | `scripts_ref` | `""` |
 | `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
+| `container_registry` | `ghcr.io` |
+| `container_username` | `""` (uses `github.actor`) |
+
+Secrets: `scripts_token`, and `container_token` for a stack with private
+images. With `container_token` the job logs in to `container_registry` before
+it starts the stack. The token needs `read:packages`.
+
+A failed run prints `docker compose ps`, the health-check output of each
+unhealthy container, and the last 100 log lines of each container. The job log
+is readable by everybody who can see the run, so a smoke stack must not log
+secrets.
 
 Runs `docker compose up --wait` and always removes the project. Callers that
 boot a heavy stack opt in by calling the workflow. `container-iac` still

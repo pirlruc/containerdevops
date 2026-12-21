@@ -20,15 +20,24 @@ signature | attestation | all) ;;
 	;;
 esac
 
+# An argument is visible in the process list, so the token goes in a config
+# file that only this user can read. printf is a shell builtin. Docker Desktop
+# shares the home directory and not /tmp.
+config_dir="$(mktemp -d "${RUNNER_TEMP:-${HOME}}/cosign-config.XXXXXX")"
+trap 'rm -rf "${config_dir}"' EXIT
+if [ -n "${REGISTRY_TOKEN:-}" ]; then
+	auth="$(printf '%s:%s' "${user}" "${REGISTRY_TOKEN}" | base64 | tr -d '\n')"
+	(
+		umask 077
+		printf '{"auths":{"%s":{"auth":"%s"}}}\n' "${image%%/*}" "${auth}" >"${config_dir}/config.json"
+	)
+fi
+
 run_cosign() {
-	if [ -n "${REGISTRY_TOKEN:-}" ]; then
-		docker run --rm "${cosign_image}" "$@" \
-			--registry-username "${user}" \
-			--registry-password "${REGISTRY_TOKEN}" \
-			"${image}"
-	else
-		docker run --rm "${cosign_image}" "$@" "${image}"
-	fi
+	docker run --rm --user "$(id -u):$(id -g)" --tmpfs /tmp:mode=1777 \
+		--env HOME=/tmp --env DOCKER_CONFIG=/docker-config \
+		--volume "${config_dir}:/docker-config:ro" \
+		"${cosign_image}" "$@" "${image}"
 }
 
 if [ "${mode}" = "signature" ] || [ "${mode}" = "all" ]; then

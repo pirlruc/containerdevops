@@ -3,7 +3,7 @@ name: Container Lint (reusable)
 # Hadolint with docker profile thresholds (host install or docker run of runner_image).
 # actionlint / shellcheck / zizmor → commondevops common-infra-lint.
 # Secrets (DOCKER-SEC-005) → commondevops common-secrets-sast.
-# commondevops pin: keep uses: and scripts_ref in lockstep (tag v6.20.1).
+# commondevops pin: keep uses: and scripts_ref in lockstep (tag v6.21.0).
 #
 # runner_image: empty → install tools on the bare runner (bootstrap / publish caller).
 # Non-empty → docker run that image for hadolint/shellcheck (avoids job-level container:
@@ -104,7 +104,7 @@ permissions: {}
 
 # CI-002. dockerfile differs per variant lint.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.working_directory, inputs.dockerfile) }}
+  group: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'Container Lint (reusable)' && format('dispatch-{0}-{1}', github.workflow, github.ref) || format('call-{0}-{1}-{2}-{3}', github.workflow, github.ref, inputs.working_directory, inputs.dockerfile) }}
   cancel-in-progress: true
 
 env:
@@ -246,18 +246,18 @@ jobs:
           bash _containerdevops/scripts/gate-aggregate.sh "${args[@]}"
 
   infra:
-    # Nested commondevops pin — keep uses: and scripts_ref in lockstep (tag v6.20.1).
+    # Nested commondevops pin — keep uses: and scripts_ref in lockstep (tag v6.21.0).
     if: github.event.pull_request.user.login != 'dependabot[bot]' && inputs.run_infra_lint != false
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
       shell_scripts: ${{ inputs.shell_scripts }}
       dockerfiles: ""
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
       container_image: ghcr.io/pirlruc/ci-lint@sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06 # 6.20.0 debian amd64
       concurrency_suffix: ${{ format('{0}-{1}', inputs.working_directory, inputs.dockerfile) }}
       container_username: ${{ inputs.container_username }}
@@ -271,11 +271,11 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
     with:
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
       container_image: ghcr.io/pirlruc/ci-lint@sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06 # 6.20.0 debian amd64
       concurrency_suffix: ${{ format('{0}-{1}', inputs.working_directory, inputs.dockerfile) }}
       container_username: ${{ inputs.container_username }}
