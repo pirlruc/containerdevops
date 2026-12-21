@@ -12,17 +12,17 @@ mkdir -p "${DEST}"
 export PATH="${DEST}:${PATH}"
 
 # https://github.com/hadolint/hadolint/releases
-HADOLINT_VERSION="${HADOLINT_VERSION:-2.12.0}"
-HADOLINT_SHA256="${HADOLINT_SHA256:-56de6d5e5ec427e17b74fa48d51271c7fc0d61244bf5c90e828aab8362d55010}"
+HADOLINT_VERSION="${HADOLINT_VERSION:-2.15.1}"
+HADOLINT_SHA256="${HADOLINT_SHA256:-c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507}"
 # https://github.com/aquasecurity/trivy/releases
-TRIVY_VERSION="${TRIVY_VERSION:-0.73.0}"
-TRIVY_SHA256="${TRIVY_SHA256:-2edd39da482bb4e9831962487b68f68e3928ec3137794757f54d00383d79547b}"
+TRIVY_VERSION="${TRIVY_VERSION:-0.77.0}"
+TRIVY_SHA256="${TRIVY_SHA256:-c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6}"
 # https://github.com/anchore/syft/releases
-SYFT_VERSION="${SYFT_VERSION:-1.50.0}"
-SYFT_SHA256="${SYFT_SHA256:-bf7b29ff57f06da30918266a0e1c2885a8f99784798d1bdb1628886aa015d788}"
+SYFT_VERSION="${SYFT_VERSION:-1.57.2}"
+SYFT_SHA256="${SYFT_SHA256:-ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b}"
 # https://github.com/anchore/grype/releases
-GRYPE_VERSION="${GRYPE_VERSION:-0.116.1}"
-GRYPE_SHA256="${GRYPE_SHA256:-0122df7b655981abe547ad3d2190d65551dac6a2bfc80b4dc2a989b5d0587458}"
+GRYPE_VERSION="${GRYPE_VERSION:-0.122.1}"
+GRYPE_SHA256="${GRYPE_SHA256:-f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538}"
 # https://github.com/wagoodman/dive/releases
 DIVE_VERSION="${DIVE_VERSION:-0.13.1}"
 DIVE_SHA256="${DIVE_SHA256:-0970549eb4a306f8825a84145a2534153badb4d7dcf3febd1967c706367c3d0e}"
@@ -36,8 +36,8 @@ COSIGN_SHA256="${COSIGN_SHA256:-318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63
 ACTIONLINT_VERSION="${ACTIONLINT_VERSION:-1.7.12}"
 ACTIONLINT_SHA256="${ACTIONLINT_SHA256:-8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8}"
 # https://github.com/koalaman/shellcheck/releases
-SHELLCHECK_VERSION="${SHELLCHECK_VERSION:-0.10.0}"
-SHELLCHECK_SHA256="${SHELLCHECK_SHA256:-6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87}"
+SHELLCHECK_VERSION="${SHELLCHECK_VERSION:-0.12.0}"
+SHELLCHECK_SHA256="${SHELLCHECK_SHA256:-28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754}"
 
 verify_sha256() {
 	local file="$1"
@@ -83,7 +83,7 @@ install_if_missing() {
 
 install_if_missing hadolint bash -c "
   curl --retry 3 --retry-delay 2 --retry-all-errors -sSfL -o '${DEST}/hadolint' \
-    'https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64'
+    'https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64'
   verify_sha256 '${DEST}/hadolint' '${HADOLINT_SHA256}'
   chmod +x '${DEST}/hadolint'
 "

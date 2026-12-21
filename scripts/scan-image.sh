@@ -55,11 +55,14 @@ trivy)
 syft)
 	SELECT=()
 	if [[ "${PKG_TYPES}" == "library" ]]; then
-		# Language catalogs, not python-only. Omit golang/binary so Grype
-		# does not fail on vendor-static Go donors already in .trivyignore.yaml.
-		SELECT=(--select-catalogers "python,javascript,java,dotnet,ruby,php,rust,dart,swift")
+		# Language packages only, the same scope as trivy --pkg-types library.
+		SELECT=(--select-catalogers "python,javascript,java,dotnet,ruby,php,rust,dart,swift,go")
 	fi
-	syft "${IMAGE}" "${SELECT[@]}" \
+	# Grype reads the Syft JSON. It carries the function symbols of Go binaries,
+	# so Grype reports an advisory only when the binary has the affected code.
+	# CycloneDX and SPDX drop the symbols.
+	SYFT_GOLANG_CAPTURE_SYMBOLS=all syft "${IMAGE}" "${SELECT[@]}" \
+		-o "syft-json=${RESULTS_DIR}/sbom.syft.json" \
 		-o "cyclonedx-json=${RESULTS_DIR}/sbom.cdx.json" \
 		-o "spdx-json=${RESULTS_DIR}/sbom.spdx.json"
 	;;
@@ -67,8 +70,10 @@ grype)
 	SEV="${SEV:?SEV is required}"
 	CFG=()
 	[[ -f .grype.yaml ]] && CFG=(--config .grype.yaml)
-	if [[ -f "${RESULTS_DIR}/sbom.cdx.json" ]]; then
-		grype "sbom:${RESULTS_DIR}/sbom.cdx.json" "${CFG[@]}" --fail-on "${SEV}" \
+	if [[ -f "${RESULTS_DIR}/sbom.syft.json" ]]; then
+		# Input for this step only. It is too large for the results artifact.
+		trap 'rm -f "${RESULTS_DIR}/sbom.syft.json"' EXIT
+		grype "sbom:${RESULTS_DIR}/sbom.syft.json" "${CFG[@]}" --fail-on "${SEV}" \
 			-o "json=${RESULTS_DIR}/grype.json"
 	else
 		grype "${IMAGE}" "${CFG[@]}" --fail-on "${SEV}" \

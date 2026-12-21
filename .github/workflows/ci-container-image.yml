@@ -30,13 +30,13 @@ on:
         type: boolean
         default: false
       ci_base_debian:
-        description: Digest-pinned ci-lint 6.20.0 Debian ref for FROM (CI-026)
+        description: Digest-pinned ci-lint 6.22.0 Debian ref for FROM (CI-026)
         type: string
-        default: "ghcr.io/pirlruc/ci-lint@sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06"
+        default: "ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3"
       ci_base_alpine:
-        description: Digest-pinned ci-lint 6.20.0-alpine ref for FROM (CI-026)
+        description: Digest-pinned ci-lint 6.22.0-alpine ref for FROM (CI-026)
         type: string
-        default: "ghcr.io/pirlruc/ci-lint@sha256:65bb571a098fe957d89a346790617f21b774c4ec58f1e642291dd757fb1828c6"
+        default: "ghcr.io/pirlruc/ci-lint@sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1"
 
 concurrency:
   group: ci-container-image-${{ github.workflow }}-${{ github.ref }}
@@ -76,7 +76,8 @@ jobs:
             exit 0
           fi
           # A workflow-only tag does not republish.
-          if git diff --name-only "${prev}" "${TAG}" | grep -Eq '^docker/ci-container/'; then
+          changed="$(git diff --name-only "${prev}" "${TAG}")"
+          if grep -Eq '^docker/ci-container/' <<<"${changed}"; then
             echo "run=true" >> "${GITHUB_OUTPUT}"
           else
             echo "docker/ci-container unchanged since ${prev}; skip image jobs"

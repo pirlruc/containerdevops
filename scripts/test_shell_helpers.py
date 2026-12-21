@@ -99,3 +99,28 @@ def test_dockle_scans_a_tag_directly(work: Path) -> None:
     _, log = run(work, "sh", str(SCRIPTS / "dockle-image.sh"), "ghcr.io/a/b:1")
     assert "ghcr.io/a/b:1" in log
     assert "dockle-target" not in log
+
+
+def test_scan_gives_grype_the_go_symbols(work: Path) -> None:
+    """Grype reads the Syft JSON, and the results folder does not keep it."""
+    for name in ("syft", "grype"):
+        stub = work / "bin" / name
+        stub.write_text(
+            f'#!/bin/sh\necho "{name} symbols=${{SYFT_GOLANG_CAPTURE_SYMBOLS:-}} $*" >> "$LOG"\n'
+            'for arg in "$@"; do case "${arg}" in *=*.json) : > "${arg#*=}" ;; esac; done\n'
+        )
+        stub.chmod(0o755)
+    script = str(SCRIPTS / "scan-image.sh")
+    env = {"IMAGE": "a:1", "PKG_TYPES": "library", "SEV": "high"}
+    code, syft = run(work, "bash", script, "syft", **env)
+    assert code == 0
+    assert "symbols=all" in syft
+    assert ",go " in syft
+    code, grype = run(work, "bash", script, "grype", **env)
+    assert code == 0
+    assert "sbom:scan-results/sbom.syft.json" in grype
+    assert sorted(path.name for path in (work / "scan-results").iterdir()) == [
+        "grype.json",
+        "sbom.cdx.json",
+        "sbom.spdx.json",
+    ]
