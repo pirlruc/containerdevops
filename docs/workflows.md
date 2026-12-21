@@ -274,9 +274,9 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.28.0**) for digest-pinned
-`ghcr.io/pirlruc/ci-container:6.19.0@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`
-(CI-026; do not float `:latest`). Callers pin a released SHA of this file and
+`devops-security-orchestrator.yml` (**v6.28.0**) with `release_image`. It scans
+the newest release of `ghcr.io/pirlruc/ci-container`, or `latest` when a scheduled
+build moved it (CI-029). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
 orchestrator's `uses:` pin under CI-034).
 
