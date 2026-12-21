@@ -55,6 +55,24 @@ on:
         required: false
         type: boolean
         default: false
+      dockle_ignore:
+        description: Space-separated dockle checkpoint codes that this image is exempt from
+        required: false
+        type: string
+        default: ""
+      dockle_accept_files:
+        description: Space-separated file names in this image that dockle must not report as credentials
+        required: false
+        type: string
+        default: ""
+      vendor_vex:
+        description: >-
+          Hide the findings of +dhi packages that the image vendor states as not
+          affected. Advisory scans only: needs blocking false and ignorefile
+          none. Every hidden finding is in the log and in hidden.json.
+        required: false
+        type: boolean
+        default: false
     secrets:
       ghcr_token:
         description: Optional PAT with read:packages when pulling a private GHCR image; defaults to github.token
@@ -92,6 +110,15 @@ on:
         type: string
         default: ""
       run_dockle:
+        type: boolean
+        default: false
+      dockle_ignore:
+        type: string
+        default: ""
+      dockle_accept_files:
+        type: string
+        default: ""
+      vendor_vex:
         type: boolean
         default: false
 
@@ -205,6 +232,8 @@ jobs:
         continue-on-error: true
         env:
           IMAGE: ${{ inputs.image }}
+          DOCKLE_IGNORE: ${{ inputs.dockle_ignore }}
+          DOCKLE_ACCEPT_FILES: ${{ inputs.dockle_accept_files }}
         run: |
           docker pull --quiet "${IMAGE}"
           sh scripts/dockle-image.sh "${IMAGE}"
@@ -232,6 +261,7 @@ jobs:
       scripts_ref: ${{ inputs.scripts_ref }}
       results_artifact: ${{ inputs.results_artifact }}
       sarif_category: ${{ inputs.sarif_category }}
+      vendor_vex: ${{ inputs.vendor_vex }}
     secrets:
       scripts_token: ${{ secrets.scripts_token }}
       ghcr_token: ${{ secrets.ghcr_token }}

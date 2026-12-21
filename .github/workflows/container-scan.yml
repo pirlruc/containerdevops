@@ -51,6 +51,14 @@ on:
         required: false
         type: string
         default: trivy-image
+      vendor_vex:
+        description: >-
+          Hide the findings of +dhi packages that the image vendor states as not
+          affected. Advisory scans only: needs blocking false and ignorefile
+          none. Every hidden finding is in the log and in hidden.json.
+        required: false
+        type: boolean
+        default: false
     secrets:
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
@@ -87,6 +95,9 @@ on:
       sarif_category:
         type: string
         default: trivy-image
+      vendor_vex:
+        type: boolean
+        default: false
 
 # CI-025
 permissions: {}
@@ -124,6 +135,12 @@ jobs:
           sparse-checkout: |
             scripts
           sparse-checkout-cone-mode: false
+
+      - name: Keep vendor statements out of a blocking scan
+        if: inputs.vendor_vex && (inputs.blocking || inputs.ignorefile != 'none')
+        run: |
+          echo "::error::vendor_vex needs blocking: false and ignorefile: none (DOCKER-SEC-001)"
+          exit 1
 
       - name: Require image ref
         env:
@@ -187,6 +204,7 @@ jobs:
           SCANNERS: ${{ inputs.scanners }}
           IMAGE_CONFIG_SCANNERS: ${{ inputs.image_config_scanners }}
           SEV: ${{ steps.thr.outputs.sev_up }}
+          VENDOR_VEX: ${{ inputs.vendor_vex }}
         run: |
           set -euo pipefail
           if [[ -z "${SEV}" ]]; then
@@ -256,7 +274,7 @@ jobs:
       - name: Upload Trivy SARIF
         if: hashFiles('scan-results/trivy.sarif') != ''
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: scan-results/trivy.sarif
           category: ${{ inputs.sarif_category }}

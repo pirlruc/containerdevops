@@ -11,6 +11,9 @@
 #   SCANNERS     trivy --scanners (default vuln,secret)
 #   IMAGE_CONFIG_SCANNERS  trivy --image-config-scanners (default misconfig,secret; empty disables)
 #   RESULTS_DIR  default scan-results
+#   VENDOR_VEX   true hides the findings of +dhi packages that the image vendor
+#                states as not affected (trivy only). Needs IGNOREFILE=none. The
+#                caller allows it for advisory scans only.
 set -euo pipefail
 
 cmd="${1:?subcommand required: trivy|syft|grype}"
@@ -26,10 +29,30 @@ mkdir -p "${RESULTS_DIR}"
 # Trivy and Grype load .trivyignore and .grype.yaml from the working directory
 # without a flag, so "none" must pass an empty file.
 NO_IGNORES=""
+VEX_WORK=""
 if [[ "${IGNOREFILE}" == "none" ]]; then
 	NO_IGNORES="$(mktemp --suffix=.yaml)"
 fi
-trap 'rm -f "${NO_IGNORES}"' EXIT
+trap 'rm -rf "${NO_IGNORES}" "${VEX_WORK}"' EXIT
+
+# Replace trivy.sarif by the filtered result and return the scan result. Return 2
+# when the filter is not usable. The unfiltered result then stays in place.
+filtered_scan() {
+	local -a scan=(trivy image --scanners "${SCANNERS}" --pkg-types "${PKG_TYPES}" --severity "CRITICAL,${SEV}"
+		"${CFG[@]}" "${CONFIG_SCAN[@]}" "${IGNORE[@]}" --format json)
+	local helper
+	helper="$(dirname "$0")/vendor_vex.py"
+	"${scan[@]}" --output "${VEX_WORK}/before.json" "${IMAGE}" || return 2
+	export XDG_DATA_HOME="${VEX_WORK}/home"
+	python3 "${helper}" fetch "${VEX_WORK}/before.json" "${XDG_DATA_HOME}" \
+		"${TRIVY_CACHE_DIR:-${HOME}/.cache/trivy}" || return 2
+	"${scan[@]}" --skip-db-update --vex repo --skip-vex-repo-update --show-suppressed \
+		--output "${VEX_WORK}/after.json" "${IMAGE}" || return 2
+	python3 "${helper}" report "${VEX_WORK}/before.json" "${VEX_WORK}/after.json" "${VEX_WORK}/hidden.json" || return 2
+	trivy convert --format sarif --output "${VEX_WORK}/trivy.sarif" "${VEX_WORK}/after.json" || return 2
+	cp "${VEX_WORK}/trivy.sarif" "${VEX_WORK}/hidden.json" "${RESULTS_DIR}/"
+	trivy convert --format table --exit-code 1 "${VEX_WORK}/after.json" || return 1
+}
 
 case "${cmd}" in
 trivy)
@@ -58,6 +81,17 @@ trivy)
 		--severity "CRITICAL,${SEV}" \
 		--format sarif --output "${RESULTS_DIR}/trivy.sarif" \
 		"${CFG[@]}" "${CONFIG_SCAN[@]}" "${IGNORE[@]}" "${IMAGE}"
+	if [[ "${VENDOR_VEX:-false}" == "true" ]]; then
+		if [[ "${IGNOREFILE}" != "none" ]]; then
+			echo "error: VENDOR_VEX needs IGNOREFILE=none, so that only the vendor statements hide a finding" >&2
+			exit 2
+		fi
+		VEX_WORK="$(mktemp -d)"
+		rc=0
+		filtered_scan || rc=$?
+		[[ "${rc}" -eq 2 ]] || exit "${rc}"
+		echo "::warning::The vendor statements could not be applied. This is the unfiltered result."
+	fi
 	trivy image --scanners "${SCANNERS}" --pkg-types "${PKG_TYPES}" \
 		--severity "CRITICAL,${SEV}" \
 		--exit-code 1 "${CFG[@]}" "${CONFIG_SCAN[@]}" "${IGNORE[@]}" "${IMAGE}"
@@ -86,7 +120,7 @@ grype)
 	fi
 	if [[ -f "${RESULTS_DIR}/sbom.syft.json" ]]; then
 		# Input for this step only. It is too large for the results artifact.
-		trap 'rm -f "${RESULTS_DIR}/sbom.syft.json" "${NO_IGNORES}"' EXIT
+		trap 'rm -rf "${RESULTS_DIR}/sbom.syft.json" "${NO_IGNORES}"' EXIT
 		grype "sbom:${RESULTS_DIR}/sbom.syft.json" "${CFG[@]}" --fail-on "${SEV}" \
 			-o "json=${RESULTS_DIR}/grype.json"
 	else
