@@ -14,6 +14,10 @@ Workflow release: `ci-container` is not republished.
 - `container-compose-rescan` lists the images of `COPY --from` and `RUN --mount=from`, scans them, and fails when one has no digest (DOCKER-SEC-001, CDO-COPYFROM-001).
 - `container-iac` runs KICS 2.2.3 (was 2.1.20). A caller can see new findings (CDO-KICS-001).
 
+### Fixed
+
+- Calls of two different reusable workflows with the same inputs cancelled each other, for example `container-lint` and `container-devcontainer` for one Dockerfile (CI-058, CDO-CONCGROUP-001).
+
 ### Changed
 
 - Every commondevops caller pins v6.28.0.

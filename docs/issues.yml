@@ -3325,3 +3325,34 @@ milestones:
           - docs/ai-agent-handoff.md
         verification:
         - A draft pull request with a failing job cannot merge
+    - id: CDO-CONCGROUP-001
+      status: done
+      title: Give each reusable workflow its own concurrency group
+      decision: >-
+        In the context of a caller that uses several reusable workflows in one
+        run, facing groups that start with the same text, we decided to put
+        the name of the workflow in each group, to achieve calls that do not
+        cancel each other, accepting a longer group name.
+      overview:
+        problem: >-
+          Seven workflows built the group from call-, the caller, and their
+          inputs. A caller that ran container-lint and container-devcontainer
+          for one Dockerfile had one of them cancelled. The caller harness
+          found it.
+        goal: >-
+          Two different reusable workflows never share a group.
+      acceptance_criteria:
+      - The groups of all reusable workflows differ before the inputs
+      - A test fails when two of them are equal
+      guardrail_refs:
+      - CI-058
+      tasks:
+      - id: CDO-CONCGROUP-001-T1
+        status: done
+        title: Name the workflow in each group
+        instructions:
+          files:
+          - .github/workflows/container-*.yml
+          - scripts/test_concurrency_groups.py
+        verification:
+        - The caller harness ends with a green verdict
