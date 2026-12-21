@@ -2501,7 +2501,7 @@ milestones:
         guardrail_refs:
         - CI-034
     - id: CDO-PIPE-002
-      status: open
+      status: done
       title: Per-image pipeline names and optional infra lint
       decision: >-
         In the context of callers that run several image pipelines, facing
@@ -2553,7 +2553,7 @@ milestones:
         - CI-042
         - CI-058
       - id: CDO-PIPE-002-T2
-        status: open
+        status: done
         title: Delete the stale trivy-image and trivy-posture debian/alpine configurations after the new categories have uploads (owner approval)
         instructions:
           files:
