@@ -11,16 +11,39 @@ image="${1:?image ref}"
 dockle_image="docker.io/goodwithtech/dockle:v0.4.15@sha256:eade932f793742de0aa8755406c7677cd7696f8675b6180926f7eeffa7abe6b9"
 
 tmp_json="$(mktemp)"
-trap 'rm -f "${tmp_json}"' EXIT
+local_tag=""
+cleanup() {
+	rm -f "${tmp_json}"
+	if [ -n "${local_tag}" ]; then
+		docker rmi "${local_tag}" >/dev/null 2>&1 || true
+	fi
+}
+trap cleanup EXIT
 
-docker run --rm \
+# dockle compares a digest reference with the manifest that the daemon exports,
+# and the two never match. Scan the pulled image through a local tag instead.
+target="${image}"
+case "${image}" in
+*@sha256:*)
+	local_tag="dockle-target:$$"
+	docker tag "${image}" "${local_tag}"
+	target="${local_tag}"
+	;;
+esac
+
+if ! docker run --rm \
 	-v /var/run/docker.sock:/var/run/docker.sock \
 	"${dockle_image}" \
 	--accept-key KEY_SHA512 \
 	--ignore DKL-LI-0002 \
 	--accept-file settings.py \
 	--format json \
-	"${image}" >"${tmp_json}"
+	"${target}" >"${tmp_json}"; then
+	# dockle prints its own errors on stdout.
+	cat "${tmp_json}" >&2
+	echo "dockle could not scan ${image}" >&2
+	exit 1
+fi
 
 python3 - "${tmp_json}" <<'PY'
 import json

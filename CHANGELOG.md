@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.18.0] - 2026-12-21
+
 ### Changed
 
 - Renewed the DOCKER-SEC-001 ignores in `docker/ci-container/.trivyignore.yaml` and `.grype.yaml` to 2027-01-02, the 14-day `lint_exception_max_days` limit for a changed suppression line. Upstream still has no fix: `github.com/docker/docker` has no patched release for `CVE-2026-41567` and `CVE-2026-42306`, and `semgrep` 1.190.0 still pins `mcp==1.29.0` (`CVE-2026-115563`). Trivy 0.73.0 passes on both published `6.17.0` variants.
@@ -26,6 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - The pipeline and the published rescan name the results that each job accepts. An image is published only when its build and its blocking scan succeeded (CI-071, CDO-WF-007).
 - The handoff cleanup waits for the posture scan. It could delete the image while that scan was reading it.
 - `verify-image-signature.sh` gives cosign the registry token in a private config file. It was a command argument, which every local process can read.
+- `dockle-image.sh` scans an image given by digest, and it prints the reason when dockle cannot scan. dockle cannot read a digest reference from the Docker daemon.
 - `gate-aggregate.sh` fails on a cancelled step. It counted as a pass (CI-035).
 
 ## [6.17.1] - 2026-12-18

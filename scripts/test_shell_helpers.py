@@ -82,3 +82,20 @@ def test_signature_check_keeps_the_token_out_of_the_arguments(work: Path) -> Non
 def test_gate_aggregate(work: Path, outcome: str, code: int) -> None:
     """A cancelled step did not finish, so it is a finding (CI-035)."""
     assert run(work, "bash", str(SCRIPTS / "gate-aggregate.sh"), f"scan={outcome}")[0] == code
+
+
+def test_dockle_scans_a_digest_through_a_local_tag(work: Path) -> None:
+    """Dockle cannot read a digest reference from the docker daemon."""
+    image = f"ghcr.io/a/b@sha256:{'0' * 64}"
+    _, log = run(work, "sh", str(SCRIPTS / "dockle-image.sh"), image)
+    scan = next(line for line in log.splitlines() if line.startswith("run "))
+    assert f"tag {image} dockle-target:" in log
+    assert image not in scan
+    assert "rmi dockle-target:" in log
+
+
+def test_dockle_scans_a_tag_directly(work: Path) -> None:
+    """A tag needs no copy, so the script leaves the daemon alone."""
+    _, log = run(work, "sh", str(SCRIPTS / "dockle-image.sh"), "ghcr.io/a/b:1")
+    assert "ghcr.io/a/b:1" in log
+    assert "dockle-target" not in log
