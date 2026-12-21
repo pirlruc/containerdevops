@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.22.1 (fb515b4ca076a8b783bcc4883c66f7321b08e86c).
+# Vendored from pirlruc/commondevops@v6.29.0 (a67a2a71f9af7da3cea06e3ed1aed2aa25925a44).
 """Compiled suppression marker regex patterns for diff checks."""
 
 from __future__ import annotations

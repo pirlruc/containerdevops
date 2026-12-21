@@ -3391,7 +3391,7 @@ milestones:
         verification:
         - caller_harness.py push ends with a green verdict
     - id: CDO-PUBSAFE-001
-      status: open
+      status: done
       title: Publish images that stay complete, signed, and current
       decision: >-
         In the context of images that a release or a schedule publishes, facing
@@ -3419,7 +3419,7 @@ milestones:
       - CI-035
       tasks:
       - id: CDO-PUBSAFE-001-T1
-        status: open
+        status: done
         title: Read the tagged indexes before the cleanup deletes a version
         instructions:
           files:
@@ -3428,7 +3428,7 @@ milestones:
         verification:
         - pytest scripts/test_publish_safety.py
       - id: CDO-PUBSAFE-001-T2
-        status: open
+        status: done
         title: Read the visibility from the API and write the cache on a schedule
         instructions:
           files:
@@ -3438,7 +3438,7 @@ milestones:
         verification:
         - pytest scripts/test_publish_safety.py
       - id: CDO-PUBSAFE-001-T3
-        status: open
+        status: done
         title: Add release_paths to the image pipeline
         instructions:
           files:
@@ -3447,7 +3447,7 @@ milestones:
         verification:
         - A workflow-only release does not republish ci-container
     - id: CDO-GATEGAP-001
-      status: open
+      status: done
       title: Report calls that cancel each other or check nothing
       decision: >-
         In the context of callers that run a workflow several times or in
@@ -3473,7 +3473,7 @@ milestones:
       - CI-058
       tasks:
       - id: CDO-GATEGAP-001-T1
-        status: open
+        status: done
         title: Fix the groups, the project name, the warnings, and the local versions
         instructions:
           files:
@@ -3486,3 +3486,39 @@ milestones:
           - scripts/check-container-local.sh
         verification:
         - pytest scripts/test_publish_safety.py
+    - id: CDO-SWEEP-001
+      status: open
+      title: Propose a sweep of old handoff versions in the registry
+      decision: >-
+        In the context of image pipelines that hand an image between jobs under
+        a ci-run tag, facing versions that stay behind when a run is cancelled
+        or its cleanup stops, we decided to propose one reusable workflow that
+        removes old handoff versions, to achieve a registry with published
+        images only, accepting one more scheduled job for each package.
+      overview:
+        problem: >-
+          container-handoff-cleanup removes the version of its own run only.
+          When that job does not run, or stops because an index needs the
+          manifest, nothing looks at the version again. For example,
+          ci-run-50685845684-ci-lint-alpine is still in the registry.
+        goal: >-
+          A caller can schedule a sweep that removes old ci-run versions and
+          never one that a published tag needs.
+      acceptance_criteria:
+      - The proposal is accepted or rejected before a workflow is written
+      - A version is a candidate only when each of its tags starts with ci-run- and it is older than an input in days
+      - The sweep reads every tagged index and keeps a manifest that one of them references
+      - The sweep stops without a deletion when the API or an index cannot be read
+      - The default mode lists the candidates and deletes nothing
+      guardrail_refs:
+      - CI-035
+      tasks:
+      - id: CDO-SWEEP-001-T1
+        status: open
+        title: Decide on the sweep and its inputs
+        instructions:
+          files:
+          - .github/workflows/container-handoff-cleanup.yml
+          - docs/workflows.md
+        verification:
+        - The decision is written in the Epic
