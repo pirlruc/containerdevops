@@ -8,7 +8,7 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"
 
-IMAGE="${CONTAINERDEVOPS_CI_IMAGE:-ghcr.io/pirlruc/ci-lint@sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06}"
+IMAGE="${CONTAINERDEVOPS_CI_IMAGE:-ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3}"
 
 if ! command -v docker >/dev/null 2>&1; then
 	echo "docker is required" >&2

@@ -84,7 +84,7 @@ milestones:
           - Fail-on severity from profile.thresholds.yml
         guardrail_refs:
           - DOCKER-SEC-001
-          - DOCKER-SEC-002
+          - SC-SBOM-001
         tasks:
           - id: CDO-003-T1
             status: done
@@ -1904,7 +1904,7 @@ milestones:
     status: open
     epics:
     - id: CDO-MCP-001
-      status: open
+      status: done
       title: Accept the semgrep mcp pin until a release allows 1.30.0
       overview:
         problem: >-
@@ -1936,7 +1936,7 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-001
       - id: CDO-MCP-001-T2
-        status: open
+        status: done
         title: Remove or renew the DOCKER-SEC-001 ignores by 2027-01-02
         instructions:
           files:
@@ -1952,6 +1952,75 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-001
 
+    - id: CDO-DOCKERMOD-001
+      status: open
+      title: Drop the docker module ignores when dive and container-structure-test move off it
+      decision: >-
+        In the context of the ci-container image, facing two tools whose newest
+        releases link a module without a fixed release, we decided to ignore the
+        two daemon advisories for those two paths only, to achieve a scan that
+        still fails on every other high finding, accepting a short review date.
+      overview:
+        problem: >-
+          dive v0.13.1 and container-structure-test v1.22.1 link
+          github.com/docker/docker. CVE-2026-41567 and CVE-2026-42306 have no fixed
+          release of that module. Trivy matches the module version. Grype matches
+          function symbols and reports neither, because the affected code is in the
+          daemon package, which the binaries do not contain.
+        goal: The image has no scanner ignore.
+      acceptance_criteria:
+      - docs/guardrail-deviations.yml cites CDO-DOCKERMOD-001 while an ignore exists
+      - No ignore covers a path other than the two tools
+      guardrail_refs:
+      - DOCKER-SEC-001
+      tasks:
+      - id: CDO-DOCKERMOD-001-T1
+        status: open
+        title: Remove or renew the two ignores by their review date
+        instructions:
+          files:
+          - docs/guardrail-deviations.yml
+          - docker/ci-container/.trivyignore.yaml
+        verification:
+        - Check whether a newer dive or container-structure-test release uses the moby client module
+        - Remove each ignore that has a fix, and the deviation when none is left
+        - Otherwise renew the dates by at most 14 days (lint_exception_max_days) with the approval of the Engineering Lead
+        guardrail_refs:
+        - DOCKER-SEC-001
+    - id: CDO-GOSCAN-001
+      status: done
+      title: Report Go advisories in a library scan
+      decision: >-
+        In the context of scan-image.sh with PKG_TYPES=library, facing an SBOM
+        without Go modules, we decided to catalog them with their function symbols
+        and to give Grype the Syft JSON, to achieve a second scanner for Go
+        binaries that reports only code the binary contains, accepting that a
+        caller can see findings that were hidden before.
+      overview:
+        problem: >-
+          Grype never saw the Go modules of an image. On 2026-12-21 it missed a
+          critical brotli advisory in gitleaks and two high x/crypto advisories in age.
+        goal: Grype and Trivy both cover Go binaries in a library scan.
+      acceptance_criteria:
+      - The library SBOM lists Go modules
+      - Grype reads the Syft JSON with symbols
+      - The results artifact does not contain the Syft JSON
+      guardrail_refs:
+      - DOCKER-SEC-001
+      - SC-SBOM-001
+      tasks:
+      - id: CDO-GOSCAN-001-T1
+        status: done
+        title: Add the Go cataloger and the symbol capture
+        instructions:
+          files:
+          - scripts/scan-image.sh
+          - scripts/install-container-tools.sh
+          - scripts/test_shell_helpers.py
+        verification:
+        - Grype on ci-container 6.17.0 reports the brotli advisory, and on 6.19.0 it reports no Go finding
+        guardrail_refs:
+        - DOCKER-SEC-001
     - id: CDO-POSTURE-001
       status: done
       title: Refresh default-branch posture categories from the published digest

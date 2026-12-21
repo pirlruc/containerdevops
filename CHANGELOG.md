@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.19.0] - 2026-12-21
+
+Image release: `ci-container` is republished. Grype now sees Go binaries in a library scan, so a caller can see findings that were hidden before.
+
+### Changed
+
+- Every commondevops caller pins v6.22.1, and the lint jobs run in ci-lint 6.22.0. shellcheck 0.12.0 adds SC2337, so a caller of `container-lint` can see new findings.
+- Rescans and package docs pin the `ci-container` 6.18.0 digests (CI-062). The scheduled rescans run dockle.
+- `ci-container` builds on ci-lint 6.22.0 and Go 1.27.5. semgrep 1.189.0 comes with fixed mcp and wcmatch releases, so the semgrep ignores and `.grype.yaml` are gone. DOCKER-SEC-001 covers only the two `github.com/docker/docker` advisories in dive and container-structure-test, which have no fix (CDO-MCP-001, CDO-DOCKERMOD-001).
+- `scripts/install-container-tools.sh` installs hadolint 2.15.1, shellcheck 0.12.0, trivy 0.77.0, syft 1.57.2, and grype 0.122.1.
+- dive and container-structure-test in the image report their release version, and their dependency overrides use `-modfile` (SC-TRIAGE-002).
+
+### Fixed
+
+- `scan-image.sh` with `PKG_TYPES=library` puts Go modules in the SBOM, and Grype reads them with their function symbols. Grype did not see Go binaries before. A caller whose image has a vulnerable Go binary can see new findings (CDO-GOSCAN-001).
+- The release scope of `ci-container` no longer pipes `git diff` into `grep -q` under `pipefail`. The result depended on timing, so a release could skip the image (shellcheck SC2337).
+- `scripts/check-ci-local.sh` uses a host linter only at the pinned version, and runs the image otherwise (CI-008).
+
 ## [6.18.0] - 2026-12-21
 
 ### Changed

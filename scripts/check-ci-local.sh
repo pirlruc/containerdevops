@@ -1,6 +1,6 @@
 #!/bin/sh
 # Local CI parity for this repository (CI-008).
-# Host PATH tools first. A missing tool runs in the pinned ci-lint image.
+# Host PATH tools at the pinned version first. The rest run in the ci-lint image.
 # The policy checks come from commondevops at the ops-repo-ci pin, so a local run
 # and CI use the same code. The checkout is cached outside the repository.
 set -eu
@@ -8,14 +8,29 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"
 
-IMAGE="ghcr.io/pirlruc/ci-lint@sha256:2d96d3435bfc63ef1dbf786bef4229bc24999f0a9fbea7aba49e7f67fd5c9e06"
+IMAGE="ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3"
 PIN="$(sed -n 's|.*/ops-repo-ci\.yml@\([0-9a-f]\{40\}\).*|\1|p' .github/workflows/containerdevops-ci.yml)"
 TOOLS="${XDG_CACHE_HOME:-${HOME}/.cache}/commondevops/${PIN}"
+
+# A host tool counts only at the version that install-container-tools.sh pins. An
+# older one passes here and fails in CI (CI-008). actionlint runs shellcheck.
+pinned_version() {
+	sed -n "s/^$1_VERSION=.*:-\([0-9.]*\)}.*/\1/p" "scripts/install-container-tools.sh"
+}
+host_matches() {
+	command -v "$1" >/dev/null 2>&1 || return 1
+	case "$1" in
+	actionlint) actionlint -version | head -n 1 | grep -qx "$(pinned_version ACTIONLINT)" && host_matches shellcheck ;;
+	shellcheck) shellcheck --version | grep -qx "version: $(pinned_version SHELLCHECK)" ;;
+	hadolint) hadolint --version | grep -q " $(pinned_version HADOLINT)\$" ;;
+	*) return 0 ;;
+	esac
+}
 
 run_tool() {
 	name="$1"
 	shift
-	if command -v "${name}" >/dev/null 2>&1; then
+	if host_matches "${name}"; then
 		echo "==> ${name} (host)"
 		"$@"
 		return 0

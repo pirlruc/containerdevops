@@ -33,18 +33,18 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
     with:
-      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
+      scripts_ref: fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
       rescans: |
         [
-          {"image":"ghcr.io/pirlruc/ci-container:6.17.0@sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true},
-          {"image":"ghcr.io/pirlruc/ci-container:6.17.0-debian@sha256:deba96cf160e66c50239b7cbae0550eac268e4e77375d731d10b0a4ef9d60d4e","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-ci-container","blocking":true,"verify_signature":true}
+          {"image":"ghcr.io/pirlruc/ci-container:6.18.0@sha256:60600a9d11c63ba6fd35ead4115d8a65435491975368e0935deae6cd17a2793c","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true,"run_dockle":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.18.0-debian@sha256:808004934ce7f8299486a35563f3a520d93432725d702c424f34d25550327200","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-ci-container","blocking":true,"verify_signature":true,"run_dockle":true}
         ]
       posture_rescans: |
         [
-          {"image":"ghcr.io/pirlruc/ci-container:6.17.0@sha256:a9a5996e62d982ff29df29dfb6748d79ef107cb67c0e1de0021fdea17d291d5d","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-ci-container-alpine","verify_signature":true},
-          {"image":"ghcr.io/pirlruc/ci-container:6.17.0-debian@sha256:deba96cf160e66c50239b7cbae0550eac268e4e77375d731d10b0a4ef9d60d4e","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-ci-container","verify_signature":true}
+          {"image":"ghcr.io/pirlruc/ci-container:6.18.0@sha256:60600a9d11c63ba6fd35ead4115d8a65435491975368e0935deae6cd17a2793c","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-alpine","sarif_category":"trivy-posture-ci-container-alpine","verify_signature":true},
+          {"image":"ghcr.io/pirlruc/ci-container:6.18.0-debian@sha256:808004934ce7f8299486a35563f3a520d93432725d702c424f34d25550327200","pkg_types":"os,library","ignorefile":"none","results_artifact":"published-posture-debian","sarif_category":"trivy-posture-ci-container","verify_signature":true}
         ]
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
@@ -69,7 +69,7 @@ jobs:
     needs: [security, iac]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: 19a701f90f0e038031df18c86a7a38c12bb556b8 # v6.21.0
+      scripts_ref: fb515b4ca076a8b783bcc4883c66f7321b08e86c # v6.22.1
