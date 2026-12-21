@@ -70,6 +70,7 @@ or the run fails at startup before any step runs.
 | `run_infra_lint` | `true` |
 | `run_secrets_scan` | `true` |
 | `container_username` | `""` (registry login for a package owned by another account) |
+| `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
@@ -269,6 +270,9 @@ unreleased branch from another private repo.
 | `vendor_vex` | `false` (forwarded to `container-scan.yml`) |
 | `upload_sarif` | `true` (forwarded to `container-scan.yml`) |
 
+An image that cannot be pulled fails the call when `blocking` or
+`verify_signature` is true. Otherwise the run has a warning.
+
 Secrets: `ghcr_token`, `scripts_token` (both optional; forwarded to
 `container-scan.yml`, and `scripts_token` is also passed to the `verify` job's
 scripts checkout). The caller job must grant `packages: read` and
@@ -408,7 +412,7 @@ that changes `docs/docker-hub*.md` updates the `pirlruc/ci-container` Overview.
 `workflow_call` and `workflow_dispatch` still take the image and readme inputs.
 This workflow does not run on `release`: a release republishes `ci-container`
 (and syncs its Overview) only when `docker/ci-container/` changed since the
-previous tag, while Overview-only edits already sync on push to `main`.
+last tag that has an image, while Overview-only edits already sync on push to `main`.
 
 ## container-image-pipeline.yml
 
@@ -426,7 +430,14 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 | `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
 | `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
+| `release_paths` | `""` | Paths of the image, one per line. A release publishes only when one of them changed since the last tag that has every variant in the registry. Empty publishes on every release. |
 | `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
+
+### Signature
+
+The images of a public repository are signed. The visibility comes from the API,
+because a `schedule` event has no `github.event.repository`. A direct caller of
+`container-publish.yml` that runs on a schedule cannot use that field for `sign`.
 
 ### One service image
 
@@ -507,7 +518,7 @@ pipeline must rename their `sarif_category` values to match the table above.
 | `stacks` | `""`. One stack per line: `compose_file` or `compose_file\|env_file` |
 | `env_files` | `""` |
 | `http_checks` | `""` (one check per line, see below) |
-| `project_name` | `compose-smoke-<run_id>` |
+| `project_name` | `compose-smoke-<run_id>-<concurrency_suffix>` |
 | `blocking` | `false` |
 | `scripts_ref` | `""` |
 | `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
@@ -613,6 +624,7 @@ ecosystem watches `/docker/ci-container` only). Refresh the pin in
 | `structure_test_config` | `""` (skip when empty) |
 | `scripts_ref` | `""` |
 | `runner_image` | `""` (host install when empty) |
+| `concurrency_suffix` | `""` (distinguishes parallel calls in one run) |
 | `blocking` | `false` |
 
 Lints the devcontainer Dockerfile (hadolint) and optionally runs
@@ -621,8 +633,10 @@ container-structure-test when `structure_test_config` is set.
 ## container-handoff-cleanup.yml
 
 Deletes a GHCR package **version** only when its tags are solely the ephemeral
-`ci-run-*` tag. Call it when the run did not publish. **Never** call after a
-successful publish retag — that digest also carries `{{version}}` / `latest`.
+`ci-run-*` tag and no tagged index needs its manifest. A publish wraps the handoff
+manifest in an index, so a published manifest can have no other tag. The job reads
+every tagged index first. It keeps the version when one needs it, and fails when
+one cannot be read. Call it when the run did not publish.
 A 404 (package never created) is success. Any other API error fails the job.
 
 ## artifact-sweep.yml

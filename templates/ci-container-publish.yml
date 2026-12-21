@@ -28,6 +28,7 @@ jobs:
       image_name: my-image
       scripts_ref: PLACEHOLDER_SHA
       platforms: linux/amd64
+      # A schedule has no repository in its event. If you add one, write true or false here.
       sign: ${{ github.event.repository.visibility == 'public' }}
     secrets:
       scripts_token: ${{ secrets.CONTAINERDEVOPS_READ_TOKEN }}

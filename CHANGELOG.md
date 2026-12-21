@@ -5,8 +5,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.24.0] - 2026-12-21
+
+Workflow release: `ci-container` is not republished.
+
+### Stricter gates
+
+- `container-published-rescan` with `verify_signature: true` fails when the image cannot be pulled, also when `blocking` is `false` (CI-035, CDO-GATEGAP-001).
+
+### Fixed
+
+- `container-handoff-cleanup` could delete the manifest of a published image when a step after the tag push failed. It now reads every tagged index first (CDO-PUBSAFE-001).
+- `container-image-pipeline` published a scheduled rebuild without a signature, because a schedule has no repository in its event. The visibility now comes from the API. The build cache is written on a schedule too (CDO-PUBSAFE-001).
+- A release compares `docker/ci-container/` with the last tag that has an image, not with the previous tag (CDO-PUBSAFE-001).
+- Two calls of `container-lint` or `container-devcontainer` with different `dockerfiles` cancelled each other (CI-058, CDO-GATEGAP-001).
+- Two calls of `container-compose-smoke` in one run used one project name. The job also logs out of the registry at the end (CDO-GATEGAP-001).
+- A code scanning upload that fails, and an advisory rescan that checks nothing, now show a warning (CDO-GATEGAP-001).
+- `check-container-local.sh` uses the hadolint and Trivy versions of CI (CDO-GATEGAP-001).
+
 ### Added
 
+- `release_paths` on `container-image-pipeline`: a release publishes only when one of these paths changed since the last tag that has an image.
+- `concurrency_suffix` on `container-lint` and `container-devcontainer`.
 - `container-iac`, `container-scan`, and `container-published-rescan` take `upload_sarif`. With `false` they write no code scanning result. The default is `true` (CDO-SARIF-001).
 
 ## [6.23.0] - 2026-12-21

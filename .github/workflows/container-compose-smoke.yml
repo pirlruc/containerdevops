@@ -181,8 +181,20 @@ jobs:
           COMPOSE_ENV_FILES: ${{ inputs.env_files }}
           COMPOSE_STACKS: ${{ inputs.stacks }}
           HTTP_CHECKS: ${{ inputs.http_checks }}
-          COMPOSE_PROJECT: ${{ inputs.project_name != '' && inputs.project_name || format('compose-smoke-{0}', github.run_id) }}
-        run: bash _containerdevops/scripts/compose-smoke.sh
+          COMPOSE_PROJECT: ${{ inputs.project_name != '' && inputs.project_name || format('compose-smoke-{0}-{1}', github.run_id, inputs.concurrency_suffix) }}
+        run: |
+          # A suffix can be a path. Compose accepts a-z, 0-9, - and _ only.
+          COMPOSE_PROJECT="$(printf '%s' "${COMPOSE_PROJECT,,}" | tr -c 'a-z0-9_-' '-')"
+          bash _containerdevops/scripts/compose-smoke.sh
+
+      # A self-hosted runner keeps its Docker settings after the job.
+      - name: Registry logout
+        if: always()
+        env:
+          TOKEN: ${{ secrets.container_token }}
+          REGISTRY: ${{ inputs.container_registry }}
+        run: |
+          if [[ -n "${TOKEN}" ]]; then docker logout "${REGISTRY}"; fi
 
       - name: Gate — smoke
         if: always()
