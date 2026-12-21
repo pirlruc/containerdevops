@@ -16,6 +16,11 @@ on:
         required: false
         type: string
         default: ""
+      allow_missing:
+        description: Pass when the Dockerfile does not exist
+        required: false
+        type: boolean
+        default: false
       working_directory:
         required: false
         type: string
@@ -58,6 +63,9 @@ on:
       dockerfiles:
         type: string
         default: ""
+      allow_missing:
+        type: boolean
+        default: false
       working_directory:
         type: string
         default: .
@@ -144,14 +152,17 @@ jobs:
         env:
           DOCKERFILE: ${{ inputs.dockerfile }}
           DOCKERFILES: ${{ inputs.dockerfiles }}
+          ALLOW_MISSING: ${{ inputs.allow_missing }}
         run: |
-          if [[ -n "${DOCKERFILES}" ]]; then
+          set -euo pipefail
+          if [[ -n "${DOCKERFILES}" || -f "${DOCKERFILE}" ]]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
-          elif [[ ! -f "${DOCKERFILE}" ]]; then
+          elif [[ "${ALLOW_MISSING}" == "true" ]]; then
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "No ${DOCKERFILE} — nothing to verify"
+            echo "::notice::No ${DOCKERFILE}, so nothing was verified"
           else
-            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "::error::${DOCKERFILE} does not exist. Pass allow_missing: true when the repository has none yet (CI-035)."
+            exit 1
           fi
 
       - name: Resolve hadolint threshold

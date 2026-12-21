@@ -114,6 +114,16 @@ on:
         required: false
         type: string
         default: ""
+      dockle_ignore:
+        description: Space-separated dockle checkpoint codes that this image is exempt from
+        required: false
+        type: string
+        default: ""
+      dockle_accept_files:
+        description: Space-separated file names in this image that dockle must not report as credentials
+        required: false
+        type: string
+        default: ""
     outputs:
       image_ref:
         description: "pkg@sha256:… without registry/owner; callers prepend ghcr.io/<owner>/"
@@ -408,7 +418,9 @@ jobs:
         continue-on-error: true
         env:
           IMAGE_NAME: ${{ inputs.image_name }}
-        run: bash _containerdevops/scripts/dockle-image.sh "${IMAGE_NAME}"
+          DOCKLE_IGNORE: ${{ inputs.dockle_ignore }}
+          DOCKLE_ACCEPT_FILES: ${{ inputs.dockle_accept_files }}
+        run: sh _containerdevops/scripts/dockle-image.sh "${IMAGE_NAME}"
 
       - name: Scan loaded image
         id: scan

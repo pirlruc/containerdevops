@@ -1,8 +1,10 @@
 #!/bin/sh
 # DOCKER-LINT-005. FATAL fails. WARN is printed and does not fail.
-# DKL-LI-0002 flags the single ci user as a duplicate of itself when the
-# uid and the gid are both 1000. That is not a second account.
-# settings.py is the semgrep and mcp module name, not a credential file.
+# Usage: dockle-image.sh IMAGE
+# Env:   DOCKLE_IGNORE        space-separated checkpoint codes to ignore
+#        DOCKLE_ACCEPT_FILES  space-separated file names that are not credentials
+# Both are empty by default. An exemption belongs to one image, so its caller
+# passes it.
 # CDO-DOCKLE-002: accept official nginx KEY_SHA512 checksum and ignore
 # DKL-DI-0005 when every alert is the upstream apt-get dist-clean pattern.
 set -eu
@@ -31,12 +33,19 @@ case "${image}" in
 	;;
 esac
 
+set --
+for code in ${DOCKLE_IGNORE:-}; do
+	set -- "$@" --ignore "${code}"
+done
+for name in ${DOCKLE_ACCEPT_FILES:-}; do
+	set -- "$@" --accept-file "${name}"
+done
+
 if ! docker run --rm \
 	-v /var/run/docker.sock:/var/run/docker.sock \
 	"${dockle_image}" \
 	--accept-key KEY_SHA512 \
-	--ignore DKL-LI-0002 \
-	--accept-file settings.py \
+	"$@" \
 	--format json \
 	"${target}" >"${tmp_json}"; then
 	# dockle prints its own errors on stdout.

@@ -15,7 +15,8 @@ echo "$*" >> "$LOG"
 case "$*" in
 *"up --wait"*) exit "${UP_RC:-0}" ;;
 *"ps --all --quiet"*) echo c1 ;;
-*"config --format json"*) cat "$COMPOSE_JSON" ;;
+"inspect c1") printf '[{"Config":{"Labels":{"com.docker.compose.service":"app"}},"State":{"Status":"%s","ExitCode":1}}]' "${STATE:-running}" ;;
+*"config --format json"*) if [ -n "${COMPOSE_JSON:-}" ]; then cat "$COMPOSE_JSON"; else echo '{"services":{"app":{}}}'; fi ;;
 *"imagetools inspect"*) printf '%s\\n' "${TAG_DIGEST:-}" ;;
 run*)
 	for arg in "$@"; do
@@ -54,7 +55,7 @@ def run(work: Path, *command: str, **env: str) -> tuple[int, str]:
 def test_smoke_prints_logs_before_it_removes_a_failed_stack(work: Path) -> None:
     """The cleanup deletes the only message that names the cause."""
     script = str(SCRIPTS / "compose-smoke.sh")
-    code, log = run(work, "bash", script, COMPOSE_FILES="compose.yml", UP_RC="1")
+    code, log = run(work, "bash", script, COMPOSE_FILES="compose.yml", UP_RC="1", STATE="exited")
     assert code == 1
     assert log.index("logs --no-color --tail 100") < log.index("down --remove-orphans")
     assert "inspect" in log
@@ -67,6 +68,22 @@ def test_smoke_prints_no_logs_for_a_healthy_stack(work: Path) -> None:
     assert code == 0
     assert "logs" not in log
     assert log.count("down --remove-orphans") == 1
+
+
+def test_smoke_accepts_a_stack_that_is_in_order(work: Path) -> None:
+    """``up --wait`` returns 1 for a one-shot service that has ended."""
+    code, log = run(work, "bash", str(SCRIPTS / "compose-smoke.sh"), COMPOSE_FILES="compose.yml", UP_RC="1")
+    assert code == 0
+    assert log.count("down --remove-orphans") == 1
+
+
+def test_smoke_runs_http_checks_for_one_stack_only(work: Path) -> None:
+    """The list does not say which of two stacks it is for."""
+    script = str(SCRIPTS / "compose-smoke.sh")
+    env = {"HTTP_CHECKS": "not a check"}
+    assert run(work, "bash", script, COMPOSE_STACKS="# x\ncompose.yml\n", **env)[0] == 1
+    code, log = run(work, "bash", script, COMPOSE_STACKS="compose.yml\ncompose.yml\n", **env)
+    assert (code, "up --wait" in log) == (2, False)
 
 
 def test_signature_check_keeps_the_token_out_of_the_arguments(work: Path) -> None:
@@ -102,6 +119,14 @@ def test_dockle_scans_a_tag_directly(work: Path) -> None:
     _, log = run(work, "sh", str(SCRIPTS / "dockle-image.sh"), "ghcr.io/a/b:1")
     assert "ghcr.io/a/b:1" in log
     assert "dockle-target" not in log
+
+
+def test_dockle_exemptions_come_from_the_caller(work: Path) -> None:
+    """An exemption of one image does not apply to every caller."""
+    script = str(SCRIPTS / "dockle-image.sh")
+    assert "--ignore" not in run(work, "sh", script, "a:1")[1]
+    _, log = run(work, "sh", script, "a:1", DOCKLE_IGNORE="DKL-LI-0002 X", DOCKLE_ACCEPT_FILES="settings.py")
+    assert "--ignore DKL-LI-0002 --ignore X --accept-file settings.py" in log
 
 
 def test_scan_gives_grype_the_go_symbols(work: Path) -> None:
