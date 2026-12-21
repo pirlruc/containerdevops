@@ -230,7 +230,7 @@ workflows:
 ## Suggested next work
 
 1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. A renewal needs the approval of the Engineering Lead, a new scan, and a date at most 14 days ahead. That image release is the first one with signed tags: change the verify text in `docs/docker-hub.md` and `docs/github-packages.md` with it.
-2. 6.22.0: CDO-RESCAN-001 with a shared image-reference extractor in `scripts/image_refs.py`, and CDO-PIPE-003.
+2. After commondevops 6.27.0: name the rescan entries of `containerdevops-security.yml` with `release_image`, so the rescan follows the newest release.
 3. A release publishes `ci-container` only when `docker/ci-container/` changed since the previous tag, and the ignore file counts (CDO-SCOPE-001). Workflow fixes get a tag.
 
 ## Recent history
