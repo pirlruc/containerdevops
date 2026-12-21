@@ -19,7 +19,7 @@ Workflow release: `ci-container` is not republished.
 
 - Every commondevops caller pins v6.26.0.
 - The weekly security run uses the statements of the image vendor in the posture scans, and keeps one issue open for each deviation that is close to its review date.
-- The `ci-container` image build no longer passes `dockle_ignore: DKL-LI-0002`. The image does not need it.
+- `docs/issues.yml` proposes CDO-DUPUSER-001: the Alpine `ci-container` lists its user twice, and the image build ignores the finding.
 
 ## [6.21.0] - 2026-12-21
 
