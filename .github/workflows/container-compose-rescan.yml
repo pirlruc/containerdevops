@@ -278,7 +278,7 @@ jobs:
 
   upload-sarif:
     needs: images
-    if: ${{ !cancelled() && inputs.upload_sarif && inputs.run_scan && needs.images.outputs.artifact != '' }}
+    if: ${{ !cancelled() && needs.images.result != 'skipped' && needs.images.outputs.artifact != '' && inputs.upload_sarif && inputs.run_scan }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
