@@ -5,10 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.25.0] - 2026-12-22
+
+Workflow release: `ci-container` is not republished.
+
 ### Added
 
-- `container-registry-sweep`: lists the old `ci-run-*` handoff versions of a GHCR package that no tagged index references, and deletes them only with `delete: true`. A read error stops it before the first deletion. This repository runs it in list mode for `ci-container` from `artifact-sweep.yml` (CI-035, CDO-SWEEP-001).
+- `containerdevops-ci` fails a Dependabot pull request that changes `docker/`, through `common-image-guard`. Dependabot gets no secrets, so the image build skipped such a pull request while the required check passed (CDO-IMGGUARD-001).
+- `container-registry-sweep`: lists the old `ci-run-*` handoff versions of a GHCR package that no tagged index references, and deletes them only with `delete: true`. A read error stops it before the first deletion. This repository runs it weekly in list mode for `ci-container` from `containerdevops-security.yml` (CI-035, CDO-SWEEP-001).
 - `check-container-local.sh` runs Syft and Grype with the commands of the scan job, the pinned versions from `install-container-tools.sh`, the same severity and the same ignore file. Trivy in library mode skips a Python module that a distribution package installed, and Grype reports it. The tools go into `~/.cache/containerdevops-local/tools`. A Syft failure fails the check, also with `--advisory` (CI-008, CI-035, CDO-LOCALSCAN-001).
+
+### Changed
+
+- Pins commondevops v6.30.0.
 
 ### Fixed
 

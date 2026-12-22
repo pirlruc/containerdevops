@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
       # The newest release, or latest when the monthly build moved it (CI-029).
       rescans: |
         [
@@ -64,15 +64,24 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
 
-  # The orchestrator already aggregates its own jobs. This one adds KICS.
+  # Old ci-run handoff versions that nothing references (CDO-SWEEP-001). It only
+  # lists them; a deletion needs delete: true and the maintainer's decision.
+  registry:
+    permissions:
+      packages: write
+    uses: ./.github/workflows/container-registry-sweep.yml
+    with:
+      package: ci-container
+
+  # The orchestrator already aggregates its own jobs. This one adds KICS and the sweep.
   security-aggregate:
     if: always()
-    needs: [security, iac]
+    needs: [security, iac, registry]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0

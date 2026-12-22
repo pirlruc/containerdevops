@@ -20,7 +20,7 @@ Owns `.github/workflows/container-{lint,build,scan,publish,iac,devcontainer}.yml
 Shared infra/secrets/supply-chain forward to
 [pirlruc/commondevops](https://github.com/pirlruc/commondevops).
 
-## Pins (2026-12-21)
+## Pins (2026-12-22)
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
@@ -29,7 +29,7 @@ Shared infra/secrets/supply-chain forward to
 | methodologies (links only; not a submodule) | tag **1.19.0** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.19.0` linux/amd64 `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`. Index `sha256:1a5cd2b09e3dff7c0eb81c1a7be122083da7fa27a23affbe28b40632a0d3e0b7` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.19.0-debian` linux/amd64 `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea`. Index `sha256:7dddec7adc6b077ae2b52a7b2f1ec5474d71c43045d03c94f435b469a130202b` |
-| commondevops (single pin, CI-034) | tag **v6.29.0** → `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `artifact-sweep`) |
+| commondevops (single pin, CI-034) | tag **v6.30.0** → `08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `common-image-guard`, `artifact-sweep`) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.22.0` linux/amd64 digest `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` (OpenSSL 3.5.10) |
 | `CI_BASE` (ci-lint alpine) | `6.22.0-alpine` linux/amd64 digest `sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1` (OpenSSL 3.5.10) |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
@@ -39,7 +39,7 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.2.3-debian` linux/amd64 `sha256:8e8a2958…` (2026-12-04) |
 | dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.24.1** tagged (workflows and scripts only). A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
+| Release (reusables) | **6.25.0** tagged (workflows and scripts only). A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
 | Release (ci-container image) | **6.19.0** published and signed on GHCR (on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
@@ -72,6 +72,7 @@ Shared infra/secrets/supply-chain forward to
 | CDO-CONC-002 — working_directory in lint concurrency | Done (`6.16.2`) |
 | CDO-DOCKLE-002 — official nginx KEY_SHA512 & python apt-get dist-clean | Done (`6.17.0`) |
 | CDO-WF-005 — Go 1.27.5 ci-container rebuild & Compose concurrency_suffix/stacks | Done (`6.17.0`) |
+| CDO-LISTALL-001, CDO-LOCALSCAN-001, CDO-SWEEP-001, CDO-IMGGUARD-001 | Done (`6.25.0`). The sweep runs weekly in list mode; a deletion needs `delete: true` and the maintainer's decision |
 
 ## Tool versions in scripts/install-container-tools.sh
 
@@ -89,6 +90,7 @@ both together.
 sh scripts/check-ci-local.sh
 # Every reusable from another repository, before a tag. Use the commondevops commit that the workflows pin:
 python <commondevops>/scripts/caller_harness.py push --source pirlruc/containerdevops --root . --repository pirlruc/commondevops
+bash scripts/registry-sweep-local.sh   # the sweep against a local registry:2
 bash scripts/check-container-local.sh \
   --dockerfile docker/ci-container/Dockerfile.alpine \
   --context docker/ci-container \
@@ -109,6 +111,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Known pitfalls
 
+- **KICS flags:** KICS reads one value after each `-p` or `-e`. `-p a b` scans only `a`. Give each path its own flag.
+- **Syft and Docker Desktop:** Syft reads the image from `DOCKER_HOST`, not from the docker context. With Docker Desktop the image built by `check-container-local.sh` is only in the `desktop-linux` context, so the script passes that endpoint. Docker Desktop also cannot mount `/tmp`; use a folder under the home directory for scratch mounts.
 - **Vendor statements:** `scripts/vendor_vex.py` downloads only the statements of the `+dhi` packages in the report. The full repository unpacks to over 3 GB and takes about two minutes. A statement without a version covers every version of a package, so the `+dhi` check is needed.
 - **`docker compose up --wait`:** it returns 1 when a one-shot service ends with 0 early, and 0 when one fails late. `scripts/compose_settle.py` reads the states.
 - **GNU date:** `date -d ""` is today. Check for an empty value first.
@@ -239,6 +243,7 @@ workflows:
 
 ## Recent history
 
+- 2026-12-22: **6.25.0** (ops wave 15) adds `container-registry-sweep` (list-only default) and the image guard, runs Grype in the local image check, passes every list entry to KICS, Compose and the platform check, and pins commondevops v6.30.0.
 - 2026-12-21: **6.24.1** (ops wave 12) pins commondevops v6.29.0. CI runs the suppression checker of the pin. The files in `scripts/` stay for the local check, because the scaffold runs them. CDO-SWEEP-001 proposes a sweep of old `ci-run-*` versions.
 - 2026-12-21: **6.24.0** (ops wave 12) keeps the manifest of a published image during cleanup, signs the scheduled rebuild, compares a release with the last published image, and reports uploads and rescans that did nothing (CDO-PUBSAFE-001). No image was republished.
 - 2026-12-21: **6.23.0** (ops wave 11) lists the images of `COPY --from` and `RUN --mount=from`, runs KICS 2.2.3, rescans by release, holds the scripts at 95% coverage, and adds the job `required` and the harness cases. Pins commondevops v6.28.0. The default-branch ruleset requires `required / aggregate`.
@@ -341,4 +346,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-21 — 6.24.1; pins commondevops v6.29.0. Next: the image release on 2026-12-31. DOCKER-SEC-001 is due 2027-01-02.*
+*Last updated: 2026-12-22 — 6.25.0; pins commondevops v6.30.0. Next: the image release on 2026-12-31. DOCKER-SEC-001 is due 2027-01-02.*

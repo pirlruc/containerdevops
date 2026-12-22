@@ -42,9 +42,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
@@ -64,18 +64,18 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
       license_deny_list: "[]"
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
 
   # Token-free (CI-024). The files that omit names are vendored and tested upstream.
   script-tests:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
       tests: scripts
       source: scripts
@@ -87,9 +87,9 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
       pinned_script: true
 
   codeql:
@@ -97,7 +97,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
       languages: actions
 
@@ -105,10 +105,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
@@ -176,6 +176,16 @@ jobs:
       scripts_ref: ${{ github.sha }}
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
 
+  # Dependabot gets no secrets, so ci-container-image.yml skips its pull requests.
+  # A Dependabot change to docker/ fails here until a maintainer takes it into a
+  # feature-* branch, where the image builds and is scanned (CDO-IMGGUARD-001).
+  image-guard:
+    permissions:
+      pull-requests: read
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    with:
+      image_paths: docker/
+
   # One required check for every other job (CI-032, CI-044). A skipped job passes,
   # so a Dependabot pull request can still merge.
   required:
@@ -191,7 +201,8 @@ jobs:
       - lint
       - lint-dependabot
       - iac
+      - image-guard
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@a67a2a71f9af7da3cea06e3ed1aed2aa25925a44 # v6.29.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
     with:
       results: ${{ toJSON(needs) }}

@@ -75,7 +75,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.29.0**, `a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`). dockle runs after
+tag **v6.30.0**, `08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -281,7 +281,7 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.29.0**) with `release_image`. It scans
+`devops-security-orchestrator.yml` (**v6.30.0**) with `release_image`. It scans
 the newest release of `ghcr.io/pirlruc/ci-container`, or `latest` when a scheduled
 build moved it (CI-029). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
