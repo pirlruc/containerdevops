@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- `container-registry-sweep`: lists the old `ci-run-*` handoff versions of a GHCR package that no tagged index references, and deletes them only with `delete: true`. A read error stops it before the first deletion. This repository runs it in list mode for `ci-container` from `artifact-sweep.yml` (CI-035, CDO-SWEEP-001).
 - `check-container-local.sh` runs Syft and Grype with the commands of the scan job, the pinned versions from `install-container-tools.sh`, the same severity and the same ignore file. Trivy in library mode skips a Python module that a distribution package installed, and Grype reports it. The tools go into `~/.cache/containerdevops-local/tools`. A Syft failure fails the check, also with `--advisory` (CI-008, CI-035, CDO-LOCALSCAN-001).
 
 ### Fixed

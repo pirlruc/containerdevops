@@ -3597,7 +3597,7 @@ milestones:
         verification:
         - pytest scripts/test_publish_safety.py
     - id: CDO-SWEEP-001
-      status: open
+      status: done
       title: Propose a sweep of old handoff versions in the registry
       decision: >-
         In the context of image pipelines that hand an image between jobs under
@@ -3629,17 +3629,21 @@ milestones:
         instructions:
           files:
           - .github/workflows/container-handoff-cleanup.yml
+          - scripts/registry-sweep-local.sh
+          - .github/workflows/artifact-sweep.yml
           - docs/workflows.md
         verification:
         - The decision is written in the Epic
       - id: CDO-SWEEP-001-T2
-        status: open
+        status: done
         title: Add container-registry-sweep.yml with a list-only default
         instructions:
           files:
           - .github/workflows/container-registry-sweep.yml
           - scripts/registry_sweep.py
           - scripts/test_registry_sweep.py
+          - scripts/registry-sweep-local.sh
+          - .github/workflows/artifact-sweep.yml
           - docs/workflows.md
         verification:
         - A local registry test keeps a ci-run manifest that a tagged index references and lists an orphan

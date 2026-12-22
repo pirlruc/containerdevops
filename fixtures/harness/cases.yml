@@ -64,5 +64,7 @@ cases:
     why: It publishes an image.
   container-handoff-cleanup:
     why: It deletes images of the caller.
+  container-registry-sweep:
+    why: It reads the packages of the caller, and the harness repository has none. scripts/test_registry_sweep.py and scripts/registry-sweep-local.sh run it.
   container-hub-description:
     why: It edits a page on Docker Hub.

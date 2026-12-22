@@ -56,6 +56,7 @@ or the run fails at startup before any step runs.
 | `container-iac.yml` | `contents: read`, `actions: read`, `security-events: write` |
 | `container-compose-smoke.yml` | `contents: read` |
 | `container-devcontainer.yml` | `contents: read` |
+| `container-registry-sweep.yml` | `packages: write` (also in list mode: GitHub checks the permissions when the caller starts) |
 
 ## container-lint.yml
 
@@ -638,6 +639,31 @@ manifest in an index, so a published manifest can have no other tag. The job rea
 every tagged index first. It keeps the version when one needs it, and fails when
 one cannot be read. Call it when the run did not publish.
 A 404 (package never created) is success. Any other API error fails the job.
+
+## container-registry-sweep.yml
+
+Lists, and with `delete: true` deletes, the old `ci-run-*` handoff versions of a
+GHCR package that nothing references. It catches what `container-handoff-cleanup`
+leaves behind when a run is cancelled. Call it from a schedule.
+
+- A candidate has at least one tag, every tag starts with `ci-run-`, and it was
+  last updated more than `days` days ago. An untagged version never is: it can be
+  a platform manifest of a published index.
+- Every other tagged version is read as an index, except a signature version
+  (`sha256-*` tags). A candidate that one of them references stays, with a warning.
+- A list or read error stops the job before the first deletion, and a package
+  with no version is an error (CI-035).
+
+| Input | Default | Notes |
+|-------|---------|-------|
+| `package` | required | GHCR package name |
+| `owner` | `github.repository_owner` | A user account |
+| `days` | `14` | Age after which a handoff version is old |
+| `delete` | `false` | Delete the candidates. The default only lists them |
+| `scripts_ref` | `""` | A cross-repo caller passes the commit or tag of the `uses:` pin. A branch is rejected (CI-034) |
+
+`scripts/registry-sweep-local.sh` runs the sweep against a local registry: a
+published index over one handoff keeps it, and only the orphan is deleted.
 
 ## artifact-sweep.yml
 
