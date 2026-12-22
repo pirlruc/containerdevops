@@ -1635,6 +1635,109 @@ milestones:
               - actionlint on the workflow that runs dockle
             guardrail_refs:
               - DOCKER-LINT-005
+      - id: CDO-LISTALL-001
+        status: open
+        title: Read every line of a list input
+        decision: >-
+          In the context of list inputs of the reusable workflows, facing shell
+          code that reads only up to the first line break, we decided to read
+          each list whole, to achieve a green job that checked every entry,
+          accepting that a caller can see a first failure.
+        overview:
+          problem: >-
+            container-iac reads compose_files and env_files with read -ra, and
+            the KICS paths and excludes with IFS=',' read -ra. Both stop at the
+            first line break, so a list from a YAML block checks only its first
+            line. The compose gate then counts one file and passes. Found while
+            reviewing the same fault in another ops repository.
+          goal: >-
+            Spaces, line breaks, and the documented separator separate entries
+            in the same way, and a test covers a list on several lines.
+        acceptance_criteria:
+          - Each list input accepts line breaks
+          - A test fails on the old code with a list on several lines
+        guardrail_refs:
+          - CI-035
+        tasks:
+          - id: CDO-LISTALL-001-T1
+            status: open
+            title: Read each list whole
+            instructions:
+              files:
+                - .github/workflows/container-iac.yml
+            verification:
+              - The local CI passes
+      - id: CDO-LOCALSCAN-001
+        status: open
+        title: Run the Grype library scan in the local image check
+        decision: >-
+          In the context of image changes tested locally before a push, facing a
+          blocking Grype scan that runs only on GitHub, we decided to run the
+          same Grype command in check-container-local.sh, to achieve a local
+          result that matches the scan job, accepting one more scanner in the
+          local run.
+        overview:
+          problem: >-
+            The scan job of container-scan.yml blocks on Trivy and on Grype. The
+            local parity script runs Trivy only. Trivy counts Python files that a
+            distribution package installed as OS packages, so a library-only
+            Trivy run skips them. Grype reports them as Python packages. A Debian
+            package that pulls in a vulnerable Python module passes the local
+            check and fails the scan job on GitHub.
+          goal: >-
+            check-container-local.sh fails where the scan job fails, for both
+            scanners.
+        acceptance_criteria:
+          - The local script runs Grype with the version that install-container-tools.sh pins, the same severity threshold, and the same ignore file as scan-image.sh
+          - It scans the same package types as the scan job and fails on the same findings
+          - A test checks that the local Grype version equals the pinned one, as for the other tools
+        guardrail_refs:
+          - CI-008
+          - CI-035
+        tasks:
+          - id: CDO-LOCALSCAN-001-T1
+            status: open
+            title: Add Grype to check-container-local.sh
+            instructions:
+              files:
+                - scripts/check-container-local.sh
+                - scripts/test_publish_safety.py
+            verification:
+              - An image with a vulnerable distribution-packaged Python module fails the local check
+              - The local CI passes
+      - id: CDO-IMGGUARD-001
+        status: open
+        title: Block a Dependabot change to the image folder until it is built
+        decision: >-
+          In the context of the ci-container image, whose build needs secrets
+          that a Dependabot pull request does not get, facing a skipped build
+          that the required job counts as green, we decided to pass the image
+          folder to the image_paths input of common-required-jobs, to achieve no
+          image change merged without a build and a scan, accepting that a
+          maintainer moves such a change to a feature branch.
+        overview:
+          problem: >-
+            A Dependabot pull request that changes docker/ skips the image build
+            and still passes required / aggregate.
+          goal: >-
+            The required job fails for such a pull request and names the way to
+            build it.
+        acceptance_criteria:
+          - The required job passes image_paths with the image folder
+          - The commondevops pin is the release that has the input
+        guardrail_refs:
+          - CI-032
+          - DOCKER-BUILD-006
+        tasks:
+          - id: CDO-IMGGUARD-001-T1
+            status: open
+            title: Pin commondevops v6.30.0 and pass image_paths
+            instructions:
+              files:
+                - .github/workflows/containerdevops-ci.yml
+            verification:
+              - check_workflow_jobs passes
+              - The local CI passes
 
   - name: C++ overhaul follow-up
     status: done
@@ -3505,7 +3608,7 @@ milestones:
           A caller can schedule a sweep that removes old ci-run versions and
           never one that a published tag needs.
       acceptance_criteria:
-      - The proposal is accepted or rejected before a workflow is written
+      - The proposal is accepted or rejected before a workflow is written. Accepted by the maintainer on 2026-12-22 with a list-only default
       - A version is a candidate only when each of its tags starts with ci-run- and it is older than an input in days
       - The sweep reads every tagged index and keeps a manifest that one of them references
       - The sweep stops without a deletion when the API or an index cannot be read
@@ -3514,7 +3617,7 @@ milestones:
       - CI-035
       tasks:
       - id: CDO-SWEEP-001-T1
-        status: open
+        status: done
         title: Decide on the sweep and its inputs
         instructions:
           files:
@@ -3522,3 +3625,16 @@ milestones:
           - docs/workflows.md
         verification:
         - The decision is written in the Epic
+      - id: CDO-SWEEP-001-T2
+        status: open
+        title: Add container-registry-sweep.yml with a list-only default
+        instructions:
+          files:
+          - .github/workflows/container-registry-sweep.yml
+          - scripts/registry_sweep.py
+          - scripts/test_registry_sweep.py
+          - docs/workflows.md
+        verification:
+        - A local registry test keeps a ci-run manifest that a tagged index references and lists an orphan
+        - An API or index read error stops the run with no deletion
+        - With delete false, nothing is deleted
