@@ -81,10 +81,8 @@ jobs:
       dockerhub_short_description: "CI toolchain: ci-lint plus dive and container-structure-test"
       documentation_url: https://hub.docker.com/r/pirlruc/ci-container
       verify_command: /bin/true
-      # The Alpine image lists the ci user twice, because `id -u 1000` of BusyBox
-      # does not read a number (CDO-DUPUSER-001). The next image release fixes it.
-      # settings.py is a semgrep and mcp module, not a credential file.
-      dockle_ignore: DKL-LI-0002
+      # settings.py is a semgrep and mcp module, not a credential file. The weekly
+      # rescan accepts the same names (check_rescan_parity, CI-047).
       dockle_accept_files: settings.py
       vendor_vex: true
       blocking: ${{ github.event_name == 'workflow_dispatch' && inputs.blocking || github.event_name != 'workflow_dispatch' }}

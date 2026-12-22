@@ -56,7 +56,7 @@ or the run fails at startup before any step runs.
 | `container-iac.yml` | `contents: read`, `actions: read`, `security-events: write` |
 | `container-compose-smoke.yml` | `contents: read` |
 | `container-devcontainer.yml` | `contents: read` |
-| `container-registry-sweep.yml` | `packages: write` (also in list mode: GitHub checks the permissions when the caller starts) |
+| `container-registry-sweep.yml` | `packages: write` (also in list mode: GitHub checks every job when the caller starts). The `list` job runs with `packages: read`; only the `delete` job, which runs with `delete: true`, holds write |
 
 ## container-lint.yml
 
@@ -75,7 +75,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.30.0**, `08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd`). dockle runs after
+tag **v6.31.0**, `080d079a8e18be2ee4fb617e5204cc9a5368a6e1`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -281,7 +281,7 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.30.0**) with `release_image`. It scans
+`devops-security-orchestrator.yml` (**v6.31.0**) with `release_image`. It scans
 the newest release of `ghcr.io/pirlruc/ci-container`, or `latest` when a scheduled
 build moved it (CI-029). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
@@ -653,6 +653,9 @@ leaves behind when a run is cancelled. Call it from a schedule.
   (`sha256-*` tags). A candidate that one of them references stays, with a warning.
 - A list or read error stops the job before the first deletion, and a package
   with no version is an error (CI-035).
+- Two jobs, one per mode: `list` holds `packages: read`, and `delete` holds
+  `packages: write`, runs only with `delete: true`, and lists again before it
+  deletes (CDO-SWEEPRO-001, CI-025).
 
 | Input | Default | Notes |
 |-------|---------|-------|

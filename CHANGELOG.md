@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.26.0] - 2026-12-22
+
+Image release: `ci-container` is republished, because `docker/ci-container/` changed.
+
+### Fixed
+
+- The Alpine `ci-container` listed the `ci` user and group twice: BusyBox `id -u 1000` reads 1000 as a name. Both Dockerfiles now look the ids up in `/etc/passwd` and `/etc/group`, the structure test checks one entry each, and the build no longer passes `dockle_ignore: DKL-LI-0002` (CDO-DUPUSER-001).
+- The weekly rescan of `ci-container` did not accept `settings.py`, which the build accepts, so the scheduled run of 2026-12-22 failed (CIS-DI-0010 on Debian, DKL-LI-0002 on Alpine). Both rescan entries now use the names of the build, and the self-CI runs commondevops `check_rescan_parity` (CDO-RESCANPR-001, CI-047).
+
+### Changed
+
+- `container-registry-sweep` runs a `list` job with `packages: read` and a `delete` job with `packages: write` that runs only with `delete: true`. The inputs did not change, and the caller still grants `packages: write` (CDO-SWEEPRO-001).
+- Pins commondevops v6.31.0.
+
 ## [6.25.0] - 2026-12-22
 
 Workflow release: `ci-container` is not republished.

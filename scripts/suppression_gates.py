@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.30.0 (08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd).
+# Vendored from pirlruc/commondevops@v6.31.0 (080d079a8e18be2ee4fb617e5204cc9a5368a6e1).
 """Threshold lowering, deviation gap, and assertion advisory checks.
 
 Evaluates changed threshold files, guardrail deviation files, and test

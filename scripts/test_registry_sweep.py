@@ -11,10 +11,12 @@ from __future__ import annotations
 import json
 import subprocess
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
 import registry_sweep as rs
+import yaml
 
 NOW = datetime(2026, 12, 22, tzinfo=UTC)
 OLD = "2026-11-01T00:00:00Z"
@@ -144,3 +146,26 @@ def test_the_window_and_the_names_are_checked(capsys: pytest.CaptureFixture[str]
 def test_the_default_runner_captures_text() -> None:
     """The real runner returns the output as text."""
     assert rs._run(["printf", "x"]).stdout == "x"
+
+
+def _sweep_jobs() -> dict[str, Any]:
+    """Return the jobs of the reusable sweep workflow."""
+    path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "container-registry-sweep.yml"
+    return dict(yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"])
+
+
+def test_the_list_job_cannot_delete() -> None:
+    """A list run holds a read token and never passes --delete (CDO-SWEEPRO-001)."""
+    job = _sweep_jobs()["list"]
+    assert job["if"] == "${{ !inputs.delete }}"
+    assert job["permissions"] == {"packages": "read"}
+    assert "--delete" not in json.dumps(job["steps"])
+
+
+def test_only_the_delete_job_holds_write() -> None:
+    """The write scope is on the job that runs only with delete: true."""
+    jobs = _sweep_jobs()
+    assert sorted(jobs) == ["delete", "list"]
+    assert jobs["delete"]["if"] == "${{ inputs.delete }}"
+    assert jobs["delete"]["permissions"] == {"packages": "write"}
+    assert "--delete" in json.dumps(jobs["delete"]["steps"])

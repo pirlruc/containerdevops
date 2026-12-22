@@ -3162,7 +3162,7 @@ milestones:
       guardrail_refs:
       - SC-PROV-001
     - id: CDO-DUPUSER-001
-      status: open
+      status: done
       title: Create the ci user of the Alpine image once
       decision: >-
         In the context of an image that inherits its user from the base, facing a check that BusyBox cannot run, we decided to look the user up by name in /etc/passwd, to achieve one entry and no dockle exemption, accepting one image release.
@@ -3178,17 +3178,77 @@ milestones:
       - DOCKER-LINT-005
       tasks:
       - id: CDO-DUPUSER-001-T1
-        status: open
+        status: done
         title: Fix the user check and remove the exemption
         instructions:
           files:
           - docker/ci-container/Dockerfile
           - docker/ci-container/Dockerfile.alpine
           - .github/workflows/ci-container-image.yml
+          - docker/ci-container/container-structure-test.yml
         verification:
         - sh scripts/check-container-local.sh
+        - The structure test fails on 6.19.0 Alpine (two entries) and passes on the new build of both variants
         guardrail_refs:
         - DOCKER-LINT-005
+    - id: CDO-RESCANPR-001
+      status: done
+      title: Rescan ci-container with the scan rules of its build
+      decision: >-
+        In the context of the weekly rescan of the published ci-container, facing dockle exemptions written once for the build and once for the rescan, we decided to give the rescan entries the names of the build and to run the commondevops check_rescan_parity on every pull request, to achieve a weekly run that fails only on new findings, accepting one more policy check.
+      overview:
+        problem: >-
+          Since 6.21.0 the published rescan has no default dockle exemption. ci-container-image.yml passes dockle_accept_files settings.py (and, until CDO-DUPUSER-001, dockle_ignore DKL-LI-0002), but the rescan entries in containerdevops-security.yml did not. The scheduled run of 2026-12-22 (51077919520) failed on CIS-DI-0010 for the Debian variant and DKL-LI-0002 for the Alpine variant, and no pull request had run the rescan since 2026-10-28.
+        goal: Both rescan entries carry the names of the build, and a pull request fails when they drift apart.
+      acceptance_criteria:
+      - Both ci-container rescan entries pass dockle_accept_files settings.py, as the build does
+      - containerdevops-ci passes check_rescan_parity to ops-repo-ci
+      - A dispatch of containerdevops-security.yml with blocking true is green after the 6.26.0 image release
+      guardrail_refs:
+      - CI-047
+      - CI-035
+      tasks:
+      - id: CDO-RESCANPR-001-T1
+        status: done
+        title: Align the rescan entries and turn on the parity check
+        instructions:
+          files:
+          - .github/workflows/containerdevops-security.yml
+          - .github/workflows/containerdevops-ci.yml
+        verification:
+        - check_rescan_parity reports both entries on 6.25.0 and passes on the branch
+        - The dispatch of containerdevops-security.yml after the release is green
+        guardrail_refs:
+        - CI-047
+    - id: CDO-SWEEPRO-001
+      status: done
+      title: List registry candidates with a read-only token
+      decision: >-
+        In the context of container-registry-sweep, whose single job held packages write also in list mode, facing a list run that could delete with its own token, we decided to split it into a list job with packages read and a delete job with packages write that runs only with delete true, to achieve least privilege at run time, accepting a repeated step block.
+      overview:
+        problem: >-
+          The sweep runs one job with packages write for both modes. The caller must grant write in any case, because GitHub checks every job of a reusable when the caller starts, but the token of a list run does not need it.
+        goal: A list run holds a read token, and only a run with delete true holds write.
+      acceptance_criteria:
+      - The list job has packages read and never passes --delete
+      - The delete job has packages write and runs only with delete true
+      - A list run on GitHub reads the versions and indexes with the read token
+      guardrail_refs:
+      - CI-025
+      - CI-035
+      tasks:
+      - id: CDO-SWEEPRO-001-T1
+        status: done
+        title: Split the sweep into a list job and a delete job
+        instructions:
+          files:
+          - .github/workflows/container-registry-sweep.yml
+          - scripts/test_registry_sweep.py
+        verification:
+        - The workflow-shape tests in scripts/test_registry_sweep.py
+        - A dispatch of containerdevops-security.yml lists candidates with the read token
+        guardrail_refs:
+        - CI-025
     - id: CDO-RESCAN-001
       status: done
       title: Add reusable Compose pinned-image vulnerability rescan workflow (container-compose-rescan.yml)
