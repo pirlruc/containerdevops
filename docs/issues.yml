@@ -1636,7 +1636,7 @@ milestones:
             guardrail_refs:
               - DOCKER-LINT-005
       - id: CDO-LISTALL-001
-        status: open
+        status: done
         title: Read every line of a list input
         decision: >-
           In the context of list inputs of the reusable workflows, facing shell
@@ -1648,8 +1648,10 @@ milestones:
             container-iac reads compose_files and env_files with read -ra, and
             the KICS paths and excludes with IFS=',' read -ra. Both stop at the
             first line break, so a list from a YAML block checks only its first
-            line. The compose gate then counts one file and passes. Found while
-            reviewing the same fault in another ops repository.
+            line. The compose gate then counts one file and passes. KICS also
+            reads one value after each -p or -e, so even a comma list scanned
+            only its first path. verify-multiarch.sh read the platforms the same
+            way. Found while reviewing the same fault in another ops repository.
           goal: >-
             Spaces, line breaks, and the documented separator separate entries
             in the same way, and a test covers a list on several lines.
@@ -1660,13 +1662,17 @@ milestones:
           - CI-035
         tasks:
           - id: CDO-LISTALL-001-T1
-            status: open
+            status: done
             title: Read each list whole
             instructions:
               files:
                 - .github/workflows/container-iac.yml
+                - scripts/verify-multiarch.sh
+                - scripts/test_list_inputs.py
             verification:
               - The local CI passes
+              - scripts/test_list_inputs.py fails on the old code
+              - The pinned KICS image scans two paths only with one -p for each
       - id: CDO-LOCALSCAN-001
         status: open
         title: Run the Grype library scan in the local image check

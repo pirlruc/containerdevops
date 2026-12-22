@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `container-iac` scanned only the first KICS path and excluded only the first exclude path. KICS reads one value after each `-p` or `-e`, so a comma list checked one entry. Each entry now gets its own flag (CI-035, CDO-LISTALL-001).
+- `container-iac` read `compose_files` and `env_files` only up to the first line break, so a list from a YAML block validated one file. `verify-multiarch.sh` read its platforms the same way. Line breaks now separate entries (CI-035, CDO-LISTALL-001).
+
 ## [6.24.1] - 2026-12-21
 
 Workflow release: `ci-container` is not republished.

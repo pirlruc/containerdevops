@@ -4,17 +4,17 @@ on:
   workflow_call:
     inputs:
       paths:
-        description: Comma-separated paths for KICS (-p)
+        description: Paths for KICS, separated by commas, spaces or line breaks. Each gets its own -p
         required: false
         type: string
         default: .
       exclude_paths:
-        description: Comma-separated KICS exclude paths
+        description: KICS exclude paths, separated by commas, spaces or line breaks. Each gets its own -e
         required: false
         type: string
         default: ""
       compose_files:
-        description: Space-separated compose files for docker compose config
+        description: Compose files for docker compose config, separated by spaces or line breaks
         required: false
         type: string
         default: ""
@@ -26,7 +26,7 @@ on:
         type: string
         default: ""
       env_files:
-        description: Space-separated env files passed to docker compose --env-file
+        description: Env files passed to docker compose --env-file, separated by spaces or line breaks
         required: false
         type: string
         default: ""
@@ -184,19 +184,22 @@ jobs:
           PATHS="${KICS_PATHS}"
           EXCL="${KICS_EXCLUDE}"
           CFG="${KICS_CONFIG}"
-          ARGS=(-p)
-          IFS=',' read -ra P <<< "${PATHS}"
+          # KICS reads one value after each -p or -e, so each entry gets its own flag.
+          # Commas, spaces and line breaks separate entries (CDO-LISTALL-001).
+          ARGS=()
+          read -ra P <<< "$(printf '%s' "${PATHS}" | tr ',\n' '  ')"
           for p in "${P[@]}"; do
-            ARGS+=("/src/${p#/}")
+            ARGS+=(-p "/src/${p#/}")
           done
-          EXTRA=()
-          if [[ -n "${EXCL}" ]]; then
-            EXTRA+=(-e)
-            IFS=',' read -ra E <<< "${EXCL}"
-            for e in "${E[@]}"; do
-              EXTRA+=("/src/${e#/}")
-            done
+          if ((${#ARGS[@]} == 0)); then
+            echo "::error::paths names nothing to scan (CI-035)"
+            exit 1
           fi
+          EXTRA=()
+          read -ra E <<< "$(printf '%s' "${EXCL}" | tr ',\n' '  ')"
+          for e in "${E[@]}"; do
+            EXTRA+=(-e "/src/${e#/}")
+          done
           CONFIG_ARGS=()
           if [[ -f "${CFG}" ]]; then
             CONFIG_ARGS=(--config "/src/${CFG}")
@@ -247,11 +250,11 @@ jobs:
           fi
           if [[ -n "${COMPOSE_FILES}" ]]; then
             env_args=()
-            read -ra ENV_ARR <<<"${COMPOSE_ENV_FILES}"
+            read -ra ENV_ARR <<<"$(printf '%s' "${COMPOSE_ENV_FILES}" | tr '\n' ' ')"
             for e in "${ENV_ARR[@]}"; do
               env_args+=(--env-file "${e}")
             done
-            read -ra FILE_ARR <<<"${COMPOSE_FILES}"
+            read -ra FILE_ARR <<<"$(printf '%s' "${COMPOSE_FILES}" | tr '\n' ' ')"
             for f in "${FILE_ARR[@]}"; do
               echo "Validating ${f}"
               checked=$((checked + 1))
@@ -290,7 +293,7 @@ jobs:
             done <<<"${COMPOSE_STACKS}"
           fi
           if [[ -n "${COMPOSE_FILES}" ]]; then
-            read -ra FILE_ARR <<<"${COMPOSE_FILES}"
+            read -ra FILE_ARR <<<"$(printf '%s' "${COMPOSE_FILES}" | tr '\n' ' ')"
             if ((${#FILE_ARR[@]} > 0)); then
               checked=$((checked + ${#FILE_ARR[@]}))
               COMPOSE_ENV_FILES="${COMPOSE_ENV_FILES}" bash _containerdevops/scripts/check-compose-gates.sh "${FILE_ARR[@]}"

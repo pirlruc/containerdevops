@@ -33,7 +33,8 @@ if [[ ${#VERIFY_ARGV[@]} -eq 0 ]]; then
 	exit 2
 fi
 
-IFS=',' read -ra PLATFORMS <<<"${PLATFORMS_CSV}"
+# Commas and line breaks both separate platforms (CDO-LISTALL-001).
+read -ra PLATFORMS <<<"$(printf '%s' "${PLATFORMS_CSV}" | tr ',\n' '  ')"
 
 echo "Asserting platforms for ${IMAGE}"
 RAW="$(docker buildx imagetools inspect "${IMAGE}" --raw)"
