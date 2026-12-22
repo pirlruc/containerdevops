@@ -2073,7 +2073,7 @@ milestones:
       overview:
         problem: >-
           dive v0.13.1 and container-structure-test v1.22.1 link
-          github.com/docker/docker. CVE-2026-41567 and CVE-2026-42306 have no fixed
+          github.com/docker/docker. CVE-2026-41567, CVE-2026-42306 and CVE-2026-92543 have no fixed
           release of that module. Trivy matches the module version. Grype matches
           function symbols and reports neither, because the affected code is in the
           daemon package, which the binaries do not contain.

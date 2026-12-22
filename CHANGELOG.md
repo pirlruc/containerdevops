@@ -18,6 +18,7 @@ Workflow release: `ci-container` is not republished.
 ### Changed
 
 - Pins commondevops v6.30.0.
+- DOCKER-SEC-001 covers CVE-2026-92543 (GHSA-7cfq-22r6-qp73), published on 2026-12-22, with the maintainer's approval. `github.com/docker/docker` has no fixed release, and dive v0.13.1 and container-structure-test v1.22.1 link it. Trivy and Grype ignore it for those two binaries only, until the existing review date 2027-01-02. The root `.grype.yaml` returns for this, scoped by package and location.
 
 ### Fixed
 

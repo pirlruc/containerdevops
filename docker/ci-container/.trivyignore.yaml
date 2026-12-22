@@ -1,8 +1,9 @@
-# ci-container library scan, 2026-12-21.
+# ci-container library scan, 2026-12-21; CVE-2026-92543 added 2026-12-22.
 # dive v0.13.1 and container-structure-test v1.22.1 link the client packages of
-# github.com/docker/docker, which has no fixed release. Both advisories are in
-# daemon packages. Grype reads the function symbols and reports neither binary.
-# Review 2027-01-02.
+# github.com/docker/docker, which has no fixed release. CVE-2026-41567 and
+# CVE-2026-42306 are in daemon packages, and Grype, which reads the function
+# symbols, reports neither. Grype does report CVE-2026-92543 (GHSA-7cfq-22r6-qp73),
+# so /.grype.yaml ignores it for the same two binaries. Review 2027-01-02.
 vulnerabilities:
   - id: CVE-2026-41567 # deviation: DOCKER-SEC-001
     paths: # deviation: DOCKER-SEC-001
@@ -11,6 +12,12 @@ vulnerabilities:
     expired_at: 2027-01-02 # deviation: DOCKER-SEC-001
     statement: "github.com/docker/docker has no fixed release in the rebuilt tags." # deviation: DOCKER-SEC-001
   - id: CVE-2026-42306 # deviation: DOCKER-SEC-001
+    paths: # deviation: DOCKER-SEC-001
+      - "**/container-structure-test" # deviation: DOCKER-SEC-001
+      - "**/dive" # deviation: DOCKER-SEC-001
+    expired_at: 2027-01-02 # deviation: DOCKER-SEC-001
+    statement: "github.com/docker/docker has no fixed release in the rebuilt tags." # deviation: DOCKER-SEC-001
+  - id: CVE-2026-92543 # deviation: DOCKER-SEC-001
     paths: # deviation: DOCKER-SEC-001
       - "**/container-structure-test" # deviation: DOCKER-SEC-001
       - "**/dive" # deviation: DOCKER-SEC-001
