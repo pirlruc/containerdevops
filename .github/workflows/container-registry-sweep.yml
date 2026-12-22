@@ -1,0 +1,123 @@
+name: Container registry sweep (reusable)
+
+# Lists, and with delete: true deletes, the old ci-run-* handoff versions of a
+# GHCR package that nothing references (CDO-SWEEP-001). container-handoff-cleanup
+# removes the version of its own run; a cancelled run leaves its version behind.
+#
+# - A candidate has at least one tag, every tag starts with ci-run-, and it was
+#   last updated more than `days` days ago. An untagged version never is.
+# - Every other tagged version is read as an index. A candidate that one of them
+#   references stays, because a published image needs it.
+# - A list or read error stops the job before the first deletion (CI-035).
+#
+# The job asks for packages: write, because GitHub checks the permissions of a
+# reusable when the caller starts. With delete: false it deletes nothing.
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: GHCR package name (e.g. ci-container)
+        required: true
+        type: string
+      owner:
+        description: Package owner (default github.repository_owner)
+        required: false
+        type: string
+        default: ""
+      days:
+        description: A handoff version updated more recently than this many days stays
+        required: false
+        type: number
+        default: 14
+      delete:
+        description: Delete the candidates. The default only lists them
+        required: false
+        type: boolean
+        default: false
+      scripts_ref:
+        description: "Commit/tag/branch of this repo to checkout for scripts (must match uses: pin)"
+        required: false
+        type: string
+        default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted
+          ubuntu-24.04 label.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+    secrets:
+      scripts_token:
+        description: Token to read this repo scripts when called cross-repo; defaults to github.token
+        required: false
+
+permissions: {}
+
+# CI-002. One sweep per package at a time; a second run waits.
+concurrency:
+  group: ${{ format('call-registry-sweep-{0}-{1}-{2}', github.workflow, github.ref, inputs.package) }}
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      # This job can delete packages, so a branch name is not accepted: it can
+      # move after review.
+      - name: Require an immutable scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.scripts_token || github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SCRIPTS_REF}" ]]; then
+            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+          elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Checkout containerdevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/containerdevops
+          # github.workflow_sha is the *caller* workflow; pass scripts_ref matching uses: @pin.
+          ref: ${{ inputs.scripts_ref || github.sha }}
+          token: ${{ secrets.scripts_token || github.token }}  # cross-repo: scripts_token; same-repo: github.token
+          persist-credentials: false
+          path: _containerdevops
+          sparse-checkout: |
+            scripts/registry_sweep.py
+          sparse-checkout-cone-mode: false
+
+      - name: Sweep old handoff versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ inputs.owner != '' && inputs.owner || github.repository_owner }}
+          PKG: ${{ inputs.package }}
+          DAYS: ${{ inputs.days }}
+          DELETE: ${{ inputs.delete }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # Reading a private index needs a login.
+          printf '%s' "${GH_TOKEN}" | docker login ghcr.io --username "${ACTOR}" --password-stdin
+          args=(--owner "${OWNER}" --package "${PKG}" --days "${DAYS}")
+          if [[ "${DELETE}" == "true" ]]; then
+            args+=(--delete)
+          fi
+          python3 -I _containerdevops/scripts/registry_sweep.py "${args[@]}"
+
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io

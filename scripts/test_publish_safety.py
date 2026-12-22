@@ -235,3 +235,14 @@ def test_the_local_check_uses_the_versions_of_ci() -> None:
     }.items():
         found = set(re.findall(rf"{re.escape(image)}([\d.]+\d)\S*@sha256:[0-9a-f]{{64}}", local))
         assert found == {pins[tool]}, tool
+
+
+def test_the_local_check_runs_grype_as_the_scan_job() -> None:
+    """The local check runs the Syft and Grype commands of the scan job with the pinned tools."""
+    scripts = WORKFLOWS.parents[1] / "scripts"
+    local = (scripts / "check-container-local.sh").read_text()
+    assert "INSTALL_ONLY=syft,grype bash \"${ROOT}/scripts/install-container-tools.sh\"" in local
+    assert 'DOCKER_HOST="${DAEMON}" bash "${ROOT}/scripts/scan-image.sh" syft' in local
+    assert 'SEV="${SEV}" bash "${ROOT}/scripts/scan-image.sh" grype' in local
+    scan = step("container-scan.yml", "scan", "Grype (SBOM)")
+    assert "scan-image.sh grype" in scan

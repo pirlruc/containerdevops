@@ -19,12 +19,15 @@ deviations:
     epic: CDO-DOCKERMOD-001
     why: >-
       dive v0.13.1 and container-structure-test v1.22.1 link
-      github.com/docker/docker, which has no fixed release for CVE-2026-41567
-      and CVE-2026-42306. Both are the newest releases of the tools. Trivy
-      matches the module version. Grype matches function symbols and reports
-      neither advisory, because the affected daemon code is not in the
-      binaries. The ignores are scoped to the two paths, and the fail level
-      stays high. The semgrep part of this deviation retired on 2026-12-21.
+      github.com/docker/docker, which has no fixed release for CVE-2026-41567,
+      CVE-2026-42306 and CVE-2026-92543 (added 2026-12-22 with the
+      maintainer's approval, same review date). Both are the newest releases
+      of the tools. Trivy matches the module version. Grype matches function
+      symbols and reports only CVE-2026-92543 (GHSA-7cfq-22r6-qp73), because
+      the daemon code of the other two is not in the binaries. The ignores
+      are scoped to the two paths in .trivyignore.yaml and .grype.yaml, and
+      the fail level stays high. The semgrep part of this deviation retired
+      on 2026-12-21.
     owner: pirlruc
     approved_by: pirlruc
     review: 2027-01-02
