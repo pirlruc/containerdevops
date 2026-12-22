@@ -29,14 +29,14 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
-      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
       # The newest release, or latest when the monthly build moved it (CI-029).
       rescans: |
         [
-          {"release_image":"ghcr.io/pirlruc/ci-container","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true,"run_dockle":true},
-          {"release_image":"ghcr.io/pirlruc/ci-container","tag_suffix":"-debian","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-ci-container","blocking":true,"verify_signature":true,"run_dockle":true}
+          {"release_image":"ghcr.io/pirlruc/ci-container","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-alpine","sarif_category":"trivy-image-ci-container-alpine","blocking":true,"verify_signature":true,"run_dockle":true,"dockle_accept_files":"settings.py"},
+          {"release_image":"ghcr.io/pirlruc/ci-container","tag_suffix":"-debian","pkg_types":"library","ignorefile":"docker/ci-container/.trivyignore.yaml","results_artifact":"published-ci-container-debian","sarif_category":"trivy-image-ci-container","blocking":true,"verify_signature":true,"run_dockle":true,"dockle_accept_files":"settings.py"}
         ]
       posture_rescans: |
         [
@@ -64,7 +64,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
 
   # Old ci-run handoff versions that nothing references (CDO-SWEEP-001). It only
   # lists them; a deletion needs delete: true and the maintainer's decision.
@@ -81,7 +81,7 @@ jobs:
     needs: [security, iac, registry]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: 08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0

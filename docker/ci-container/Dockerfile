@@ -58,10 +58,14 @@ COPY --from=dive-build /out/dive /usr/local/bin/dive
 COPY --from=cst-build /out/container-structure-test /usr/local/bin/container-structure-test
 
 WORKDIR /workspace
-RUN if ! id -u 1000 >/dev/null 2>&1; then \
+# The base may already have the user. Look the ids up in the files: BusyBox `id`
+# reads 1000 as a name, so `id -u 1000` wrote the user twice (CDO-DUPUSER-001).
+RUN if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \
       printf 'ci:x:1000:1000::/home/ci:/bin/sh\n' >> /etc/passwd; \
-      printf 'ci:x:1000:\n' >> /etc/group; \
       mkdir -p /home/ci; \
+    fi; \
+    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/group; then \
+      printf 'ci:x:1000:\n' >> /etc/group; \
     fi; \
     chown -R 1000:1000 /workspace; \
     if [ -d /home/ci ]; then chown -R 1000:1000 /home/ci; fi

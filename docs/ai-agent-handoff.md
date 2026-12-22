@@ -29,7 +29,7 @@ Shared infra/secrets/supply-chain forward to
 | methodologies (links only; not a submodule) | tag **1.19.0** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.19.0` linux/amd64 `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a`. Index `sha256:1a5cd2b09e3dff7c0eb81c1a7be122083da7fa27a23affbe28b40632a0d3e0b7` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.19.0-debian` linux/amd64 `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea`. Index `sha256:7dddec7adc6b077ae2b52a7b2f1ec5474d71c43045d03c94f435b469a130202b` |
-| commondevops (single pin, CI-034) | tag **v6.30.0** → `08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `common-image-guard`, `artifact-sweep`) |
+| commondevops (single pin, CI-034) | tag **v6.31.0** → `080d079a8e18be2ee4fb617e5204cc9a5368a6e1` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `common-image-guard`, `artifact-sweep`) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.22.0` linux/amd64 digest `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` (OpenSSL 3.5.10) |
 | `CI_BASE` (ci-lint alpine) | `6.22.0-alpine` linux/amd64 digest `sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1` (OpenSSL 3.5.10) |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
@@ -73,6 +73,7 @@ Shared infra/secrets/supply-chain forward to
 | CDO-DOCKLE-002 — official nginx KEY_SHA512 & python apt-get dist-clean | Done (`6.17.0`) |
 | CDO-WF-005 — Go 1.27.5 ci-container rebuild & Compose concurrency_suffix/stacks | Done (`6.17.0`) |
 | CDO-LISTALL-001, CDO-LOCALSCAN-001, CDO-SWEEP-001, CDO-IMGGUARD-001 | Done (`6.25.0`). The sweep runs weekly in list mode; a deletion needs `delete: true` and the maintainer's decision |
+| CDO-DUPUSER-001, CDO-RESCANPR-001, CDO-SWEEPRO-001 | Done (`6.26.0`). One `ci` entry per variant; the rescan entries use the dockle names of the build, and `check_rescan_parity` keeps them equal; the sweep lists with a read token |
 
 ## Tool versions in scripts/install-container-tools.sh
 
@@ -238,11 +239,13 @@ workflows:
 
 ## Suggested next work
 
-1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. A renewal needs the approval of the Engineering Lead, a new scan, and a date at most 14 days ahead. That image release is the first one with signed tags: change the verify text in `docs/docker-hub.md` and `docs/github-packages.md` with it. Fix CDO-DUPUSER-001 in the same release.
+1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. On 2026-12-31: rescan, then remove the entries or apply the one approved renewal (at most 14 days). That needs an image release, because the ignore file counts.
 2. A release publishes `ci-container` only when `docker/ci-container/` changed since the last tag that has an image, and the ignore file counts (CDO-SCOPE-001, CDO-PUBSAFE-001). Workflow fixes get a tag.
+3. A change to a rescan entry or to the build's dockle inputs must keep both equal, or `check_rescan_parity` fails the pull request. After an image release, dispatch `containerdevops-security.yml` with `blocking: true` once.
 
 ## Recent history
 
+- 2026-12-22: **6.26.0** (ops wave 16) writes the `ci` user of the Alpine image once, drops the `DKL-LI-0002` exemption, gives the weekly rescan the dockle names of the build (the scheduled run of 2026-12-22 had failed on them), lists registry candidates with a read token, and pins commondevops v6.31.0. ci-container is republished.
 - 2026-12-22: **6.25.0** (ops wave 15) adds `container-registry-sweep` (list-only default) and the image guard, runs Grype in the local image check, passes every list entry to KICS, Compose and the platform check, and pins commondevops v6.30.0.
 - 2026-12-21: **6.24.1** (ops wave 12) pins commondevops v6.29.0. CI runs the suppression checker of the pin. The files in `scripts/` stay for the local check, because the scaffold runs them. CDO-SWEEP-001 proposes a sweep of old `ci-run-*` versions.
 - 2026-12-21: **6.24.0** (ops wave 12) keeps the manifest of a published image during cleanup, signs the scheduled rebuild, compares a release with the last published image, and reports uploads and rescans that did nothing (CDO-PUBSAFE-001). No image was republished.
@@ -346,4 +349,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-22 — 6.25.0; pins commondevops v6.30.0. Next: the image release on 2026-12-31. DOCKER-SEC-001 is due 2027-01-02.*
+*Last updated: 2026-12-22 — 6.26.0 (ops wave 16); pins commondevops v6.31.0. Next: DOCKER-SEC-001 on 2026-12-31 (due 2027-01-02).*

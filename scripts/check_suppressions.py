@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Vendored from pirlruc/commondevops@v6.30.0 (08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd).
+# Vendored from pirlruc/commondevops@v6.31.0 (080d079a8e18be2ee4fb617e5204cc9a5368a6e1).
 """Fail a diff that adds a suppression or lowers a numeric gate.
 
 A suppression marker on an added line is allowed only when that line cites

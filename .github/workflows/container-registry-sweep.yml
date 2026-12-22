@@ -10,8 +10,11 @@ name: Container registry sweep (reusable)
 #   references stays, because a published image needs it.
 # - A list or read error stops the job before the first deletion (CI-035).
 #
-# The job asks for packages: write, because GitHub checks the permissions of a
-# reusable when the caller starts. With delete: false it deletes nothing.
+# Two jobs, one per mode (CDO-SWEEPRO-001). `list` runs with delete: false and
+# holds packages: read. `delete` runs only with delete: true, holds packages:
+# write, and lists again before it deletes. The caller still grants packages:
+# write, because GitHub checks every job of a reusable when the caller starts,
+# but the token of a list run cannot delete.
 
 on:
   workflow_call:
@@ -60,7 +63,66 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sweep:
+  list:
+    if: ${{ !inputs.delete }}
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
+    timeout-minutes: 15
+    permissions:
+      packages: read
+    steps:
+      # The same scripts as a deletion, so a branch name is not accepted: it can
+      # move after review.
+      - name: Require an immutable scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.scripts_token || github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SCRIPTS_REF}" ]]; then
+            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+          elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Checkout containerdevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/containerdevops
+          # github.workflow_sha is the *caller* workflow; pass scripts_ref matching uses: @pin.
+          ref: ${{ inputs.scripts_ref || github.sha }}
+          token: ${{ secrets.scripts_token || github.token }}  # cross-repo: scripts_token; same-repo: github.token
+          persist-credentials: false
+          path: _containerdevops
+          sparse-checkout: |
+            scripts/registry_sweep.py
+          sparse-checkout-cone-mode: false
+
+      - name: List old handoff versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ inputs.owner != '' && inputs.owner || github.repository_owner }}
+          PKG: ${{ inputs.package }}
+          DAYS: ${{ inputs.days }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # Reading a private index needs a login.
+          printf '%s' "${GH_TOKEN}" | docker login ghcr.io --username "${ACTOR}" --password-stdin
+          python3 -I _containerdevops/scripts/registry_sweep.py --owner "${OWNER}" --package "${PKG}" --days "${DAYS}"
+
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+  delete:
+    if: ${{ inputs.delete }}
     runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     permissions:
@@ -100,23 +162,18 @@ jobs:
             scripts/registry_sweep.py
           sparse-checkout-cone-mode: false
 
-      - name: Sweep old handoff versions
+      - name: Delete old handoff versions
         env:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ inputs.owner != '' && inputs.owner || github.repository_owner }}
           PKG: ${{ inputs.package }}
           DAYS: ${{ inputs.days }}
-          DELETE: ${{ inputs.delete }}
           ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           # Reading a private index needs a login.
           printf '%s' "${GH_TOKEN}" | docker login ghcr.io --username "${ACTOR}" --password-stdin
-          args=(--owner "${OWNER}" --package "${PKG}" --days "${DAYS}")
-          if [[ "${DELETE}" == "true" ]]; then
-            args+=(--delete)
-          fi
-          python3 -I _containerdevops/scripts/registry_sweep.py "${args[@]}"
+          python3 -I _containerdevops/scripts/registry_sweep.py --owner "${OWNER}" --package "${PKG}" --days "${DAYS}" --delete
 
       - name: Log out of GHCR
         if: always()
