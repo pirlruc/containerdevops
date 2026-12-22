@@ -1674,7 +1674,7 @@ milestones:
               - scripts/test_list_inputs.py fails on the old code
               - The pinned KICS image scans two paths only with one -p for each
       - id: CDO-LOCALSCAN-001
-        status: open
+        status: done
         title: Run the Grype library scan in the local image check
         decision: >-
           In the context of image changes tested locally before a push, facing a
@@ -1702,7 +1702,7 @@ milestones:
           - CI-035
         tasks:
           - id: CDO-LOCALSCAN-001-T1
-            status: open
+            status: done
             title: Add Grype to check-container-local.sh
             instructions:
               files:
@@ -1711,6 +1711,7 @@ milestones:
             verification:
               - An image with a vulnerable distribution-packaged Python module fails the local check
               - The local CI passes
+              - A Debian image with python3-urllib3 1.26.12 passed Trivy and failed Grype with 7 High advisories
       - id: CDO-IMGGUARD-001
         status: open
         title: Block a Dependabot change to the image folder until it is built

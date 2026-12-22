@@ -10,11 +10,12 @@
 # | trivy                     | trivy              | aquasec/trivy:0.77.0@sha256:6c905f47…   |
 # | dive                      | dive               | wagoodman/dive:v0.13.1@sha256:f1886e6c… (matches Dockerfile) |
 # | container-structure-test  | container-structure-test | ghcr.io/googlecontainertools/...:1.22.1@sha256:710da3ca… (matches Dockerfile) |
+# | syft, grype               | installer pins only | install-container-tools.sh into ~/.cache/containerdevops-local/tools |
 #
 # Usage:
 #   bash scripts/check-container-local.sh --dockerfile Dockerfile --context .
 # Optional: --image NAME (skip build), --structure-test path, --skip-scan,
-#           --advisory (do not fail on trivy findings; default is blocking),
+#           --advisory (do not fail on trivy or grype findings; default is blocking),
 #           --no-ignorefile (skip ignorefile fallback; mirrors
 #           container-scan.yml ignorefile=none),
 #           --size-class application|ci_toolchain (DOCKER-PERF-001 vs 002),
@@ -220,6 +221,43 @@ if ((SKIP_SCAN == 0)); then
 		else
 			echo "trivy findings (blocking). Pass --advisory to continue." >&2
 			exit "${trc}"
+		fi
+	fi
+fi
+
+if ((SKIP_SCAN == 0)); then
+	# The scan job also blocks on Grype over a library-only Syft SBOM. Trivy skips a
+	# Python module that a distribution package installed; Syft lists it. Run the
+	# same scan-image.sh commands with the installer's pinned syft and grype. They
+	# go into a cache folder, not onto the user's PATH (CDO-LOCALSCAN-001).
+	echo "==> syft and grype (as the scan job)"
+	TOOLS_HOME="${XDG_CACHE_HOME:-${HOME}/.cache}/containerdevops-local/tools"
+	HOME="${TOOLS_HOME}" INSTALL_ONLY=syft,grype bash "${ROOT}/scripts/install-container-tools.sh"
+	SCAN_DIR="$(mktemp -d)"
+	GRYPE_IGNORE=""
+	if ((NO_IGNOREFILE == 1)); then
+		GRYPE_IGNORE="none"
+	fi
+	# Syft reads the image from DOCKER_HOST, not from the docker context. With
+	# Docker Desktop the image is only in the context's daemon.
+	DAEMON="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
+	export PATH="${TOOLS_HOME}/.local/bin:${PATH}" IMAGE RESULTS_DIR="${SCAN_DIR}" PKG_TYPES=library IGNOREFILE="${GRYPE_IGNORE}"
+	if ! DOCKER_HOST="${DAEMON}" bash "${ROOT}/scripts/scan-image.sh" syft; then
+		rm -rf "${SCAN_DIR}"
+		echo "syft could not read ${IMAGE}, so grype has nothing to scan (CI-035)" >&2
+		exit 1
+	fi
+	set +e
+	SEV="${SEV}" bash "${ROOT}/scripts/scan-image.sh" grype
+	grc=$?
+	set -e
+	rm -rf "${SCAN_DIR}"
+	if ((grc != 0)); then
+		if ((ADVISORY == 1)); then
+			echo "grype findings (advisory — continuing)"
+		else
+			echo "grype findings (blocking). Pass --advisory to continue." >&2
+			exit "${grc}"
 		fi
 	fi
 fi

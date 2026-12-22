@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- `check-container-local.sh` runs Syft and Grype with the commands of the scan job, the pinned versions from `install-container-tools.sh`, the same severity and the same ignore file. Trivy in library mode skips a Python module that a distribution package installed, and Grype reports it. The tools go into `~/.cache/containerdevops-local/tools`. A Syft failure fails the check, also with `--advisory` (CI-008, CI-035, CDO-LOCALSCAN-001).
+
 ### Fixed
 
 - `container-iac` scanned only the first KICS path and excluded only the first exclude path. KICS reads one value after each `-p` or `-e`, so a comma list checked one entry. Each entry now gets its own flag (CI-035, CDO-LISTALL-001).
