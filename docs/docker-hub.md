@@ -16,8 +16,10 @@ and container-structure-test. Not a product runtime — no `HEALTHCHECK`.
 
 | Tag | Meaning |
 |-----|---------|
-| `6.19.0` / `6.19.0-alpine` | Alpine `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a` |
-| `6.19.0-debian` | Debian `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea` |
+| `6.26.0` / `6.26.0-alpine` | Alpine `sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e` |
+| `6.26.0-debian` | Debian `sha256:b82747fda9c8290040d5ee5aa74e82349e740dbfb3f8e354a64cce734a0ea442` |
+| `6.19.0` / `6.19.0-alpine` (previous) | Alpine `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a` |
+| `6.19.0-debian` (previous) | Debian `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea` |
 | `6.15.0` / `6.15.0-alpine` (previous) | Alpine `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c` |
 | `6.15.0-debian` (previous) | Debian `sha256:2af6a1f0a365778568a203c98b8d5a31d417ea7673b96fced8c29294823a0871` |
 | `6.8.1` / `6.8.1-alpine` (previous) | Alpine `sha256:80f11be27aa17dafef168678a23d98e30320d358759bcf0ddb77fa52d3cd335a` |
@@ -57,7 +59,7 @@ move `latest` off the SemVer tag — pin the digest, not `latest`.
 docker pull pirlruc/ci-container:6.19.0
 # or
 docker pull pirlruc/ci-container:6.19.0-debian
-docker pull pirlruc/ci-container@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a
+docker pull pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
 ```
 
 ## Quick start
@@ -107,13 +109,13 @@ Docker Hub copies carry no signatures.
 
 ```bash
 # Prefer digest pins (verify against GHCR)
-docker pull ghcr.io/pirlruc/ci-container@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a
+docker pull ghcr.io/pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
 
 # Cosign keyless verify (when the image was signed on a public repo)
 cosign verify \
   --certificate-identity-regexp '^https://github.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/pirlruc/ci-container@sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a
+  ghcr.io/pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
 ```
 
 ## Vulnerabilities
