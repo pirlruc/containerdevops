@@ -97,6 +97,10 @@ bash scripts/check-container-local.sh --dockerfile Dockerfile --context .
 # CI toolchain images:
 bash scripts/check-container-local.sh --dockerfile docker/ci-container/Dockerfile.alpine \
   --context docker/ci-container --size-class ci_toolchain
+# The Debian variant needs the dockle exemption that ci-container-image.yml passes:
+DOCKLE_ACCEPT_FILES=settings.py bash scripts/check-container-local.sh \
+  --dockerfile docker/ci-container/Dockerfile --context docker/ci-container \
+  --size-class ci_toolchain
 ```
 
 Tools missing from the host PATH run via digest-pinned images (see the script's

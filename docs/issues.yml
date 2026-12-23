@@ -1746,6 +1746,214 @@ milestones:
               - check_workflow_jobs passes
               - The local CI passes
 
+      - id: CDO-PUSHRETRY-001
+        status: done
+        title: Retry the ephemeral GHCR handoff push on a registry error
+        decision: In the context of the container-build job that pushes a ci-run-* handoff tag to
+          GHCR after every gate passed, facing pushes that fail with "unknown blob" while the same
+          push succeeds on a re-run, we decided to retry the push a bounded number of times with a
+          short back-off and to fail after the last attempt, to achieve a build that fails only on
+          its own gates, accepting a slower failure when the registry is down.
+        overview:
+          problem: The "Push ephemeral GHCR handoff" step runs `docker push` once. On 2026-12-22 a
+            caller's pull-request runs failed twice in this step with "unknown blob" (one Debian build,
+            one Alpine build), after all collected gates had passed; a re-run of only the failed job
+            passed each time. Each failure costs a full re-run of the build job and blocks the required
+            aggregate until someone notices.
+          goal: A transient registry error on the handoff push is retried, and a persistent one still
+            fails the job (CI-035).
+        acceptance_criteria:
+          - The push step retries a failed push a bounded number of times (for example three) with
+            a back-off and logs each attempt
+          - After the last failed attempt the step fails, and the digest read-back is unchanged
+          - A test or harness case covers the retry loop with a stubbed failing push
+        guardrail_refs:
+          - CI-035
+          - CI-008
+        tasks:
+          - id: CDO-PUSHRETRY-001-T1
+            status: done
+            title: Wrap the handoff push in a bounded retry
+            instructions:
+              files:
+                - .github/workflows/container-build.yml
+            verification:
+              - A stubbed push that fails twice then succeeds passes, and one that always fails fails
+                after the last attempt
+      - id: CDO-SMOKETOKEN-001
+        status: done
+        title: Say which token container-compose-smoke can pull a private image with
+        decision: In the context of callers that start a Compose stack with private images in container-compose-smoke,
+          facing a job that holds only contents read, so a job token passed as container_token keeps
+          only that permission and the pull is denied after a successful login, we decided to document
+          that container_token must be a token that is not the caller's job token, and to plan a packages
+          read opt-in for the next major release, to achieve callers that do not find this out from
+          a failed run, accepting a personal access token or app token for private stacks until then.
+        overview:
+          problem: docs/workflows.md says that container_token needs read:packages. A caller that
+            passes its own GITHUB_TOKEN, from a job that holds packages read, gets a token limited
+            to the reusable job's permissions, which are contents read only. docker login succeeds
+            and the pull of the private image is denied, which looks like a package access problem.
+          goal: The documentation says that a job token cannot pull through this workflow and which
+            token works, and a major-release issue records the opt-in.
+        acceptance_criteria:
+          - docs/workflows.md explains the job token limit for container_token, with the error a caller
+            sees
+          - The opt-in for packages read is recorded for the next major release
+        guardrail_refs:
+          - CI-025
+        tasks:
+          - id: CDO-SMOKETOKEN-001-T1
+            status: done
+            title: Document the container_token limit and record the major-release opt-in
+            instructions:
+              files:
+                - docs/workflows.md
+            verification:
+              - The section names the job token limit and a token that works
+      - id: CDO-LOCALTRIVY-001
+        status: done
+        title: Reuse the Trivy database across local image checks and let the caller set the container
+          network
+        decision: In the context of check-container-local.sh, which runs Trivy in a throwaway container
+          for each image, facing a vulnerability database of about 150 MB downloaded again for every
+          image, and a download that fails on a host Docker engine whose containers resolve names
+          through a home router that the Go resolver of Trivy cannot use (only the IPv6 address comes
+          back, and the host has no IPv6 route), we decided to keep the database in a named cache
+          volume and to accept extra docker run options for the Trivy container from an environment
+          variable, to achieve a local gate that downloads the database once and works on such hosts
+          without a daemon change, accepting one more volume on the developer's machine and an option
+          that the hosted jobs never set.
+        overview:
+          problem: 'The local check runs `docker run --rm aquasec/trivy:<pin> image …` with no cache
+            mount, so each image downloads the database from mirror.gcr.io. A repository with two
+            images downloads it twice per run. On a host Docker engine (not Docker Desktop, which
+            has its own DNS proxy) whose containers use the router at the address in the host''s upstream
+            resolv.conf, Trivy fails with `dial tcp [2a00:…]:443: connect: network is unreachable`,
+            while the same image with `--network host` or `--dns 1.1.1.1` succeeds. busybox nslookup
+            in the same network gets the A record, so the failure is specific to the resolver in the
+            Trivy binary. The script gives the caller no way to pass a network or DNS option, so the
+            only fix is a daemon-wide `/etc/docker/daemon.json` change.'
+          goal: A second image in the same run, and a second run on the same day, reuses the database.
+            A caller can set extra docker run options for the Trivy container (for example `--network
+            host`) from an environment variable, and the default stays as it is.
+        acceptance_criteria:
+          - The Trivy container mounts a named cache volume at its cache directory, and the second
+            image of a run does not download the database again
+          - An environment variable (for example CONTAINER_LOCAL_TRIVY_DOCKER_ARGS) adds docker run
+            options to the Trivy container only; unset, the command is the same as today
+          - The variable and the cache volume are documented next to the script's tool table, with
+            how to remove the volume
+          - The hosted scan jobs are unchanged
+        guardrail_refs:
+          - CI-008
+        tasks:
+          - id: CDO-LOCALTRIVY-001-T1
+            status: done
+            title: Mount a Trivy cache volume and accept extra docker run options in check-container-local.sh
+            instructions:
+              files:
+                - scripts/check-container-local.sh
+                - docs/workflows.md
+            verification:
+              - Two images in one run download the database once (the second run logs no "Downloading
+                vulnerability DB")
+              - With the variable set to --network host, the scan passes on a host engine where the
+                default network cannot resolve the mirror
+              - ShellCheck and shfmt pass on the script
+      - id: CDO-REFGUARD-001
+        status: done
+        title: Refuse a branch name as scripts_ref in every job
+        decision: In the context of reusable workflows that check out their scripts at a ref that
+          the caller passes, facing eight jobs without the CI-034 check that build, publish and the
+          registry sweep have, we decided to run the same check before every such checkout and to
+          test that no job lacks it, to achieve scripts that cannot move under a job that holds a
+          secret, accepting that a caller that passes a branch name now fails.
+        overview:
+          problem: container-compose-rescan, container-compose-smoke, container-devcontainer, container-iac,
+            container-lint, container-published-rescan (two jobs) and container-scan check out scripts_ref
+            without a check. A branch name works, and the code behind it can change while the caller's
+            pin does not. CI-034 asks for a full SHA or a tag.
+          goal: Every job refuses a scripts_ref that is not a full commit SHA or a tag, before the
+            checkout.
+        acceptance_criteria:
+          - Each job that checks out inputs.scripts_ref runs the check first, with the same script
+          - A test fails when a new job has no check
+          - A branch name, a short SHA and an empty ref from another repository fail
+        guardrail_refs:
+          - CI-034
+          - CI-035
+        tasks:
+          - id: CDO-REFGUARD-001-T1
+            status: done
+            title: Add the check to the eight jobs and a test for all workflows
+            instructions:
+              files:
+                - .github/workflows/container-scan.yml
+                - .github/workflows/container-iac.yml
+                - .github/workflows/container-lint.yml
+                - .github/workflows/container-published-rescan.yml
+                - scripts/test_workflow_steps.py
+            verification:
+              - pytest scripts/test_workflow_steps.py
+      - id: CDO-LOCALGATE-001
+        status: done
+        title: Run dockle and mount files reliably in the local image check
+        decision: In the context of check-container-local.sh, facing a dockle gate that only the hosted
+          build runs and fallback containers that cannot see files outside the shared folders of Docker
+          Desktop, we decided to run the dockle script of the build and to hand files over through
+          a cache folder, to achieve a local verdict that matches the build, accepting that a local
+          run now fails on a FATAL dockle finding.
+        overview:
+          problem: container-build blocks on dockle, and the local check neither ran nor named it
+            (CI-008). The structure-test, dive and Trivy fallbacks mounted the repository, so a worktree
+            under /tmp or a config outside the repository was not visible.
+          goal: The local check runs every gate of the build job, from any folder.
+        acceptance_criteria:
+          - The local check runs dockle-image.sh with the same exemption variables and fails on a
+            FATAL finding
+          - A structure-test config outside the repository is read by the fallback container
+        guardrail_refs:
+          - CI-008
+          - DOCKER-LINT-005
+        tasks:
+          - id: CDO-LOCALGATE-001-T1
+            status: done
+            title: Add dockle and the shared cache folder
+            instructions:
+              files:
+                - scripts/check-container-local.sh
+                - scripts/test_shell_helpers.py
+            verification:
+              - pytest scripts/test_shell_helpers.py
+      - id: CDO-SMOKEREAD-001
+        status: open
+        title: Give container-compose-smoke packages read in the next major release
+        decision: In the context of the next major release of the reusable workflows, facing a smoke
+          job that holds contents read only, so the caller's job token cannot pull a private image,
+          we decided to add packages read to that job in a major release only, to achieve private
+          stacks without a personal access token, accepting that every caller must grant packages
+          read, because a missing grant stops the caller's run before it starts (CI-031).
+        overview:
+          problem: A token for a private stack must be a personal access token or an app token today.
+            A new job permission in a minor release breaks every caller that does not grant it.
+          goal: The next major release lets a caller pull its own private images with its job token.
+        acceptance_criteria:
+          - The smoke job has packages read, and the upgrade note says what the caller grants
+          - The change is in a major release
+        guardrail_refs:
+          - CI-025
+          - CI-031
+        tasks:
+          - id: CDO-SMOKEREAD-001-T1
+            status: open
+            title: Add the permission and the upgrade note when the next major release is planned
+            instructions:
+              files:
+                - .github/workflows/container-compose-smoke.yml
+                - docs/workflows.md
+            verification:
+              - A harness call with the job token pulls a private image
   - name: C++ overhaul follow-up
     status: done
     epics:
