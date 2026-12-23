@@ -137,6 +137,25 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Require an immutable scripts_ref (CI-034)
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.scripts_token || github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SCRIPTS_REF}" ]]; then
+            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+              echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
+              exit 1
+            fi
+          elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+              exit 1
+            fi
+          fi
+
       - name: Checkout containerdevops scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,17 +167,6 @@ jobs:
           sparse-checkout: |
             scripts
           sparse-checkout-cone-mode: false
-
-      - name: Require scripts_ref for cross-repo callers (CI-034)
-        env:
-          SCRIPTS_REF: ${{ inputs.scripts_ref }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if [[ "${REPO}" != "pirlruc/containerdevops" && -z "${SCRIPTS_REF}" ]]; then
-            echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
-            exit 1
-          fi
 
       - name: Registry login for private images
         env:

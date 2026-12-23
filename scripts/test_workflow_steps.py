@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from workflow_step import run_step, step
+import yaml
+from workflow_step import WORKFLOWS, run_step, step
 
 ONE = "no variant writes the unsuffixed tag"
 TWO = "both variants write the unsuffixed tag"
@@ -131,3 +132,61 @@ def test_a_rescan_checks_something(stub_docker: Path, scan: str, prefixes: str, 
     code, output = run_step(stub_docker, script, RUN_SCAN=scan, VERIFY_PREFIXES=prefixes, IDENTITY=identity)
     assert code == (1 if problem else 0), output
     assert problem in output
+
+
+WORKFLOWS_WITH_SCRIPTS = {
+    "container-build.yml": 1,
+    "container-compose-rescan.yml": 1,
+    "container-compose-smoke.yml": 1,
+    "container-devcontainer.yml": 1,
+    "container-iac.yml": 1,
+    "container-lint.yml": 1,
+    "container-publish.yml": 1,
+    "container-published-rescan.yml": 2,
+    "container-registry-sweep.yml": 2,
+    "container-scan.yml": 1,
+}
+GUARD = "Require an immutable scripts_ref (CI-034)"
+
+
+def guards() -> dict[str, list[str]]:
+    """Return the guard scripts of each workflow, and fail for a checkout without one before it."""
+    found: dict[str, list[str]] = {}
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for name, job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+            script = ""
+            for item in job.get("steps", []):
+                if item.get("name") == GUARD:
+                    script = item["run"]
+                elif "inputs.scripts_ref" in str(item.get("with", {}).get("ref", "")):
+                    assert script, f"{path.name}: job {name} checks out scripts_ref without a guard"
+                    found.setdefault(path.name, []).append(script)
+    return found
+
+
+def test_every_scripts_checkout_has_the_same_guard() -> None:
+    """A branch name could move under a job that holds a secret (CI-034)."""
+    found = guards()
+    assert {name: len(items) for name, items in found.items()} == WORKFLOWS_WITH_SCRIPTS
+    assert len({item for items in found.values() for item in items}) == 1
+
+
+@pytest.mark.parametrize(
+    ("ref", "repo", "code"),
+    [
+        ("", "pirlruc/containerdevops", 0),
+        ("", "pirlruc/caller", 1),
+        ("a" * 40, "pirlruc/caller", 0),
+        ("a" * 39, "pirlruc/caller", 1),
+        ("6.26.0", "pirlruc/caller", 0),
+        ("main", "pirlruc/caller", 1),
+        ("feature-x", "pirlruc/containerdevops", 1),
+    ],
+)
+def test_the_guard_refuses_a_branch(stub_docker: Path, ref: str, repo: str, code: int) -> None:
+    """Only a full commit SHA or a tag of this repository passes."""
+    gh = stub_docker / "bin" / "gh"
+    gh.write_text('#!/bin/sh\ncase "$*" in *git/ref/tags/6.26.0) exit 0 ;; esac\nexit 1\n')
+    gh.chmod(0o755)
+    script = guards()["container-scan.yml"][0]
+    assert run_step(stub_docker, script, SCRIPTS_REF=ref, REPO=repo)[0] == code
