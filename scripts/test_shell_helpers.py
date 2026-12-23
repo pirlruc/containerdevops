@@ -278,3 +278,68 @@ def test_published_digest_reads_every_tag_of_the_signed_package(work: Path) -> N
 def test_published_digest_fails_without_a_digest(work: Path, tags: str, digest: str) -> None:
     """Nothing to sign is an error, not a pass (CI-035)."""
     assert tag_digest(work, tags, digest).returncode == 1
+
+
+@pytest.mark.parametrize(("failures", "code", "pushes"), [(0, 0, 1), (2, 0, 3), (3, 1, 3)])
+def test_a_push_is_retried_a_bounded_number_of_times(work: Path, failures: int, code: int, pushes: int) -> None:
+    """A registry error passes on the third attempt, and a persistent one fails (CI-035)."""
+    (work / "bin" / "docker").write_text(
+        f'#!/bin/sh\necho "$*" >> "$LOG"\n[ "$(wc -l < "$LOG")" -gt {failures} ]\n'
+    )
+    result, log = run(work, "sh", str(SCRIPTS / "push-with-retry.sh"), "ghcr.io/x/y:z", PUSH_WAITS="0 0")
+    assert (result, log.splitlines()) == (code, ["push ghcr.io/x/y:z"] * pushes)
+
+
+LOCAL_STUB = """#!/bin/sh
+echo "$*" >> "$LOG"
+share=""
+for arg in "$@"; do
+	case "${arg}" in *:/work | *:/work:ro) share="${arg%%:/work*}" ;; esac
+done
+case "$*" in
+*dive-report.json*) printf '{"image":{"efficiencyScore":1}}' > "${share}/dive-report.json" ;;
+*goodwithtech/dockle*) printf '{"details":%s}' "${DOCKLE_DETAILS:-[]}" ;;
+*container-structure-test*) cat "${share}/structure-test.yml" >> "$LOG" ;;
+create*) echo c1 ;;
+export*) tar -cf - -T /dev/null ;;
+esac
+exit 0
+"""
+
+
+def local_check(work: Path, *options: str, **env: str) -> tuple[int, str]:
+    """Run check-container-local.sh with stubs only, and a config outside the repository."""
+    (work / "bin" / "docker").write_text(LOCAL_STUB)
+    (work / "config.yml").write_text("outside: true\n")
+    path = f"{work / 'bin'}:/usr/bin:/bin"
+    command = ("bash", str(SCRIPTS / "check-container-local.sh"), "--image", "x:1", "--skip-age")
+    dockerfile = ("--dockerfile", str(SCRIPTS.parent / "docker" / "ci-container" / "Dockerfile"))
+    return run(work, *command, *dockerfile, *options, PATH=path, XDG_CACHE_HOME=str(work / "cache"), **env)
+
+
+def test_the_local_check_hands_over_a_config_outside_the_repository(work: Path) -> None:
+    """Docker Desktop cannot mount every folder, so the config is copied to the cache folder."""
+    code, log = local_check(work, "--structure-test", str(work / "config.yml"), "--skip-scan")
+    assert code == 0, log
+    assert "outside: true" in log
+    assert not list((work / "cache" / "containerdevops-local").glob("share.*"))
+
+
+def test_the_local_check_fails_on_a_fatal_dockle_finding(work: Path) -> None:
+    """The build job blocks on dockle, so the local check does too (CI-008)."""
+    fatal = '[{"code":"CIS-DI-0009","level":"FATAL","title":"t","alerts":["a"]}]'
+    assert local_check(work, "--skip-scan")[0] == 0
+    assert local_check(work, "--skip-scan", DOCKLE_DETAILS=fatal)[0] == 1
+    assert local_check(work, "--skip-scan", "--advisory", DOCKLE_DETAILS=fatal)[0] == 0
+
+
+@pytest.mark.parametrize("options", ["", "--network host --dns 1.1.1.1"])
+def test_the_local_trivy_container_keeps_its_database(work: Path, options: str) -> None:
+    """The options reach the Trivy container only, and the database is in a volume."""
+    (work / "bin" / "curl").write_text("#!/bin/sh\nexit 1\n")
+    (work / "bin" / "curl").chmod(0o755)
+    log = local_check(work, CONTAINER_LOCAL_TRIVY_DOCKER_ARGS=options)[1]
+    trivy = next(line for line in log.splitlines() if "aquasec/trivy" in line)
+    assert "-v containerdevops-local-trivy:/root/.cache/trivy" in trivy
+    assert (f" {options} aquasec/trivy" in trivy) if options else ("--network" not in trivy)
+    assert not any("--network" in line for line in log.splitlines() if line != trivy)

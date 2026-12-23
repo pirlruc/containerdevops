@@ -505,7 +505,7 @@ jobs:
           tag="ci-run-${RUN_ID}-${suffix}"
           dest="ghcr.io/${OWNER}/${pkg}:${tag}"
           docker tag "${IMAGE_NAME}" "${dest}"
-          docker push "${dest}"
+          sh _containerdevops/scripts/push-with-retry.sh "${dest}"
           # Always emit a digest. RepoDigests[0] can omit the registry prefix.
           digest="$(docker image inspect "${dest}" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
             | awk -F@ -v p="ghcr.io/${OWNER}/${pkg}@" '$0 ~ p {print $2; exit}')"
