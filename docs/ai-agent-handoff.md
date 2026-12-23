@@ -27,8 +27,8 @@ Shared infra/secrets/supply-chain forward to
 | `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
 | `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
 | methodologies (links only; not a submodule) | tag **1.19.0** |
-| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.26.0` linux/amd64 `sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e`. Index `sha256:c930b5301738b840615277afd93ebdd0ea0ab58c19e8a593fa0644fa9d4bbfa8` |
-| `ghcr.io/pirlruc/ci-container` (debian) | `6.26.0-debian` linux/amd64 `sha256:b82747fda9c8290040d5ee5aa74e82349e740dbfb3f8e354a64cce734a0ea442`. Index `sha256:fe1dc7fb107b75bd1333506069d1991264ad43bb04b73c67f50b8d5928bb5cac` |
+| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.27.0` linux/amd64 `sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4`. Index `sha256:f1cb3958ed37bdeb2cad4c0f611077ccecb92971dd9d61dafdc0ee6ddc084953` |
+| `ghcr.io/pirlruc/ci-container` (debian) | `6.27.0-debian` linux/amd64 `sha256:2668c15376ea24096574a849caa8830e9359c2490aecdd7bfbca5618095a0312`. Index `sha256:9f41252b22017858bff442e2003fd9a97d16aaa2eedb3bf974a77a843088a068` |
 | commondevops (single pin, CI-034) | tag **v6.31.0** → `080d079a8e18be2ee4fb617e5204cc9a5368a6e1` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `common-image-guard`, `artifact-sweep`) |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.22.0` linux/amd64 digest `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` (OpenSSL 3.5.10) |
 | `CI_BASE` (ci-lint alpine) | `6.22.0-alpine` linux/amd64 digest `sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1` (OpenSSL 3.5.10) |
@@ -40,7 +40,7 @@ Shared infra/secrets/supply-chain forward to
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.2.3-debian` linux/amd64 `sha256:8e8a2958…` (2026-12-04) |
 | dive / CST donors | Image: dive from upstream commit `a998451` (2026-11-30), CST `v1.22.1`. Installer and local fallback: dive `v0.13.1`, CST `1.22.1`. Newest releases on 2026-12-23 |
 | Release (reusables) | **6.27.0** tagged. A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
-| Release (ci-container image) | **6.26.0** published on GHCR and Docker Hub, signed on GHCR (one `ci` user per variant; on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
+| Release (ci-container image) | **6.27.0** published on GHCR and Docker Hub, signed on GHCR (dive from an upstream commit; on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
 
