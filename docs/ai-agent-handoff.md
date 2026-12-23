@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.24.1**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.29.0** (`a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`). |
+| **Branch** | `main`. Release **6.27.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.31.0** (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -38,8 +38,8 @@ Shared infra/secrets/supply-chain forward to
 | `docker/login-action` | `4.8.0` → `8aa5831f…` |
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.2.3-debian` linux/amd64 `sha256:8e8a2958…` (2026-12-04) |
-| dive / CST donors | `v0.13.1` / `1.22.1` digests re-confirmed 2026-09-11 (no newer tags) |
-| Release (reusables) | **6.26.0** tagged. A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
+| dive / CST donors | Image: dive from upstream commit `a998451` (2026-11-30), CST `v1.22.1`. Installer and local fallback: dive `v0.13.1`, CST `1.22.1`. Newest releases on 2026-12-23 |
+| Release (reusables) | **6.27.0** tagged. A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
 | Release (ci-container image) | **6.26.0** published on GHCR and Docker Hub, signed on GHCR (one `ci` user per variant; on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
 
 ## Delivery status
@@ -121,7 +121,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - **Tag digest:** `docker buildx imagetools create` wraps a single-platform manifest in an index, so a tag and the scanned manifest have different digests. `container-publish` signs both since 6.20.0. The 6.19.0 image has a signature on the `linux/amd64` digest only.
 - **Scanner ignore files:** Trivy and Grype read `.trivyignore` and `.grype.yaml` from the working directory without a flag. Leaving the flag out does not disable them, so `scan-image.sh` passes an empty file. Grype rejects `/dev/null` as a config.
 - **Security workflow:** `containerdevops-security.yml` runs on Tuesdays and by dispatch only (CI-047). Dispatch it after a release that changes the rescan digests.
-- **Tuesday schedule:** The actor re-registration theory is disproven. A cron is late only after 24 hours past the window. No `schedule` event has landed since 2026-10-30. The 2026-10-27 `startup_failure` was missing `actions: read` on the SARIF jobs. That permission is on the caller now. Do not move the cron to force an event.
+- **Tuesday schedule:** The actor re-registration theory is disproven. A cron is late only after 24 hours past the window. Schedules arrive again: the 2026-12-22 run landed and was red on dockle (fixed in 6.26.0), and the artifact sweep ran on 2026-12-20. The 2026-10-27 `startup_failure` was missing `actions: read` on the SARIF jobs. That permission is on the caller now. Do not move the cron to force an event.
 - **Call concurrency:** the call-side group names `github.workflow` and `github.ref`. It does not use `github.run_id`. `check_concurrency_groups.py` from commondevops checks that on every pull request.
 - **Host tool PATH:** `install-container-tools.sh` installs into `$HOME/.local/bin` and appends that directory to `GITHUB_PATH`. A self-hosted runner does not put `~/.local/bin` on the default PATH, so a later step cannot see hadolint without that append.
 - **Release digest append:** `common-release-digests` in commondevops owns this. The local script is gone.
@@ -215,11 +215,16 @@ python3 .github/scaffold/scripts/issues-sync.py \
 - **KICS digest:** `KICS_IMAGE` in `container-iac.yml` is a workflow env pin. Dependabot
   docker watches `/docker/ci-container` only and cannot bump env-var digests. Refresh
   manually (CDO-WF-004-T3). The next check is part of each tool refresh.
-- **Donor ignorefile:** dive `v0.13.1` and CST `1.22.1` are rebuilt on Go
-  1.26.10 with `x/crypto` v0.57.0, `x/net` v0.60.0, `x/text` v0.42.0, and
-  `compress` v1.18.7. CST also pins containerd v1.7.33. `docker/cli` v29.2.0
-  does not compile. `docker/docker` has no fix. Those ignores expire
-  2027-01-02. A full local image build needs a GHCR token with `read:packages`.
+- **Donor ignorefile:** `docker/docker` has no fix, and CST `1.22.1` links it. Its
+  ignores expire 2027-01-02. dive is built from an upstream commit that dropped the
+  module; go back to a release tag when one has the change. The build fails when the
+  module returns. The module bumps of both tools are in the Dockerfiles. A full local
+  image build needs a GHCR token with `read:packages`.
+- **dive scores:** the commit in the image gives other efficiency scores than v0.13.1
+  (98.4% instead of 99.9% for one 886 MB image). `container-build` installs v0.13.1.
+- **scripts_ref check:** the step "Require an immutable scripts_ref (CI-034)" is copied
+  into each job, because it runs before the scripts exist. `test_workflow_steps.py`
+  keeps the copies equal and fails when a job has none.
 
 ## vcpkg binary cache images
 
@@ -239,12 +244,13 @@ workflows:
 
 ## Suggested next work
 
-1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** dive v0.13.1 and container-structure-test v1.22.1 are still the newest releases, and `github.com/docker/docker` has no fixed release. On 2026-12-31: rescan, then remove the entries or apply the one approved renewal (at most 14 days). That needs an image release, because the ignore file counts.
+1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** Only container-structure-test v1.22.1 is left. On 2026-12-31: rescan, then remove the entries, or apply the approved renewal (at most 14 days, all three CVEs, only without a fix). That needs an image release, because the ignore file counts.
 2. A release publishes `ci-container` only when `docker/ci-container/` changed since the last tag that has an image, and the ignore file counts (CDO-SCOPE-001, CDO-PUBSAFE-001). Workflow fixes get a tag.
 3. A change to a rescan entry or to the build's dockle inputs must keep both equal, or `check_rescan_parity` fails the pull request. After an image release, dispatch `containerdevops-security.yml` with `blocking: true` once.
 
 ## Recent history
 
+- 2026-12-23: **6.27.0** (ops wave 21) refuses a branch name as `scripts_ref` in every job, retries the handoff push, runs dockle in the local image check, and builds dive from an upstream commit without `docker/docker`. ci-container is republished.
 - 2026-12-22: **6.26.0** (ops wave 16) writes the `ci` user of the Alpine image once, drops the `DKL-LI-0002` exemption, gives the weekly rescan the dockle names of the build (the scheduled run of 2026-12-22 had failed on them), lists registry candidates with a read token, and pins commondevops v6.31.0. ci-container is republished.
 - 2026-12-22: **6.25.0** (ops wave 15) adds `container-registry-sweep` (list-only default) and the image guard, runs Grype in the local image check, passes every list entry to KICS, Compose and the platform check, and pins commondevops v6.30.0.
 - 2026-12-21: **6.24.1** (ops wave 12) pins commondevops v6.29.0. CI runs the suppression checker of the pin. The files in `scripts/` stay for the local check, because the scaffold runs them. CDO-SWEEP-001 proposes a sweep of old `ci-run-*` versions.
@@ -349,4 +355,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-22 — 6.26.0 published (ops wave 16; digests in docs); pins commondevops v6.31.0. Next: DOCKER-SEC-001 on 2026-12-31 (due 2027-01-02).*
+*Last updated: 2026-12-23 — 6.27.0 (ops wave 21); pins commondevops v6.31.0. Next: DOCKER-SEC-001 on 2026-12-31 (due 2027-01-02).*

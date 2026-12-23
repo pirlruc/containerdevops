@@ -5,6 +5,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [6.27.0] - 2026-12-23
+
+Image release: `ci-container` is republished, because `docker/ci-container/` changed.
+
+### Changed
+
+- **Every job that checks out `scripts_ref` refuses a branch name.** `container-compose-rescan`, `container-compose-smoke`, `container-devcontainer`, `container-iac`, `container-lint`, `container-published-rescan` and `container-scan` now run the check that `container-build`, `container-publish` and `container-registry-sweep` had. A full commit SHA and a tag of this repository pass. A caller that passes a branch name, or no `scripts_ref` from another repository, now fails before the checkout (CI-034, CDO-REFGUARD-001).
+- `ci-container` builds dive from upstream commit `a998451` (2026-11-30), which no longer links `github.com/docker/docker`. The scanner ignores and DOCKER-SEC-001 now cover container-structure-test only. The efficiency score of this dive can differ from v0.13.1, which `container-build` still installs (CDO-DOCKERMOD-001).
+- `check-container-local.sh` runs dockle with the script of the build job and fails on a FATAL finding. `DOCKLE_IGNORE` and `DOCKLE_ACCEPT_FILES` take the exemptions (CI-008, CDO-LOCALGATE-001).
+
+### Added
+
+- `container-build` tries the handoff push up to three times, with 15 and 30 seconds between the attempts, and fails after the last one (CI-035, CDO-PUSHRETRY-001).
+- `check-container-local.sh` keeps the Trivy database in the volume `containerdevops-local-trivy`, and `CONTAINER_LOCAL_TRIVY_DOCKER_ARGS` adds `docker run` options to the Trivy container (CDO-LOCALTRIVY-001).
+
+### Fixed
+
+- The fallback containers of `check-container-local.sh` get their files through `~/.cache/containerdevops-local`, so a worktree under `/tmp` and a structure-test config outside the repository work with Docker Desktop (CDO-LOCALGATE-001).
+- `docs/workflows.md` says that a job token cannot pull a private image through `container-compose-smoke`, and which token can (CDO-SMOKETOKEN-001).
+
 ## [6.26.0] - 2026-12-22
 
 Image release: `ci-container` is republished, because `docker/ci-container/` changed.

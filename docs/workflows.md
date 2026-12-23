@@ -225,7 +225,13 @@ Local tags skip login.
 | `none` | Disable all ignorefiles (for advisory posture scans that must not suppress findings). Trivy and Grype get an empty file, because both load `.trivyignore` and `.grype.yaml` from the working directory on their own. No other `.grype.yaml` setting applies either |
 
 Local parity: `bash scripts/check-container-local.sh --no-ignorefile` mirrors
-`ignorefile: none`.
+`ignorefile: none`. The script also runs dockle as the build does; pass the same
+exemptions in `DOCKLE_IGNORE` and `DOCKLE_ACCEPT_FILES`. When Trivy runs in its
+container, it keeps the database in the volume `containerdevops-local-trivy`
+(remove it with `docker volume rm containerdevops-local-trivy`), and
+`CONTAINER_LOCAL_TRIVY_DOCKER_ARGS` adds `docker run` options to that container
+only, for example `--network host` when the default network cannot resolve the
+database mirror.
 
 When a caller runs multiple scans in one workflow (blocking + posture, or distro
 variants), pass distinct `results_artifact` and `sarif_category` values so
@@ -529,6 +535,14 @@ pipeline must rename their `sarif_category` values to match the table above.
 Secrets: `scripts_token`, and `container_token` for a stack with private
 images. With `container_token` the job logs in to `container_registry` before
 it starts the stack. The token needs `read:packages`.
+
+Do not pass the caller's own `GITHUB_TOKEN` as `container_token`. A job token
+keeps the permissions of the job that uses it, and this job holds `contents: read`
+only. `docker login` succeeds, and the pull then fails with `denied`, also when
+the calling job holds `packages: read`. Pass a personal access token (classic,
+`read:packages`) or an app token that can read the package. The job can get
+`packages: read` only in a major release, because a caller that does not grant it
+stops with `startup_failure` (CI-031, CDO-SMOKEREAD-001).
 
 A failed run prints `docker compose ps`, the health-check output of each
 unhealthy container, and the last 100 log lines of each container. The job log

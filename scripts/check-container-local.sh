@@ -10,6 +10,7 @@
 # | trivy                     | trivy              | aquasec/trivy:0.77.0@sha256:6c905f47…   |
 # | dive                      | dive               | wagoodman/dive:v0.13.1@sha256:f1886e6c… (matches Dockerfile) |
 # | container-structure-test  | container-structure-test | ghcr.io/googlecontainertools/...:1.22.1@sha256:710da3ca… (matches Dockerfile) |
+# | dockle                    | never              | the image pinned in dockle-image.sh     |
 # | syft, grype               | installer pins only | install-container-tools.sh into ~/.cache/containerdevops-local/tools |
 #
 # Usage:
@@ -20,6 +21,12 @@
 #           container-scan.yml ignorefile=none),
 #           --size-class application|ci_toolchain (DOCKER-PERF-001 vs 002),
 #           --skip-age (skip DOCKER-BUILD-006 base-image age gate)
+# Env:      DOCKLE_IGNORE, DOCKLE_ACCEPT_FILES  the exemptions of dockle-image.sh.
+#           CONTAINER_LOCAL_TRIVY_DOCKER_ARGS  extra docker run options for the
+#           Trivy container only, for example "--network host" on a host engine
+#           whose containers cannot resolve the database mirror.
+# The Trivy container keeps its database in the volume containerdevops-local-trivy.
+# Remove it with: docker volume rm containerdevops-local-trivy
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -118,6 +125,14 @@ if ! command -v docker >/dev/null 2>&1; then
 	exit 1
 fi
 
+# Docker Desktop mounts only shared folders, and /tmp is not one of them. The
+# fallback containers get their files through this folder, so the checks work from
+# a worktree or with a config outside the repository.
+CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/containerdevops-local"
+mkdir -p "${CACHE_DIR}"
+SHARE="$(mktemp -d "${CACHE_DIR}/share.XXXXXX")"
+trap 'rm -rf "${SHARE}"' EXIT
+
 echo "==> hadolint (${HADOLINT_LEVEL})"
 if command -v hadolint >/dev/null 2>&1; then
 	hadolint --failure-threshold "${HADOLINT_LEVEL}" "${DOCKERFILE}"
@@ -146,10 +161,11 @@ if [[ -n "${STRUCTURE_TEST}" ]]; then
 	if command -v container-structure-test >/dev/null 2>&1; then
 		container-structure-test test --image "${IMAGE}" --config "${STRUCTURE_TEST}"
 	else
+		cp "${STRUCTURE_TEST}" "${SHARE}/structure-test.yml"
 		docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-			-v "${PWD}:/work:ro" -w /work \
+			-v "${SHARE}:/work:ro" -w /work \
 			ghcr.io/googlecontainertools/container-structure-test:1.22.1@sha256:710da3ca8ed29a42423315592f74f02df4e3d2ba19f1df7257bd481ea75ba5aa \
-			test --image "${IMAGE}" --config "${STRUCTURE_TEST}"
+			test --image "${IMAGE}" --config /work/structure-test.yml
 	fi
 fi
 
@@ -164,9 +180,9 @@ if command -v dive >/dev/null 2>&1; then
 	dive --ci --json "${DIVE_JSON}" "${IMAGE}"
 	dive_rc=$?
 else
-	# Mount the repo (not /tmp) so Docker Desktop file-sharing includes the JSON path.
+	DIVE_JSON="${SHARE}/dive-report.json"
 	docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-		-v "${ROOT}:/work" -w /work \
+		-v "${SHARE}:/work" -w /work \
 		wagoodman/dive:v0.13.1@sha256:f1886e6c32c094fc41a623c1989f5cb3e48aa766da5f0be233f911fc1d85ce10 \
 		--ci --json /work/dive-report.json "${IMAGE}"
 	dive_rc=$?
@@ -179,6 +195,17 @@ if [[ ! -f "${DIVE_JSON}" || ! -s "${DIVE_JSON}" ]]; then
 	fi
 else
 	bash "${ROOT}/scripts/check-image-efficiency.sh" "${MIN_EFF}" "${DIVE_JSON}"
+fi
+
+# The build job runs the same script (DOCKER-LINT-005). A FATAL finding fails.
+echo "==> dockle"
+if ! sh "${ROOT}/scripts/dockle-image.sh" "${IMAGE}"; then
+	if ((ADVISORY == 1)); then
+		echo "dockle findings (advisory — continuing)"
+	else
+		echo "dockle findings (blocking). Pass --advisory to continue." >&2
+		exit 1
+	fi
 fi
 
 if ((SKIP_SCAN == 0)); then
@@ -197,20 +224,19 @@ if ((SKIP_SCAN == 0)); then
 	if command -v trivy >/dev/null 2>&1; then
 		trivy image --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 "${IGNORE[@]}" "${IMAGE}"
 	else
-		# Resolve ignorefile paths inside the container mount at /work
 		DIGNORE=()
 		if [[ ${#IGNORE[@]} -gt 0 ]]; then
-			ig="${IGNORE[1]}"
-			if [[ "${ig}" == /* ]]; then
-				rel="${ig#"${PWD}"/}"
-				DIGNORE=(--ignorefile "/work/${rel}")
-			else
-				DIGNORE=(--ignorefile "/work/${ig}")
-			fi
+			ig="$(basename "${IGNORE[1]}")"
+			cp "${IGNORE[1]}" "${SHARE}/${ig}"
+			DIGNORE=(--ignorefile "/work/${ig}")
 		fi
+		TRIVY_ARGS=()
+		read -r -a TRIVY_ARGS <<<"${CONTAINER_LOCAL_TRIVY_DOCKER_ARGS:-}"
+		# The memory backend lets two runs share the volume.
 		docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-			-v "${PWD}:/work:ro" -w /work \
-			aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 \
+			-v containerdevops-local-trivy:/root/.cache/trivy \
+			-v "${SHARE}:/work:ro" -w /work "${TRIVY_ARGS[@]}" \
+			aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --cache-backend memory --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 \
 			"${DIGNORE[@]}" "${IMAGE}"
 	fi
 	trc=$?
