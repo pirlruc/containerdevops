@@ -16,8 +16,10 @@ and container-structure-test. Not a product runtime — no `HEALTHCHECK`.
 
 | Tag | Meaning |
 |-----|---------|
-| `6.26.0` / `6.26.0-alpine` | Alpine `sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e` |
-| `6.26.0-debian` | Debian `sha256:b82747fda9c8290040d5ee5aa74e82349e740dbfb3f8e354a64cce734a0ea442` |
+| `6.27.0` / `6.27.0-alpine` | Alpine `sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4` |
+| `6.27.0-debian` | Debian `sha256:2668c15376ea24096574a849caa8830e9359c2490aecdd7bfbca5618095a0312` |
+| `6.26.0` / `6.26.0-alpine` (previous) | Alpine `sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e` |
+| `6.26.0-debian` (previous) | Debian `sha256:b82747fda9c8290040d5ee5aa74e82349e740dbfb3f8e354a64cce734a0ea442` |
 | `6.19.0` / `6.19.0-alpine` (previous) | Alpine `sha256:cb4540445cf27257401b2796f0fa7be22522002dc62beedbd7e8b6785a70b45a` |
 | `6.19.0-debian` (previous) | Debian `sha256:2c72df925af3af8c2728c15d674ef139165cf69d8a36adef8da3e9172a88b4ea` |
 | `6.15.0` / `6.15.0-alpine` (previous) | Alpine `sha256:264d8b8711ed1d1c3e3fb39873c7fc4df92e73b44176cc1030dc3b31ec2a871c` |
@@ -68,7 +70,7 @@ If the package is private, authenticate with a PAT that has `read:packages`:
 echo "$CR_PAT" | docker login ghcr.io -u USERNAME --password-stdin
 docker pull ghcr.io/pirlruc/ci-container:6.19.0
 # or
-docker pull ghcr.io/pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
+docker pull ghcr.io/pirlruc/ci-container@sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4
 ```
 
 ## Use as a GitHub Actions job container
@@ -78,7 +80,7 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
+      image: ghcr.io/pirlruc/ci-container@sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -126,12 +128,12 @@ plain runner).
 ## Verify a publish
 
 ```bash
-docker pull ghcr.io/pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
+docker pull ghcr.io/pirlruc/ci-container@sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4
 
 cosign verify \
   --certificate-identity-regexp '^https://github.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/pirlruc/ci-container@sha256:65ba92465562fe57711c56a0b6937003c946f6bb4fd91d75f65a1247c0369b7e
+  ghcr.io/pirlruc/ci-container@sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4
 ```
 
 Signing runs only when the source repository is public (`sign: true`).
