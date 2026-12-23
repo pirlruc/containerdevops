@@ -11,7 +11,12 @@
 # kics-scan disable=b03a748a-542d-44f4-bb86-9199ab4fd2d5
 
 
-# dive v0.13.1 and container-structure-test v1.22.1 rebuilt on Go 1.27.
+# dive is built from upstream commit a998451 (2026-11-30). v0.13.1 is
+# still the newest release. That commit no longer links
+# github.com/docker/docker, so the binary needs no scanner ignore
+# (CDO-DOCKERMOD-001). Go back to a release tag when there is one. Its efficiency
+# score can differ from v0.13.1, which the hosted build job still installs.
+# container-structure-test v1.22.1 is rebuilt on Go 1.27.
 # docker/cli 29.2.1 is required by the current Trivy database. Static binaries,
 # so the Alpine variant copies the same artifacts.
 # The final stage is a literal digest (Scorecard Pinned-Dependencies). ci-lint 6.22.0
@@ -21,12 +26,13 @@ FROM dhi.io/golang:1.27-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978f
 WORKDIR /src
 RUN git init \
  && git remote add origin https://github.com/wagoodman/dive.git \
- && git fetch --depth 1 origin tag v0.13.1 \
+ && git fetch --depth 1 origin a998451ea66676a37ec7fe690e0256db0f839004 \
  && git checkout --detach FETCH_HEAD \
- && test "$(git rev-parse HEAD)" = "fe98c8a2eb08c443a36e3cc7568078909e298433" \
+ && test "$(git rev-parse HEAD)" = "a998451ea66676a37ec7fe690e0256db0f839004" \
  && cp go.mod /tmp/go.mod && cp go.sum /tmp/go.sum \
- && go get -modfile=/tmp/go.mod golang.org/x/crypto@v0.61.0 golang.org/x/net@v0.65.0 golang.org/x/text@v0.45.0 github.com/klauspost/compress@v1.20.5 github.com/docker/cli@v29.2.1+incompatible github.com/containerd/errdefs@v1.0.0 github.com/moby/moby/client@v0.2.2 github.com/moby/sys/atomicwriter@v0.1.0 \
- && CGO_ENABLED=0 go build -modfile=/tmp/go.mod -trimpath -ldflags="-s -w -X main.version=0.13.1" -o /out/dive . \
+ && go get -modfile=/tmp/go.mod golang.org/x/crypto@v0.61.0 golang.org/x/net@v0.65.0 golang.org/x/text@v0.45.0 github.com/klauspost/compress@v1.20.5 github.com/containerd/containerd/v2@v2.4.2 go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 github.com/go-jose/go-jose/v4@v4.1.6 \
+ && CGO_ENABLED=0 go build -modfile=/tmp/go.mod -trimpath -tags containers_image_openpgp,exclude_graphdriver_btrfs -ldflags="-s -w -X main.version=0.13.1-a998451" -o /out/dive ./cmd/dive \
+ && go version -m /out/dive >/tmp/dive.txt && ! grep -E 'github.com/docker/docker[[:space:]]' /tmp/dive.txt \
  && test -z "$(git status --porcelain)"
 
 FROM dhi.io/golang:1.27-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978fe86702beae0024cf0b243eb03bbd AS cst-build
