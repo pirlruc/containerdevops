@@ -2305,6 +2305,18 @@ milestones:
         - Otherwise renew the dates by at most 14 days (lint_exception_max_days) with the approval of the Engineering Lead
         guardrail_refs:
         - DOCKER-SEC-001
+      - id: CDO-DOCKERMOD-001-T2
+        status: open
+        title: Drop the key of DOCKER-SEC-001 before the guardrails 1.24.0 pin
+        instructions:
+          files:
+          - docs/guardrail-deviations.yml
+        verification:
+        - 'guardrails 1.24.0 accepts `key` only with `org_default` and `repo_value`, and `docker_module_no_fix` names no threshold: the entry has no `key`'
+        - The guardrails 1.24.0 `export_index.py --validate-deviations` accepts docs/guardrail-deviations.yml
+        guardrail_refs:
+        - CI-067
+        - DOCKER-SEC-001
     - id: CDO-SIGN-003
       status: done
       title: Sign the digest that a published tag resolves to
