@@ -22,7 +22,7 @@
 # The final stage is a literal digest (Scorecard Pinned-Dependencies). ci-lint 6.22.0
 # linux/amd64. Debian owns the unsuffixed tag.
 
-FROM dhi.io/golang:1.27-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978fe86702beae0024cf0b243eb03bbd AS dive-build
+FROM dhi.io/golang:1.27-debian13-dev@sha256:0086fc9b82bbd5bc909684fbda23dbdbd7240afbd31ad81a64f6ed8d325968ed AS dive-build
 WORKDIR /src
 RUN git init \
  && git remote add origin https://github.com/wagoodman/dive.git \
@@ -35,7 +35,7 @@ RUN git init \
  && go version -m /out/dive >/tmp/dive.txt && ! grep -E 'github.com/docker/docker[[:space:]]' /tmp/dive.txt \
  && test -z "$(git status --porcelain)"
 
-FROM dhi.io/golang:1.27-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978fe86702beae0024cf0b243eb03bbd AS cst-build
+FROM dhi.io/golang:1.27-debian13-dev@sha256:0086fc9b82bbd5bc909684fbda23dbdbd7240afbd31ad81a64f6ed8d325968ed AS cst-build
 WORKDIR /src
 RUN git init \
  && git remote add origin https://github.com/GoogleContainerTools/container-structure-test.git \
@@ -48,7 +48,7 @@ RUN git init \
  && test -z "$(git status --porcelain)"
 
 # ci-lint 6.22.0 linux/amd64. Pin the platform manifest, not the tag index.
-FROM ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3
+FROM ghcr.io/pirlruc/ci-lint@sha256:b8fe6f88d6d5bdc5e574e2125792a64adefa78e30d1955b2acd20e58aff6d77c
 
 LABEL org.opencontainers.image.title="ci-container" \
       org.opencontainers.image.description="Short-lived CI toolchain image for container jobs: ci-lint plus dive and container-structure-test. Debian 13 variant. Non-root 1000:1000, linux/amd64." \
