@@ -196,7 +196,10 @@ jobs:
   upload-scans:
     needs: [ops, supply-chain, iac]
     if: >-
-      ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' }}
+      ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' &&
+      (needs.ops.result == 'success' || needs.ops.result == 'failure') &&
+      (needs.supply-chain.result == 'success' || needs.supply-chain.result == 'failure') &&
+      (needs.iac.result == 'success' || needs.iac.result == 'failure') }}
     permissions:
       contents: read
       actions: read

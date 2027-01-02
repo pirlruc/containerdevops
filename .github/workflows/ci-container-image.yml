@@ -127,7 +127,8 @@ jobs:
   upload-scans:
     needs: pipeline
     if: >-
-      ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' }}
+      ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' &&
+      (needs.pipeline.result == 'success' || needs.pipeline.result == 'failure') }}
     permissions:
       contents: read
       actions: read
