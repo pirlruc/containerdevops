@@ -33,13 +33,13 @@ on:
         type: boolean
         default: false
       ci_base_debian:
-        description: Digest-pinned ci-lint 6.22.0 Debian ref for FROM (CI-026)
+        description: Digest-pinned ci-lint 6.36.0 Debian ref for FROM (CI-026)
         type: string
-        default: "ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3"
+        default: "ghcr.io/pirlruc/ci-lint@sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4"
       ci_base_alpine:
-        description: Digest-pinned ci-lint 6.22.0-alpine ref for FROM (CI-026)
+        description: Digest-pinned ci-lint 6.36.0-alpine ref for FROM (CI-026)
         type: string
-        default: "ghcr.io/pirlruc/ci-lint@sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1"
+        default: "ghcr.io/pirlruc/ci-lint@sha256:5c3cfa43e546d8b810bb6b0da7796c982cb4773ffbc9c7b7c548cc61990c3283"
 
 concurrency:
   group: ci-container-image-${{ github.workflow }}-${{ github.ref }}
