@@ -4634,7 +4634,7 @@ milestones:
         In the context of moving the shared workflow repositories to the
         NjordLabs organisation under Apache-2.0, facing callers that must keep
         working before and after the move, we decided to ship the licence, the
-        runner input, the optional Docker Hub push and owner-independent guards
+        runner input, the guarded Docker Hub push and owner-independent guards
         now, and to keep the owner rewrite on a local branch until the transfer,
         to achieve a move that changes no caller's result, accepting one more
         release after the transfer.
@@ -4643,11 +4643,11 @@ milestones:
           The repository is MIT, its reusable jobs fix the runner label, Docker
           Hub is pushed whenever the image workflows run, and 12 guards compare
           github.repository with the old owner and name.
-        goal: The licence is Apache-2.0 with a NOTICE, every reusable job takes runs_on, Docker Hub is opt-in, the guards do not name the owner, and a local branch holds the owner rewrite.
+        goal: The licence is Apache-2.0 with a NOTICE, every reusable job takes runs_on, Docker Hub is skipped without its secrets, the guards do not name the owner, and a local branch holds the owner rewrite.
       acceptance_criteria:
       - LICENSE is the verbatim Apache License 2.0 and NOTICE names the holder and the vendored copies
       - Every reusable Linux job reads runs_on with the default ubuntu-24.04
-      - The image workflows push to Docker Hub only when DOCKERHUB_PUBLISH is true
+      - The image workflows skip Docker Hub without its secrets or when DOCKERHUB_PUBLISH is false, and push as before otherwise
       - No guard compares github.repository with a literal owner
       guardrail_refs:
       - SC-LIC-003
@@ -4680,13 +4680,14 @@ milestones:
         - CI-018
       - id: CDO-NJORD-001-T3
         status: open
-        title: Push to Docker Hub only when DOCKERHUB_PUBLISH is true
+        title: Push to Docker Hub only with its secrets and unless DOCKERHUB_PUBLISH is false
         instructions:
           files:
           - .github/workflows/ci-container-image.yml
           - .github/workflows/hub-description.yml
         verification:
-        - Without the variable no job logs in to Docker Hub
+        - With DOCKERHUB_PUBLISH false or without the Docker Hub secrets no job logs in to Docker Hub, and nothing fails
+        - With the variable unset and the secrets set, the images are pushed as before
         guardrail_refs:
         - REL-PUB-002
       - id: CDO-NJORD-001-T4
