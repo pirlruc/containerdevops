@@ -4520,6 +4520,22 @@ milestones:
         - CI-034
         - CI-071
         - REL-PUB-007
+      - id: CDO-PIN-020-T4
+        status: done
+        title: Write the 6.28.0 ci-container digests back
+        description: >-
+          The release run published ci-container 6.28.0 after the tag, so the
+          package docs and the handoff still named the 6.27.0 digests.
+        instructions:
+          files:
+          - docs/docker-hub.md
+          - docs/github-packages.md
+          - docs/ai-agent-handoff.md
+        verification:
+        - The linux/amd64 and index digests equal those in the notes of release 6.28.0
+        - cosign verify of both 6.28.0 indexes passes
+        guardrail_refs:
+        - CI-062
     - id: CDO-AUDIT22-001
       status: open
       title: Fix the verified findings of the 2026-12-27 audit

@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- The package docs and the handoff pin the `ci-container` 6.28.0 digests (CDO-PIN-020-T4, CI-062).
+
 ## [6.28.0] - 2027-01-02
 
 Image release: `ci-container` is republished, because `docker/ci-container/` changed.

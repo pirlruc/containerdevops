@@ -27,8 +27,8 @@ Shared infra/secrets/supply-chain forward to
 | `docs/guardrails` | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` |
 | `.github/scaffold` | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408` |
 | methodologies (links only; not a submodule) | tag **1.19.0** |
-| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.27.0` linux/amd64 `sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4`. Index `sha256:f1cb3958ed37bdeb2cad4c0f611077ccecb92971dd9d61dafdc0ee6ddc084953` |
-| `ghcr.io/pirlruc/ci-container` (debian) | `6.27.0-debian` linux/amd64 `sha256:2668c15376ea24096574a849caa8830e9359c2490aecdd7bfbca5618095a0312`. Index `sha256:9f41252b22017858bff442e2003fd9a97d16aaa2eedb3bf974a77a843088a068` |
+| `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.28.0` linux/amd64 `sha256:78c940dd1ec9147fbce7afe5c1f3437ea68386f4c68f6cfd536c1a5b5af5767b`. Index `sha256:ca3630b729b139ca58f3fc85bed89c37275c175cd0c4c3d3e296e4bbc875f3b3` |
+| `ghcr.io/pirlruc/ci-container` (debian) | `6.28.0-debian` linux/amd64 `sha256:98bc39527c1ff19b053b5583543d942c513291a9fe2ac25c4e83c8712f99efcc`. Index `sha256:cf84ceb7ca1099989bddc2e4cce1458ade438aa83d32233b424dcf14dfe4328c` |
 | commondevops (single pin, CI-034) | tag **v6.36.1** → `2773fc57e3d6676584008f00a633f1a1950cedda`. Move it with `bump_pins.sh` of the ops wave 22 tools, which also re-vendors the suppression checker |
 | `CI_BASE` (ci-lint debian, unsuffixed) | `6.36.0` linux/amd64 digest `sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4`. Also in `container-lint.yml` and `lint-dependabot` |
 | `CI_BASE` (ci-lint alpine) | `6.36.0-alpine` linux/amd64 digest `sha256:5c3cfa43e546d8b810bb6b0da7796c982cb4773ffbc9c7b7c548cc61990c3283` |
@@ -40,7 +40,7 @@ Shared infra/secrets/supply-chain forward to
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.2.3-debian` linux/amd64 `sha256:8e8a2958…` (2026-12-04) |
 | dive / CST donors | Image: dive from upstream commit `a998451` (2026-11-30), CST `v1.22.1`. Installer and local fallback: dive `v0.13.1`, CST `1.22.1`. Newest releases on 2026-12-23 |
 | Release (reusables) | **6.28.0** tagged. A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
-| Release (ci-container image) | **6.28.0** published by the release run on ci-lint 6.36.0 (the digests follow in a write-back); 6.27.0 was on ci-lint 6.22.0 + Go 1.27.5. Signed on GHCR; rescans verify signatures. Alpine owns the unsuffixed tag. |
+| Release (ci-container image) | **6.28.0** published by the release run on ci-lint 6.36.0, digests written back (CDO-PIN-020-T4); 6.27.0 was on ci-lint 6.22.0 + Go 1.27.5. Signed on GHCR; rescans verify signatures. Alpine owns the unsuffixed tag. |
 
 ## Delivery status
 
@@ -252,6 +252,7 @@ workflows:
 
 ## Recent history
 
+- 2027-01-02: the 6.28.0 `ci-container` digests are written back to the package docs (CDO-PIN-020-T4, CI-062). `cosign verify` of both indexes passed.
 - Unreleased 6.28.0 (`feature-wave22`, ops wave 22): Apache-2.0, `runs_on` everywhere, the audit fixes, `sign_private`, `build_secrets`, pins guardrails 1.25.3, scaffold 1.25.4 and commondevops v6.36.1, ci-lint 6.36.0, scan upload to DefectDojo and the deviation report through commondevops (CDO-PIN-020-T3). Dependabot pull request 427 is replaced and can be closed after the merge. None of it has run on GitHub yet.
 - 2026-12-23: **6.27.0** (ops wave 21) refuses a branch name as `scripts_ref` in every job, retries the handoff push, runs dockle in the local image check, and builds dive from an upstream commit without `docker/docker`. ci-container is republished.
 - 2026-12-22: **6.26.0** (ops wave 16) writes the `ci` user of the Alpine image once, drops the `DKL-LI-0002` exemption, gives the weekly rescan the dockle names of the build (the scheduled run of 2026-12-22 had failed on them), lists registry candidates with a read token, and pins commondevops v6.31.0. ci-container is republished.
