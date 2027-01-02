@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - `container-image-pipeline` has `sign_private`, off by default. With it, a private repository signs with cosign keyless and does not attest. A keyless signature writes the repository name to the public Rekor log. A public repository is signed and attested as before (CDO-PRIVPUB-001).
 - `container-publish` has `attest`, on by default: `false` keeps the cosign signature without the GitHub attestation. `container-image-pipeline` has `upload_sarif` and passes it to each scan (CDO-PRIVPUB-001).
 
+### Fixed
+
+- A publish from an organization no longer warns about an artifact storage record. The attest steps do not create one, and there is no input for it (CDO-STORAGEREC-001).
+
 ### Changed
 
 - DOCKER-SEC-001 is renewed to 2027-01-16 for container-structure-test v1.22.1 only. A scan of the 2027-01-01 rebuilds without an ignore file found CVE-2026-41567, CVE-2026-42306 and CVE-2026-92543 in that binary and nothing else; `github.com/docker/docker` still has no fixed release. The entry no longer has a `key`, which guardrails 1.24.0 accepts only with `org_default` and `repo_value` (CDO-DOCKERMOD-001).

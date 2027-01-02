@@ -4340,7 +4340,7 @@ milestones:
             - A fixture script that fails makes the job fail for that reason
             - A call without the input behaves as before
     - id: CDO-STORAGEREC-001
-      status: open
+      status: done
       title: Publish from an organization without a storage record warning
       overview:
         problem: '`container-publish.yml` attests an image with `push-to-registry: true`. For a
@@ -4354,15 +4354,13 @@ milestones:
         goal: A publish from an organization has no warning, and a caller that does not want the
           record sees no change.
       decision: In the context of images that an organization publishes, facing a warning about
-        a record that the job may not write, we decided to pass `create-storage-record` as an input
-        with the default false, to achieve a run without warnings and without a new permission for
-        callers, accepting that the linked artifacts page of the organization stays empty unless
-        a caller turns it on.
+        a record that the job may not write, we decided to set `create-storage-record` to false
+        on each attest step without an input, to achieve a run without warnings and without a new
+        permission for callers, accepting that the linked artifacts page of the organization stays
+        empty.
       acceptance_criteria:
-        - '`container-publish.yml` has an input for the storage record with the default false, and
-          passes it to each attest step'
-        - 'The documentation says that the value true needs `artifact-metadata: write` in the calling
-          job'
+        - 'Each attest step with `push-to-registry: true` sets `create-storage-record: false`'
+        - The publish job asks for no new permission, so callers see no change
         - A publish from an organization has no storage record warning, and the attestation still
           passes `gh attestation verify`
       guardrail_refs:
@@ -4370,16 +4368,19 @@ milestones:
         - CI-053
       tasks:
         - id: CDO-STORAGEREC-001-T1
-          status: open
-          title: Add an input for the storage record
+          status: done
+          title: Turn the storage record off in each attest step
+          description: >-
+            Both attest steps set `create-storage-record: false`, and no input changes it. A
+            record needs `artifact-metadata: write` on the publish job, and GitHub would refuse
+            the run of every caller that does not grant it.
           instructions:
             files:
               - .github/workflows/container-publish.yml
-              - .github/workflows/container-image-pipeline.yml
-              - README.md
-              - tests/
+              - scripts/test_publish_signing.py
           verification:
-            - 'A test checks that each attest step with `push-to-registry: true` sets `create-storage-record`'
+            - 'test_no_attestation_asks_for_a_storage_record finds `create-storage-record: false`
+              on both attest steps with `push-to-registry: true`'
             - A publish from an organization has no annotation about a storage record
             - A publish from a personal account gives the same result as before
     - id: CDO-VOLPROOF-001
