@@ -155,3 +155,46 @@ def test_the_pipeline_passes_upload_sarif_to_each_scan() -> None:
     scans = [body for body in data["jobs"].values() if str(body.get("uses", "")).endswith("container-scan.yml")]
     assert len(scans) == 4
     assert all(body["with"]["upload_sarif"] == "${{ inputs.upload_sarif }}" for body in scans)
+
+
+def pipeline() -> dict[Any, Any]:
+    """Return the parsed image pipeline."""
+    text = (WORKFLOWS / "container-image-pipeline.yml").read_text(encoding="utf-8")
+    return dict(yaml.safe_load(text))
+
+
+def expression(value: str, public: bool, sign_private: bool) -> bool:
+    """Evaluate a ``sign`` or ``attest`` expression of the pipeline."""
+    text = str(value).removeprefix("${{").removesuffix("}}").strip()
+    text = text.replace("needs.settings.outputs.public == 'true'", str(public))
+    text = text.replace("inputs.sign_private", str(sign_private)).replace("||", "or")
+    assert set(text.split()) <= {"True", "False", "or"}, value
+    return "True" in text.split()
+
+
+@pytest.mark.parametrize("job", ["publish", "publish-alpine"])
+@pytest.mark.parametrize(
+    ("public", "sign_private", "sign", "attest"),
+    [
+        (True, False, True, True),
+        (True, True, True, True),
+        (False, False, False, False),
+        (False, True, True, False),
+    ],
+)
+def test_the_pipeline_signs_a_private_image_only_on_request(
+    job: str, public: bool, sign_private: bool, sign: bool, attest: bool
+) -> None:
+    """A private repository signs with ``sign_private`` and never attests (SC-SIGN-001)."""
+    inputs = pipeline()["jobs"][job]["with"]
+    assert expression(inputs["sign"], public, sign_private) is sign
+    assert expression(inputs["attest"], public, sign_private) is attest
+
+
+def test_sign_private_is_off_and_names_the_public_log() -> None:
+    """A keyless signature writes the repository name to Rekor, so the caller has to ask."""
+    item = pipeline()[True]["workflow_call"]["inputs"]["sign_private"]
+    assert item["type"] == "boolean"
+    assert item["default"] is False
+    assert "repository name" in item["description"]
+    assert "Rekor" in item["description"]

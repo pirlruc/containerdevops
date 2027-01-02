@@ -461,14 +461,24 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 | `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
 | `upload_sarif` | `true` | Passed to each scan. `false` for a repository without code scanning. |
+| `sign_private` | `false` | Sign the images of a private repository, without an attestation. It writes the repository name to the public Rekor log, see Signature below. |
 | `release_paths` | `""` | Paths of the image, one per line. A release publishes only when one of them changed since the last tag that has every variant in the registry. Empty publishes on every release. |
 | `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
 
 ### Signature
 
-The images of a public repository are signed. The visibility comes from the API,
-because a `schedule` event has no `github.event.repository`. A direct caller of
-`container-publish.yml` that runs on a schedule cannot use that field for `sign`.
+The images of a public repository are signed and attested. The visibility comes
+from the API, because a `schedule` event has no `github.event.repository`. A
+direct caller of `container-publish.yml` that runs on a schedule cannot use that
+field for `sign`.
+
+A private or internal repository is not signed unless the caller passes
+`sign_private: true`. A keyless signature writes the repository name and the
+workflow to the public Rekor transparency log, and the entry stays there. With
+`sign_private`, the job signs with cosign and checks the signature. It does not
+attest. A rescan of that image leaves the attestation check off:
+`verify_signature: true` of container-published-rescan.yml needs both, and
+container-compose-rescan.yml takes `verify_attestation: false`.
 
 ### One service image
 

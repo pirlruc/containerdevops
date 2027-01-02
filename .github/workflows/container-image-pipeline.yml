@@ -183,6 +183,15 @@ on:
         required: false
         type: boolean
         default: true
+      sign_private:
+        description: >-
+          Sign the images of a private repository with cosign keyless, without an
+          attestation. A keyless signature writes the repository name to the
+          public Rekor log, so the default keeps a private image unsigned. A
+          public repository is signed and attested with either value.
+        required: false
+        type: boolean
+        default: false
     secrets:
       checkout_token:
         required: false
@@ -630,7 +639,8 @@ jobs:
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
       structure_test_config: ${{ inputs.structure_test_config }}
-      sign: ${{ needs.settings.outputs.public == 'true' }}
+      sign: ${{ needs.settings.outputs.public == 'true' || inputs.sign_private }}
+      attest: ${{ needs.settings.outputs.public == 'true' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest
@@ -678,7 +688,8 @@ jobs:
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
       structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
-      sign: ${{ needs.settings.outputs.public == 'true' }}
+      sign: ${{ needs.settings.outputs.public == 'true' || inputs.sign_private }}
+      attest: ${{ needs.settings.outputs.public == 'true' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest

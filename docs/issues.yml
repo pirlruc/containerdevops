@@ -4164,7 +4164,7 @@ milestones:
             - A fixture with two platforms publishes one index with both digests
             - A fixture without the input gives the same result as before
     - id: CDO-PRIVPUB-001
-      status: open
+      status: done
       title: Publish from a private repository without warnings and with a signature
       overview:
         problem: Two settings assume a public repository. `container-publish.yml` joins the cosign
@@ -4192,7 +4192,7 @@ milestones:
         - CI-053
       tasks:
         - id: CDO-PRIVPUB-001-T1
-          status: open
+          status: done
           title: Add attest to container-publish and upload_sarif to the pipeline
           instructions:
             files:
@@ -4202,6 +4202,8 @@ milestones:
           verification:
             - A run in a private repository publishes a signed image and has no annotation
             - A run in a public repository gives the same result as before
+            - 'A test checks that the pipeline signs a private image only with `sign_private`, and
+              never attests it'
     - id: CDO-PUBSECRET-001
       status: open
       title: Accept build secrets in container-publish and container-compose-smoke
