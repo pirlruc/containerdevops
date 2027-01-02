@@ -70,6 +70,14 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       checkout_token:
         description: Token to read pirlruc/commondevops (nested reusables)
@@ -103,6 +111,10 @@ on:
       runner_image:
         type: string
         default: ""
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -117,7 +129,7 @@ env:
 
 jobs:
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -283,6 +295,7 @@ jobs:
       packages: read
     uses: pirlruc/commondevops/.github/workflows/common-infra-lint.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
       shell_scripts: ${{ inputs.shell_scripts }}
@@ -303,6 +316,7 @@ jobs:
       packages: read
     uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       blocking: ${{ inputs.blocking }}
       working_directory: ${{ inputs.working_directory }}
       scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0

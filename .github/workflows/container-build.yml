@@ -129,6 +129,14 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     outputs:
       image_ref:
         description: "pkg@sha256:… without registry/owner; callers prepend ghcr.io/<owner>/"
@@ -196,6 +204,10 @@ on:
       image_max_size_mb:
         type: string
         default: ""
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -215,7 +227,7 @@ env:
 jobs:
   build:
     # Build/publish stay on plain runner (no container:) — needs buildx/docker.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
       contents: read

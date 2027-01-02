@@ -81,6 +81,14 @@ on:
         required: false
         type: boolean
         default: true
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       ghcr_token:
         description: Optional PAT with read:packages when pulling a private GHCR image; defaults to github.token
@@ -132,6 +140,10 @@ on:
       upload_sarif:
         type: boolean
         default: true
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -145,7 +157,7 @@ jobs:
   probe:
     # CI-024
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -184,7 +196,7 @@ jobs:
   verify:
     needs: probe
     if: ${{ !cancelled() && needs.probe.result == 'success' && inputs.verify_signature && needs.probe.outputs.present == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -242,7 +254,7 @@ jobs:
   dockle:
     needs: probe
     if: ${{ !cancelled() && needs.probe.result == 'success' && inputs.run_dockle && needs.probe.outputs.present == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -316,6 +328,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       image: ${{ inputs.image }}
       ignorefile: ${{ inputs.ignorefile }}
       pkg_types: ${{ inputs.pkg_types }}

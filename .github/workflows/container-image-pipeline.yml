@@ -170,6 +170,14 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       checkout_token:
         required: false
@@ -193,7 +201,7 @@ jobs:
   # Exactly one variant writes the unsuffixed tag. With none, the release has a tag
   # that does not exist. With two, the last publish wins.
   settings:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -348,6 +356,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-lint.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       dockerfile: ${{ inputs.dockerfile }}
       working_directory: .
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -371,6 +380,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-lint.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       dockerfile: ${{ inputs.dockerfile_alpine }}
       working_directory: .
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -396,6 +406,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile }}
       image_name: ${{ inputs.image_name }}:ci-debian
@@ -437,6 +448,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile_alpine }}
       image_name: ${{ inputs.image_name }}:ci-alpine
@@ -478,6 +490,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}
       sarif_category: trivy-image-${{ inputs.image_name }}
@@ -502,6 +515,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}-alpine
       sarif_category: trivy-image-${{ inputs.image_name }}-alpine
@@ -525,6 +539,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}
       sarif_category: trivy-posture-${{ inputs.image_name }}
@@ -550,6 +565,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}-alpine
       sarif_category: trivy-posture-${{ inputs.image_name }}-alpine
@@ -574,6 +590,7 @@ jobs:
       attestations: write
     uses: ./.github/workflows/container-publish.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile }}
       image_name: ${{ inputs.image_name }}
@@ -621,6 +638,7 @@ jobs:
       attestations: write
     uses: ./.github/workflows/container-publish.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile_alpine }}
       image_name: ${{ inputs.image_name }}
@@ -668,6 +686,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       package: ${{ needs.build.outputs.handoff_package }}
       tag: ${{ needs.build.outputs.handoff_tag }}
 
@@ -684,6 +703,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       package: ${{ needs.build-alpine.outputs.handoff_package }}
       tag: ${{ needs.build-alpine.outputs.handoff_tag }}
 

@@ -23,7 +23,7 @@ of `blocking` (CI-022 / CI-035).
 | Input | Required | Meaning |
 |-------|----------|---------|
 | `scripts_ref` | Cross-repo callers | Commit SHA or tag matching the `uses: …@pin` (CI-034). `container-build` and `container-publish` reject a branch name. Same-repo `workflow_dispatch` falls back to `github.sha`. Do **not** use `github.workflow_sha` (that is the caller’s workflow). Empty `scripts_ref` on a cross-repo caller fails closed. |
-| `runs_on` | No | JSON value for `runs-on` on `container-iac` and `container-compose-smoke`. The default is `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. |
+| `runs_on` | No | JSON value for `runs-on` on every reusable workflow, with the default `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. `container-image-pipeline` passes it to each workflow that it calls, except `common-release-digests`, which has no such input at the pinned commondevops and stays hosted. |
 
 Reusable jobs sparse-checkout this repository into `_containerdevops` for
 `scripts/` (install helpers + vendored `docker.profile.thresholds.yml`).

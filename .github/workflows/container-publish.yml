@@ -146,6 +146,14 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       DOCKERHUB_USERNAME:
         required: false
@@ -164,7 +172,7 @@ on:
           Optional packages:read token to prefetch private GHCR bases before push login.
           Prefer package Actions access so github.token can pull; otherwise pass a PAT.
         required: false
-  # workflow_dispatch capped at 10 inputs (GitHub limit); full surface is workflow_call.
+  # workflow_dispatch offers the main inputs only; full surface is workflow_call.
   workflow_dispatch:
     inputs:
       context:
@@ -197,6 +205,10 @@ on:
       verify_platforms:
         type: boolean
         default: true
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -224,7 +236,7 @@ jobs:
   publish:
     # CI-024: publish/sign need registry secrets and id-token
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 60
     environment: ${{ inputs.environment }}
     permissions:

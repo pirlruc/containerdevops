@@ -83,6 +83,14 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       ghcr_token:
         description: PAT with read:packages for private GHCR images of another owner; defaults to github.token
@@ -142,6 +150,10 @@ on:
       scripts_ref:
         type: string
         default: ""
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -155,7 +167,7 @@ jobs:
   images:
     # CI-024
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: ${{ inputs.timeout_minutes }}
     permissions:
       contents: read
@@ -303,7 +315,7 @@ jobs:
   upload-sarif:
     needs: images
     if: ${{ !cancelled() && needs.images.result != 'skipped' && needs.images.outputs.artifact != '' && inputs.upload_sarif && inputs.run_scan }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       actions: read
