@@ -115,3 +115,11 @@ def test_the_summary_names_the_signer_workflow_of_the_job(publish_workspace: Pat
         "gh attestation verify oci://ghcr.io/o/i@sha256:1 --repo ExampleOrg/app "
         "--signer-workflow NjordLabs/containerdevops/.github/workflows/container-publish.yml"
     ) in summary.read_text()
+
+
+def test_no_attestation_asks_for_a_storage_record() -> None:
+    """The record needs ``artifact-metadata: write``, which this job cannot ask of every caller."""
+    pushed = [step for step in publish_steps() if step.get("with", {}).get("push-to-registry")]
+    assert len(pushed) == 2
+    for item in pushed:
+        assert item["with"]["create-storage-record"] is False

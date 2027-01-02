@@ -558,6 +558,8 @@ jobs:
           subject-name: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+          # An organisation would warn: the job has no artifact-metadata: write.
+          create-storage-record: false
 
       - name: Attest provenance of the published tags
         if: >-
@@ -568,6 +570,8 @@ jobs:
           subject-name: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
           subject-digest: ${{ steps.tags.outputs.digest }}
           push-to-registry: true
+          # An organisation would warn: the job has no artifact-metadata: write.
+          create-storage-record: false
 
       - name: Verify provenance
         if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
