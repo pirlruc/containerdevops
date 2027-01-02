@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
-- After a failed advisory build (`blocking: false`), `container-image-pipeline` starts no scan on an empty image reference, and `container-build` reports `the build of <image> failed, so nothing was scanned` as an error annotation (CDO-SCANREF-001).
+- After a failed advisory build (`blocking: false`), `container-image-pipeline` starts no scan on an empty image reference, and `container-build` reports `the build of <image> failed, so nothing was scanned` as an error annotation and fails the build job. Before, the run failed only on the scans' `invalid reference format` (CDO-SCANREF-001).
 
 ### Changed
 

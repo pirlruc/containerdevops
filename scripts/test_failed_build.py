@@ -17,10 +17,10 @@ def jobs(workflow: str) -> dict[str, Any]:
 
 
 def test_a_failed_advisory_build_is_an_error_annotation(tmp_path: Path) -> None:
-    """The annotation names the image, and the job keeps its advisory result."""
+    """The annotation names the image, and the job fails: no image is no advisory finding."""
     script = step("container-build.yml", "build", REPORT)
     code, output = run_step(tmp_path, script, IMAGE_NAME="ci-x:ci-debian")
-    assert code == 0, output
+    assert code == 1, output
     assert "::error::the build of ci-x:ci-debian failed, so nothing was scanned" in output.splitlines()
 
 

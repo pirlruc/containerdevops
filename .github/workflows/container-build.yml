@@ -495,13 +495,16 @@ jobs:
           bash _containerdevops/scripts/gate-aggregate.sh \
             build="${BUILD}" age="${AGE}" cst="${CST}" size="${SIZE}" dive="${DIVE}" scan="${SCAN}" dockle="${DOCKLE}"
 
-      # An advisory build that failed leaves the job successful and pushes no
-      # image, so the caller gets no digest. Say it here: a scan cannot.
+      # Advisory mode keeps gate findings from failing the job, but a build that
+      # failed pushed no image, so the caller gets no digest and nothing can be
+      # scanned. That is no finding: fail the job and say why (CI-035).
       - name: Report a failed advisory build
         if: env.ADVISORY == 'true' && steps.build.outcome == 'failure'
         env:
           IMAGE_NAME: ${{ inputs.image_name }}
-        run: echo "::error::the build of ${IMAGE_NAME} failed, so nothing was scanned"
+        run: |
+          echo "::error::the build of ${IMAGE_NAME} failed, so nothing was scanned"
+          exit 1
 
       - name: Push ephemeral GHCR handoff
         id: handoff

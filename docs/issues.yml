@@ -4554,11 +4554,12 @@ milestones:
       decision: >-
         In the context of advisory runs of the image pipeline, facing scans that
         start after a build that pushed nothing, we decided to report the failure
-        in the build job and to skip the scans on an empty digest, to achieve one
-        error that names the cause, accepting that an advisory run with a failed
-        build ends successful.
+        in the build job, fail that job, and skip the scans on an empty digest, to
+        achieve one error that names the cause, accepting that advisory mode no
+        longer keeps a run green when its build fails (only gate findings stay
+        advisory).
       acceptance_criteria:
-      - The build job writes the error annotation for a failed advisory build
+      - The build job writes the error annotation for a failed advisory build and fails
       - Each scan job of the pipeline needs a digest of its build
       guardrail_refs:
       - CI-035
@@ -4567,8 +4568,8 @@ milestones:
         status: done
         title: Report the failed advisory build and skip the scans without a digest
         resolution: >-
-          container-build.yml writes the error annotation, and the scan jobs of
-          container-image-pipeline.yml need a digest. scripts/test_failed_build.py
+          container-build.yml writes the error annotation and fails the build job,
+          and the scan jobs of container-image-pipeline.yml need a digest. scripts/test_failed_build.py
           failed before the change.
         instructions:
           files:
