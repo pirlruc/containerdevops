@@ -388,6 +388,9 @@ attests two digests on GHCR: the scanned manifest, and the index that the tags
 resolve to. A retag creates that index, so its digest differs. `cosign verify`
 then works on a tag and on both digests. The certificate identity is
 `container-publish.yml` of this repository, not a workflow of the caller.
+A failed sign, attest or verify step fails the job, whatever `blocking` is, and
+so does a failed platform check when `verify_platforms` is true. `blocking` of
+`container-publish.yml` covers the build step only.
 Images published before 6.20.0 have a signature on the manifest digest only.
 Docker Hub copies have none.
 
