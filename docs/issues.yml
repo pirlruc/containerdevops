@@ -4585,7 +4585,7 @@ milestones:
         guardrail_refs:
         - CI-022
       - id: CDO-AUDIT22-001-T6
-        status: open
+        status: done
         title: Use one registry key for Docker Hub and stop retrying client errors
         instructions:
           files:
