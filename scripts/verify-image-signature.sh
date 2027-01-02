@@ -25,13 +25,25 @@ esac
 # An argument is visible in the process list, so the token goes in a config
 # file that only this user can read. printf is a shell builtin. Docker Desktop
 # shares the home directory and not /tmp.
+# A first part without a dot or a port is a Docker Hub namespace, and cosign
+# looks Docker Hub up under its index URL.
+registry=""
+case "${image}" in
+*/*) registry="${image%%/*}" ;;
+esac
+case "${registry}" in
+docker.io | index.docker.io | registry-1.docker.io) registry="" ;;
+localhost | *.* | *:*) ;;
+*) registry="" ;;
+esac
+
 config_dir="$(mktemp -d "${RUNNER_TEMP:-${HOME}}/cosign-config.XXXXXX")"
 trap 'rm -rf "${config_dir}"' EXIT
 if [ -n "${REGISTRY_TOKEN:-}" ]; then
 	auth="$(printf '%s:%s' "${user}" "${REGISTRY_TOKEN}" | base64 | tr -d '\n')"
 	(
 		umask 077
-		printf '{"auths":{"%s":{"auth":"%s"}}}\n' "${image%%/*}" "${auth}" >"${config_dir}/config.json"
+		printf '{"auths":{"%s":{"auth":"%s"}}}\n' "${registry:-https://index.docker.io/v1/}" "${auth}" >"${config_dir}/config.json"
 	)
 fi
 

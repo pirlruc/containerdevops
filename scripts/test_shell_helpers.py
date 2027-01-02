@@ -401,3 +401,24 @@ def test_read_thresholds_reads_the_value(work: Path, line: str, value: str) -> N
 def test_read_thresholds_fails_without_a_value(work: Path, line: str) -> None:
     """A comment is not a value (CI-022)."""
     assert threshold(work, line) == (1, "")
+
+
+@pytest.mark.parametrize(
+    ("image", "key"),
+    [
+        ("ghcr.io/o/i@sha256:1", "ghcr.io"),
+        ("localhost:5000/i:1", "localhost:5000"),
+        ("localhost/i", "localhost"),
+        ("owner/app@sha256:1", "https://index.docker.io/v1/"),
+        ("nginx:1.27", "https://index.docker.io/v1/"),
+        ("docker.io/library/nginx", "https://index.docker.io/v1/"),
+        ("index.docker.io/owner/app", "https://index.docker.io/v1/"),
+        ("registry-1.docker.io/owner/app", "https://index.docker.io/v1/"),
+    ],
+)
+def test_the_token_is_stored_for_the_registry_of_the_image(work: Path, image: str, key: str) -> None:
+    """The first part of ``owner/app`` is not a registry."""
+    script = str(SCRIPTS / "verify-image-signature.sh")
+    code, _ = run(work, "sh", script, image, "^x", "signature", REGISTRY_TOKEN="not-a-real-token")
+    assert code == 0
+    assert list(json.loads((work / "log.config").read_text())["auths"]) == [key]
