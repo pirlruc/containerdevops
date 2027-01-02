@@ -250,6 +250,7 @@ workflows:
 
 ## Recent history
 
+- Unreleased (`feature-wave22`): `sign_private` on the image pipeline signs a private image without attesting (CDO-PRIVPUB-001), no storage record on publish (CDO-STORAGEREC-001), and `build_args` on the Compose rescan (CDO-AUDIT22-001-T10). None of the three has run on GitHub yet.
 - 2026-12-23: **6.27.0** (ops wave 21) refuses a branch name as `scripts_ref` in every job, retries the handoff push, runs dockle in the local image check, and builds dive from an upstream commit without `docker/docker`. ci-container is republished.
 - 2026-12-22: **6.26.0** (ops wave 16) writes the `ci` user of the Alpine image once, drops the `DKL-LI-0002` exemption, gives the weekly rescan the dockle names of the build (the scheduled run of 2026-12-22 had failed on them), lists registry candidates with a read token, and pins commondevops v6.31.0. ci-container is republished.
 - 2026-12-22: **6.25.0** (ops wave 15) adds `container-registry-sweep` (list-only default) and the image guard, runs Grype in the local image check, passes every list entry to KICS, Compose and the platform check, and pins commondevops v6.30.0.

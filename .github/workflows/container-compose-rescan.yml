@@ -18,6 +18,11 @@ on:
         required: false
         type: string
         default: ""
+      build_args:
+        description: Newline-separated Docker build-args (KEY=value)
+        required: false
+        type: string
+        default: ""
       run_scan:
         description: Scan each image with Trivy and Grype. Pass false to verify signatures only.
         required: false
@@ -109,6 +114,9 @@ on:
         type: string
         default: ""
       dockerfiles:
+        type: string
+        default: ""
+      build_args:
         type: string
         default: ""
       run_scan:
@@ -236,6 +244,7 @@ jobs:
         env:
           COMPOSE_FILES: ${{ inputs.compose_files }}
           DOCKERFILES: ${{ inputs.dockerfiles }}
+          BUILD_ARGS: ${{ inputs.build_args }}
         run: |
           set -euo pipefail
           python3 _containerdevops/scripts/image_refs.py list --compose "${COMPOSE_FILES}" --dockerfiles "${DOCKERFILES}" |

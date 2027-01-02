@@ -4630,6 +4630,21 @@ milestones:
         - A caller fixture with a direct container-build job passes the parity check (CDO-DES-02)
         guardrail_refs:
         - DOCKER-SEC-001
+      - id: CDO-AUDIT22-001-T10
+        status: done
+        title: Pass build arguments to the image list of the Compose rescan
+        description: >-
+          image_refs.py reads BUILD_ARGS, and container-compose-rescan had no
+          input for it. A caller whose base image comes from a build argument
+          failed its rescan.
+        instructions:
+          files:
+          - .github/workflows/container-compose-rescan.yml
+          - scripts/test_image_list.py
+        verification:
+        - The list step of the workflow lists a base image that only build_args names
+        guardrail_refs:
+        - DOCKER-SEC-001
     - id: CDO-NJORD-001
       status: open
       title: Prepare the move to NjordLabs

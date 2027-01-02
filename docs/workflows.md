@@ -313,6 +313,7 @@ on a change of those files.
 |-------|---------|
 | `compose_files` | `""`. One file per line. An environment file goes after a bar: `compose.yml\|sample.env` |
 | `dockerfiles` | `""`. One file per line. The image of every `FROM` line, `COPY --from`, and `RUN --mount=from` counts |
+| `build_args` | `""`. `KEY=value` per line, for an image that a build argument names in a Dockerfile, see container-build.yml |
 | `run_scan` | `true`. Trivy, Syft, and Grype at `vuln_fail_on_severity` (DOCKER-SEC-001) |
 | `pkg_types`, `ignorefile` | `os,library`, `""` (see container-scan.yml) |
 | `upload_sarif`, `sarif_category` | `false`, `trivy-compose` |

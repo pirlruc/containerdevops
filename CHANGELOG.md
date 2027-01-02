@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - `container-image-pipeline` has `sign_private`, off by default. With it, a private repository signs with cosign keyless and does not attest. A keyless signature writes the repository name to the public Rekor log. A public repository is signed and attested as before (CDO-PRIVPUB-001).
 - `container-publish` has `attest`, on by default: `false` keeps the cosign signature without the GitHub attestation. `container-image-pipeline` has `upload_sarif` and passes it to each scan (CDO-PRIVPUB-001).
+- `container-compose-rescan` has `build_args` and passes it to the image list, so a base image that a build argument names is scanned (CDO-AUDIT22-001-T10).
 
 ### Fixed
 
