@@ -4451,7 +4451,7 @@ milestones:
             - The test stack fails with the fault and passes without it
     - id: CDO-PIN-020
       status: open
-      title: Pin guardrails 1.25.3, github-scaffold 1.25.4 and commondevops v6.36.0
+      title: Pin guardrails 1.25.3, github-scaffold 1.25.4 and commondevops v6.36.1
       decision: >-
         In the context of a repository that pins the org guardrails, the
         scaffold and the commondevops workflows, facing a commondevops pin three
@@ -4467,7 +4467,7 @@ milestones:
         goal: The pins are guardrails 1.25.3, github-scaffold 1.25.4 and commondevops v6.36.0, and the pin check reads every submodule.
       acceptance_criteria:
       - sh scripts/check-submodule-pins.sh names both submodules at their new tags
-      - Every commondevops uses pin and its scripts_ref name v6.36.0
+      - Every commondevops uses pin and its scripts_ref name v6.36.1
       - docs/guardrail-deviations.yml validates against the pinned schema
       guardrail_refs:
       - SC-DEP-004
@@ -4500,6 +4500,26 @@ milestones:
         guardrail_refs:
         - CI-034
         - CI-070
+      - id: CDO-PIN-020-T3
+        status: open
+        title: Move the commondevops pin to v6.36.1 and adopt its caller changes
+        description: >-
+          v6.36.1 asks a caller for scaffold_token, for upload-scans inside the
+          required aggregate, and for a release tag filter that fits the tags.
+          The scan reports and the deviation report of this repository go to
+          DefectDojo and Forseti while their variables are set.
+        instructions:
+          files:
+          - .github/workflows/
+          - scripts/
+          - docker/ci-container/
+        verification:
+        - Every commondevops uses pin and scripts_ref is 2773fc57e3d6676584008f00a633f1a1950cedda
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-034
+        - CI-071
+        - REL-PUB-007
     - id: CDO-AUDIT22-001
       status: open
       title: Fix the verified findings of the 2026-12-27 audit
