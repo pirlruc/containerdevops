@@ -39,6 +39,10 @@ if [[ -n "${COMPOSE_ENV_FILES:-}" ]]; then
 	done
 fi
 
+# restart "no" and restart_policy none are the same one-shot service. Compose
+# applies restart_policy over restart.
+ONE_SHOT='def oneshot: (.deploy.restart_policy.condition // .restart) | . == "no" or . == "none";'
+
 status=0
 for f in "$@"; do
 	if [[ ! -f "${f}" ]]; then
@@ -60,7 +64,7 @@ for f in "$@"; do
 	done < <(jq -r '.services // {} | to_entries[] | .value.image // empty' <<<"${json}")
 
 	# DOCKER-COMPOSE-002 — every service says how it restarts. A one-shot
-	# service (restart: "no") ends, so only the others need a health check.
+	# service ends, so only the others need a health check.
 	while IFS= read -r svc; do
 		[[ -z "${svc}" ]] && continue
 		echo "DOCKER-COMPOSE-002: ${f} service ${svc} declares no restart policy" >&2
@@ -74,9 +78,9 @@ for f in "$@"; do
 		[[ -z "${svc}" ]] && continue
 		echo "DOCKER-COMPOSE-002: ${f} service ${svc} has no active healthcheck" >&2
 		status=1
-	done < <(jq -r '
+	done < <(jq -r "${ONE_SHOT}"'
       .services // {} | to_entries[]
-      | select(.value.restart != "no")
+      | select(.value | oneshot | not)
       | select(.value.healthcheck == null
                or .value.healthcheck.disable == true
                or .value.healthcheck.test[0]? == "NONE")
@@ -116,9 +120,9 @@ for f in "$@"; do
 		[[ -z "${svc}" ]] && continue
 		echo "DOCKER-COMPOSE-007: ${f} service ${svc} has no pids_limit / deploy.resources.limits.pids" >&2
 		status=1
-	done < <(jq -r '
+	done < <(jq -r "${ONE_SHOT}"'
       .services // {} | to_entries[]
-      | select(.value.restart != "no")
+      | select(.value | oneshot | not)
       | select((.value.pids_limit // .value.deploy.resources.limits.pids // 0) <= 0)
       | .key
     ' <<<"${json}")

@@ -350,3 +350,54 @@ def test_a_size_limit_is_a_whole_number(work: Path, limit: str) -> None:
     """Bash arithmetic fails on 300.5 inside ``if``, which then passes the gate (CI-035)."""
     code, log = run(work, "bash", str(SCRIPTS / "check-image-size.sh"), "a:1", limit)
     assert (code, log) == (2, "")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"restart": None, "deploy": {"restart_policy": {"condition": "none"}}},
+        {"restart": "unless-stopped", "deploy": {"restart_policy": {"condition": "none"}}},
+    ],
+    ids=["policy", "policy over restart"],
+)
+def test_compose_gates_accept_a_one_shot_restart_policy(work: Path, change: dict[str, object]) -> None:
+    """``restart_policy`` none is the same as restart no, and it wins over ``restart``."""
+    assert compose_gates(work, {**ONE_SHOT, **change})[:2] == (0, "")
+
+
+def test_compose_gates_hold_a_restarting_policy_to_the_health_check(work: Path) -> None:
+    """A policy that restarts makes a long-running service, whatever ``restart`` says."""
+    change = {"restart": "no", "pids_limit": 5, "deploy": {"restart_policy": {"condition": "any"}}}
+    code, errors, _ = compose_gates(work, {**ONE_SHOT, **change})
+    assert code == 1
+    assert "no active healthcheck" in errors
+
+
+def threshold(work: Path, line: str) -> tuple[int, str]:
+    """Read the key ``k`` from a profile that holds one line."""
+    (work / "profile.yml").write_text(line + "\n")
+    command = ["bash", str(SCRIPTS / "read-thresholds.sh"), "k", "profile.yml"]
+    result = subprocess.run(command, cwd=work, capture_output=True, text=True, check=False)
+    return result.returncode, result.stdout
+
+
+@pytest.mark.parametrize(
+    ("line", "value"),
+    [
+        ("k: 5", "5"),
+        ("k: high # why", "high"),
+        ("k:5", "5"),
+        ('k: "a # b" # why', "a # b"),
+        ("k: 'a b'", "a b"),
+        ("k: a#b\r", "a#b"),
+    ],
+)
+def test_read_thresholds_reads_the_value(work: Path, line: str, value: str) -> None:
+    """The value is the whole scalar, without its comment and quotes."""
+    assert threshold(work, line) == (0, f"{value}\n")
+
+
+@pytest.mark.parametrize("line", ["k:", "k: # no value", "k:   ", 'k: ""', 'k: "open', "other: 1"])
+def test_read_thresholds_fails_without_a_value(work: Path, line: str) -> None:
+    """A comment is not a value (CI-022)."""
+    assert threshold(work, line) == (1, "")
