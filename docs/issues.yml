@@ -4572,7 +4572,7 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-002
       - id: CDO-AUDIT22-001-T5
-        status: open
+        status: done
         title: Treat one-shot services alike in the Compose gates and fail closed in read-thresholds.sh
         instructions:
           files:

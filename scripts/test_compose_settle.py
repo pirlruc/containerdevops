@@ -99,3 +99,22 @@ def test_the_problems_are_printed(monkeypatch: pytest.MonkeyPatch, capsys: pytes
     fake(monkeypatch, {"web": {}}, {})
     assert cs.main(["0"]) == 1
     assert "error: web has no container" in capsys.readouterr().err
+
+
+def test_restart_policy_none_is_one_shot(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The deploy form says the same as restart no."""
+    stack = {"init": {"deploy": {"restart_policy": {"condition": "none"}}}, "web": {}}
+    fake(monkeypatch, stack, {"init": state("exited"), "web": state("running")})
+    assert cs.settle([], 0) == []
+
+
+def test_restart_policy_wins_over_restart() -> None:
+    """Compose applies restart_policy, so such a service stays up."""
+    stack = {"web": {"restart": "no", "deploy": {"restart_policy": {"condition": "any"}}}}
+    assert cs.services({"services": stack})[1] == set()
+
+
+def test_every_replica_needs_a_container(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One container of three is not the project."""
+    fake(monkeypatch, {"web": {"deploy": {"replicas": 3}}}, {"web": state("running")})
+    assert cs.settle([], 0) == ["web has 1 of 3 containers"]
