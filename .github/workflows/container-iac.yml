@@ -125,8 +125,6 @@ env:
 
 jobs:
   iac:
-    # CI-024: SARIF upload
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: 20
     permissions:
@@ -158,6 +156,7 @@ jobs:
           fi
 
       - name: Checkout containerdevops scripts
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pirlruc/containerdevops
@@ -169,6 +168,28 @@ jobs:
           sparse-checkout: |
             scripts
           sparse-checkout-cone-mode: false
+
+      # Dependabot's token cannot read another repository. The scripts pin is public.
+      - name: Fetch public containerdevops scripts
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        working-directory: ${{ github.workspace }}
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Dependabot script fetch needs a 40-character scripts_ref" >&2
+            exit 1
+          fi
+          archive="$(mktemp)"
+          trap 'rm -f "${archive}"' EXIT
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/pirlruc/containerdevops/archive/${SCRIPTS_REF}.tar.gz" \
+            -o "${archive}"
+          mkdir -p _containerdevops
+          tar -xzf "${archive}" -C _containerdevops --strip-components=1 \
+            "containerdevops-${SCRIPTS_REF}/scripts"
+          test -f _containerdevops/scripts/install-container-tools.sh
 
       - name: Resolve iac_fail_on
         id: thr
@@ -364,7 +385,10 @@ jobs:
 
   upload-sarif:
     needs: iac
-    if: always() && inputs.upload_sarif && needs.iac.result != 'skipped' && needs.iac.result != 'cancelled'
+    # CI-024: the token of a Dependabot run cannot upload SARIF.
+    if: >-
+      always() && inputs.upload_sarif && needs.iac.result != 'skipped' && needs.iac.result != 'cancelled'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: 10
     permissions:
