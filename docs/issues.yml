@@ -4681,8 +4681,16 @@ milestones:
       - id: CDO-NJORD-001-T3
         status: open
         title: Push to Docker Hub only with its secrets and unless DOCKERHUB_PUBLISH is false
+        description: >-
+          container-image-pipeline.yml refuses an empty dockerhub_image under the
+          toolchain profile, so no caller of that profile can leave Docker Hub
+          out. The pipeline accepts an empty value for every profile, and then
+          skips the Docker Hub login, push and description. dhi_login still
+          needs the Docker Hub secrets to pull the DHI bases, so the guard covers
+          the push, not the build.
         instructions:
           files:
+          - .github/workflows/container-image-pipeline.yml
           - .github/workflows/ci-container-image.yml
           - .github/workflows/hub-description.yml
         verification:
