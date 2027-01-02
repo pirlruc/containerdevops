@@ -116,3 +116,20 @@ def test_a_named_context_is_pinned(
     monkeypatch.setenv("BUILD_CONTEXTS", line)
     assert image_refs.main(["contexts"]) == int(bool(problem))
     assert problem in capsys.readouterr().out
+
+
+def test_a_quoted_default_is_one_value() -> None:
+    """``ARG TITLE="My App"`` holds one value, and the next name on the line is read too."""
+    lines = image_refs.instructions(f'ARG TITLE="My App" TOOL=tool{D}\nFROM base{D}\n')
+    assert image_refs.global_args(lines) == {"TITLE": "My App", "TOOL": f"tool{D}"}
+
+
+def test_list_reads_the_build_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A caller names the base with BUILD_ARGS, as the build does."""
+    dockerfile = tmp_path / "Dockerfile"
+    dockerfile.write_text("ARG CI_BASE\nFROM ${CI_BASE}\n")
+    monkeypatch.setenv("BUILD_ARGS", f"CI_BASE=base{D}")
+    assert image_refs.main(["list", "--dockerfiles", str(dockerfile)]) == 0
+    assert capsys.readouterr().out.splitlines() == [f"base{D}"]

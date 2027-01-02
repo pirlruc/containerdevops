@@ -4562,7 +4562,7 @@ milestones:
         guardrail_refs:
         - SC-SIGN-004
       - id: CDO-AUDIT22-001-T4
-        status: open
+        status: done
         title: Read build arguments in image references
         instructions:
           files:
