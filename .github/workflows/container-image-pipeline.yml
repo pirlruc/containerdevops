@@ -178,6 +178,11 @@ on:
         required: false
         type: string
         default: '"ubuntu-24.04"'
+      upload_sarif:
+        description: Upload the results of each scan to code scanning. A repository without code scanning passes false.
+        required: false
+        type: boolean
+        default: true
     secrets:
       checkout_token:
         required: false
@@ -505,6 +510,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}
       sarif_category: trivy-image-${{ inputs.image_name }}
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: library
       ignorefile: ${{ inputs.ignorefile }}
@@ -531,6 +537,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}-alpine
       sarif_category: trivy-image-${{ inputs.image_name }}-alpine
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: library
       ignorefile: ${{ inputs.ignorefile }}
@@ -556,6 +563,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}
       sarif_category: trivy-posture-${{ inputs.image_name }}
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: os,library
       ignorefile: none
@@ -583,6 +591,7 @@ jobs:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}-alpine
       sarif_category: trivy-posture-${{ inputs.image_name }}-alpine
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: os,library
       ignorefile: none

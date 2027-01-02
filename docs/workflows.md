@@ -344,6 +344,7 @@ on a change of those files.
 | `dockerhub_image` | `""` (set to `namespace/name` to push Hub) |
 | `platforms` | `linux/amd64,linux/arm64` |
 | `sign` | `false` |
+| `attest` | `true` (with `sign`: GitHub provenance attestation and its check; `false` keeps the cosign signature) |
 | `tag_latest` | `false` (needed on **release** refs; `push`/`schedule`/`workflow_dispatch` on `main` enable `latest` without this) |
 | `verify_platforms` | `true` (DOCKER-TEST-002 multi-arch verify after push) |
 | `verify_command` | `/bin/true` (simple argv only — no shell metacharacters) |
@@ -419,8 +420,13 @@ the Dockerfile pulls from `dhi.io`. Optional `ghcr_token` for private GHCR
 pulls. The publish job logs in to `dhi.io` only when `dhi_login` is true
 (in addition to GHCR / Hub push logins). Permissions: `packages: write`,
 `id-token: write` and `attestations: write` (provenance via
-`actions/attest-build-provenance` when `sign: true`). Keep `sign: false` on
-private Free-plan repos, where that API is unavailable.
+`actions/attest-build-provenance` when `sign` and `attest` are true). The
+attestation API is not available to a private repository on the Free plan, so
+pass `attest: false` there. The image is still signed with cosign. A keyless
+signature writes the repository name and the workflow to a public transparency
+log, so a repository whose name is confidential keeps `sign: false`. A rescan
+with `verify_signature: true` also needs the attestation, so leave that off for
+an image without one.
 
 When `dockerhub_image` and `dockerhub_readme` are both set (and the variant
 owns unsuffixed tags), the job pushes the readme as the Docker Hub Overview
@@ -453,6 +459,7 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 | `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
 | `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
+| `upload_sarif` | `true`. Passed to each scan. `false` for a repository without code scanning. |
 | `release_paths` | `""` | Paths of the image, one per line. A release publishes only when one of them changed since the last tag that has every variant in the registry. Empty publishes on every release. |
 | `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
 

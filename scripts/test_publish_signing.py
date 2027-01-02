@@ -123,3 +123,35 @@ def test_no_attestation_asks_for_a_storage_record() -> None:
     assert len(pushed) == 2
     for item in pushed:
         assert item["with"]["create-storage-record"] is False
+
+
+ATTEST_STEPS = [
+    "Attest provenance",
+    "Attest provenance of the published tags",
+    "Verify provenance",
+    "Print the attestation check",
+]
+
+
+@pytest.mark.parametrize("trigger", ["workflow_call", "workflow_dispatch"])
+def test_attest_is_on_unless_the_caller_turns_it_off(trigger: str) -> None:
+    """A trigger without the input would skip the attestation without a word."""
+    text = (WORKFLOWS / "container-publish.yml").read_text(encoding="utf-8")
+    assert yaml.safe_load(text)[True][trigger]["inputs"]["attest"]["default"] is True
+
+
+@pytest.mark.parametrize("item", publish_steps(), ids=lambda item: str(item.get("name", item.get("uses"))))
+def test_attest_false_keeps_the_signature(item: dict[str, Any]) -> None:
+    """A private repository on the Free plan can sign and cannot attest (SC-SIGN-001)."""
+    condition = str(item.get("if", ""))
+    assert ("inputs.attest" in condition) is (item.get("name") in ATTEST_STEPS)
+
+
+def test_the_pipeline_passes_upload_sarif_to_each_scan() -> None:
+    """A repository without code scanning turns the upload off (CI-053)."""
+    text = (WORKFLOWS / "container-image-pipeline.yml").read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
+    assert data[True]["workflow_call"]["inputs"]["upload_sarif"]["default"] is True
+    scans = [body for body in data["jobs"].values() if str(body.get("uses", "")).endswith("container-scan.yml")]
+    assert len(scans) == 4
+    assert all(body["with"]["upload_sarif"] == "${{ inputs.upload_sarif }}" for body in scans)
