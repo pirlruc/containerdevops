@@ -281,7 +281,7 @@ unreleased branch from another private repo.
 | `fail_on_fixed_ignore` | `false` (warn). The run lists each vulnerability of the Trivy ignore file with its fixed version when there is one, and each one that the image no longer has. `true` fails on a fix. |
 | `verify_signature` | `false` (verify keyless cosign signature and SLSA provenance) |
 | `certificate_identity_regexp` | `""` (defaults to `^https://github.com/<owner>/`) |
-| `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed) |
+| `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed). The JSON report is the artifact `<results_artifact>-dockle`, file `dockle.json`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` (exemptions of this image, see container-build.yml) |
 | `vendor_vex` | `false` (forwarded to `container-scan.yml`) |
 | `upload_sarif` | `true` (forwarded to `container-scan.yml`) |

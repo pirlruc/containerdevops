@@ -320,6 +320,15 @@ jobs:
           docker pull --quiet "${IMAGE}"
           sh scripts/dockle-image.sh "${IMAGE}"
 
+      - name: Upload the dockle report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.results_artifact }}-dockle
+          path: scan-results/dockle.json
+          if-no-files-found: ignore
+          retention-days: 1
+
       - name: Gate — dockle
         env:
           ADVISORY: ${{ inputs.blocking == false }}

@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 SCRIPTS = Path(__file__).resolve().parent
 STUB = """#!/bin/sh
@@ -440,3 +441,37 @@ def test_the_local_check_scans_the_types_of_the_build_job(work: Path, env: dict[
     assert "--pkg-types library" not in text
     build = (SCRIPTS.parent / ".github" / "workflows" / "container-build.yml").read_text()
     assert "default: os,library" in build or 'default: "os,library"' in build
+
+
+FATAL_REPORT = '{"details":[{"code":"CIS-DI-0009","level":"FATAL","title":"t","alerts":["a"]}]}'
+
+
+def dockle(work: Path, stub: str, **env: str) -> int:
+    """Run dockle-image.sh with a docker stub of its own."""
+    (work / "bin" / "docker").write_text(f"#!/bin/sh\n{stub}\n")
+    return run(work, "sh", str(SCRIPTS / "dockle-image.sh"), "a:1", **env)[0]
+
+
+@pytest.mark.parametrize(("env", "path"), [({}, "scan-results/dockle.json"), ({"DOCKLE_REPORT": "x/y.json"}, "x/y.json")])
+def test_dockle_keeps_its_report(work: Path, env: dict[str, str], path: str) -> None:
+    """An artifact carries it to DefectDojo, also when the gate fails."""
+    assert dockle(work, f"echo '{FATAL_REPORT}'", **env) == 1
+    assert json.loads((work / path).read_text())["details"][0]["code"] == "CIS-DI-0009"
+
+
+def test_a_failed_dockle_scan_leaves_no_report(work: Path) -> None:
+    """An old or partial file would be uploaded as the result of this image."""
+    (work / "scan-results").mkdir()
+    (work / "scan-results" / "dockle.json").write_text("{}")
+    assert dockle(work, "echo 'cannot pull'; exit 1") == 1
+    assert not (work / "scan-results" / "dockle.json").exists()
+
+
+def test_the_published_rescan_uploads_the_dockle_report() -> None:
+    """The artifact name starts as the other results of the image do."""
+    text = (SCRIPTS.parent / ".github" / "workflows" / "container-published-rescan.yml").read_text()
+    steps = yaml.safe_load(text)["jobs"]["dockle"]["steps"]
+    upload = next(step for step in steps if "upload-artifact" in step.get("uses", ""))
+    assert upload["with"]["name"] == "${{ inputs.results_artifact }}-dockle"
+    assert upload["with"]["path"] == "scan-results/dockle.json"
+    assert upload["if"] == "always()"
