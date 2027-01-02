@@ -4446,3 +4446,273 @@ milestones:
               - docs/workflows.md
           verification:
             - The test stack fails with the fault and passes without it
+    - id: CDO-PIN-020
+      status: open
+      title: Pin guardrails 1.25.3, github-scaffold 1.25.4 and commondevops v6.36.0
+      decision: >-
+        In the context of a repository that pins the org guardrails, the
+        scaffold and the commondevops workflows, facing a commondevops pin three
+        releases behind and guardrails 1.24.0 rules with stricter gates, we
+        decided to move all three pins in one wave, to achieve one set of rules
+        and one script revision, accepting a larger pull request.
+      overview:
+        problem: >-
+          The repository pins guardrails and github-scaffold 1.23.0 and
+          commondevops v6.31.0. The deviation schema of guardrails 1.24.0
+          refuses a key without its values, and the scaffold 1.23.0 pin check
+          skips .github/scaffold.
+        goal: The pins are guardrails 1.25.3, github-scaffold 1.25.4 and commondevops v6.36.0, and the pin check reads every submodule.
+      acceptance_criteria:
+      - sh scripts/check-submodule-pins.sh names both submodules at their new tags
+      - Every commondevops uses pin and its scripts_ref name v6.36.0
+      - docs/guardrail-deviations.yml validates against the pinned schema
+      guardrail_refs:
+      - SC-DEP-004
+      - CI-034
+      - CI-070
+      tasks:
+      - id: CDO-PIN-020-T1
+        status: open
+        title: Move the submodule pins and sync the scaffold
+        instructions:
+          files:
+          - .github/submodule-pins.txt
+          - scripts/check-submodule-pins.sh
+          - docs/guardrail-not-applicable.yml
+        verification:
+        - sh scripts/check-submodule-pins.sh
+        - The restore test seed is removed and INFRA-DR-003 is recorded as not applicable
+        guardrail_refs:
+        - SC-DEP-004
+      - id: CDO-PIN-020-T2
+        status: open
+        title: Pin commondevops v6.36.0 and its suppression checker
+        instructions:
+          files:
+          - .github/workflows/
+          - scripts/
+        verification:
+        - python3 scripts/check_nested_pins.py finds no second commondevops pin
+        - sh scripts/check-ci-local.sh
+        guardrail_refs:
+        - CI-034
+        - CI-070
+    - id: CDO-AUDIT22-001
+      status: open
+      title: Fix the verified findings of the 2026-12-27 audit
+      decision: >-
+        In the context of an external audit with 15 findings, facing claims that
+        mix real defects with wrong places, we decided to check each claim
+        against the code, fix the confirmed part with a test that fails before
+        the fix, and record the wrong part, to achieve gates that cannot be
+        passed by accident, accepting one epic for many small fixes.
+      overview:
+        problem: >-
+          The audit of 2026-12-27 found gates that pass on input they should
+          refuse: a publish job whose signing steps may fail without a red run,
+          an image size limit that passes any non-integer value, and a signature
+          check bound to the owner but not to the repository.
+        goal: Each confirmed finding is fixed with a test, and the verdicts are recorded in the wave report.
+      acceptance_criteria:
+      - Each task has a test that fails on the old code
+      - Wrong claims are recorded with the evidence in the wave report
+      guardrail_refs:
+      - CI-035
+      - SC-SIGN-002
+      - SC-SIGN-004
+      tasks:
+      - id: CDO-AUDIT22-001-T1
+        status: open
+        title: Fail the publish job when a requested signing or verify step fails
+        instructions:
+          files:
+          - .github/workflows/container-publish.yml
+        verification:
+        - A dispatch with sign true and a failing cosign step ends red whatever blocking is (CDO-BUG-01)
+        guardrail_refs:
+        - SC-SIGN-002
+        - CI-035
+      - id: CDO-AUDIT22-001-T2
+        status: open
+        title: Refuse an image size limit that is not a whole number
+        instructions:
+          files:
+          - scripts/check-image-size.sh
+        verification:
+        - check-image-size.sh with the limit 300.5 exits non-zero (CDO-BUG-02)
+        guardrail_refs:
+        - DOCKER-PERF-001
+        - CI-035
+      - id: CDO-AUDIT22-001-T3
+        status: open
+        title: Bind the signer identity to the publishing workflow of either owner
+        description: >-
+          The identity names the old owner, so a signature made after the move
+          to NjordLabs would fail the check. The check accepts the publish
+          workflow of both owners until the move is done, binds the workflow
+          repository, and the job summary prints the attestation verify command.
+        instructions:
+          files:
+          - .github/workflows/container-publish.yml
+          - scripts/verify-image-signature.sh
+          - README.md
+        verification:
+        - A fake cosign records --certificate-github-workflow-repository and an identity that accepts both owners (CDO-BUG-03)
+        - The summary prints gh attestation verify with --signer-workflow (CDO-DES-03)
+        guardrail_refs:
+        - SC-SIGN-004
+      - id: CDO-AUDIT22-001-T4
+        status: open
+        title: Read build arguments in image references
+        instructions:
+          files:
+          - scripts/image_refs.py
+        verification:
+        - list with BUILD_ARGS that name a base image passes (CDO-BUG-05)
+        guardrail_refs:
+        - DOCKER-SEC-002
+      - id: CDO-AUDIT22-001-T5
+        status: open
+        title: Treat one-shot services alike in the Compose gates and fail closed in read-thresholds.sh
+        instructions:
+          files:
+          - scripts/check-compose-gates.sh
+          - scripts/compose_settle.py
+          - scripts/read-thresholds.sh
+        verification:
+        - A service with restart no and one with restart_policy none both count as one-shot (CDO-BUG-06)
+        - A key with an empty value and a comment fails in read-thresholds.sh (CDO-BUG-06)
+        guardrail_refs:
+        - CI-022
+      - id: CDO-AUDIT22-001-T6
+        status: open
+        title: Use one registry key for Docker Hub and stop retrying client errors
+        instructions:
+          files:
+          - .github/workflows/container-lint.yml
+          - scripts/vendor_vex.py
+        verification:
+        - An unqualified image and its index.docker.io form use the same auth key (CDO-BUG-07)
+        - A 404 is not retried and a body over the cap fails (CDO-BUG-08)
+        guardrail_refs:
+        - CI-035
+      - id: CDO-AUDIT22-001-T7
+        status: open
+        title: Skip only the steps that need a secret on Dependabot pull requests
+        instructions:
+          files:
+          - .github/workflows/container-iac.yml
+          - .github/workflows/container-compose-smoke.yml
+        verification:
+        - A caller harness run as dependabot[bot] runs KICS and skips only the upload (CDO-BUG-09)
+        guardrail_refs:
+        - CI-024
+      - id: CDO-AUDIT22-001-T8
+        status: open
+        title: Check the form of scripts_ref before it reaches an API path
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - The ref ../heads/main is refused before any API call (CDO-SEC-01)
+        guardrail_refs:
+        - CI-034
+      - id: CDO-AUDIT22-001-T9
+        status: open
+        title: Accept a build job that calls container-build.yml directly in the rescan parity check
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - A caller fixture with a direct container-build job passes the parity check (CDO-DES-02)
+        guardrail_refs:
+        - DOCKER-SEC-001
+    - id: CDO-NJORD-001
+      status: open
+      title: Prepare the move to NjordLabs
+      decision: >-
+        In the context of moving the shared workflow repositories to the
+        NjordLabs organisation under Apache-2.0, facing callers that must keep
+        working before and after the move, we decided to ship the licence, the
+        runner input, the optional Docker Hub push and owner-independent guards
+        now, and to keep the owner rewrite on a local branch until the transfer,
+        to achieve a move that changes no caller's result, accepting one more
+        release after the transfer.
+      overview:
+        problem: >-
+          The repository is MIT, its reusable jobs fix the runner label, Docker
+          Hub is pushed whenever the image workflows run, and 12 guards compare
+          github.repository with the old owner and name.
+        goal: The licence is Apache-2.0 with a NOTICE, every reusable job takes runs_on, Docker Hub is opt-in, the guards do not name the owner, and a local branch holds the owner rewrite.
+      acceptance_criteria:
+      - LICENSE is the verbatim Apache License 2.0 and NOTICE names the holder and the vendored copies
+      - Every reusable Linux job reads runs_on with the default ubuntu-24.04
+      - The image workflows push to Docker Hub only when DOCKERHUB_PUBLISH is true
+      - No guard compares github.repository with a literal owner
+      guardrail_refs:
+      - SC-LIC-003
+      - CI-018
+      - REL-PUB-002
+      tasks:
+      - id: CDO-NJORD-001-T1
+        status: open
+        title: Move the licence to Apache-2.0
+        instructions:
+          files:
+          - LICENSE
+          - NOTICE
+          - README.md
+          - docker/
+        verification:
+        - cmp LICENSE /usr/share/common-licenses/Apache-2.0
+        - The image label org.opencontainers.image.licenses is Apache-2.0
+        guardrail_refs:
+        - SC-LIC-003
+      - id: CDO-NJORD-001-T2
+        status: open
+        title: Add runs_on to every reusable Linux job
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - No reusable Linux job has a literal runs-on label
+        guardrail_refs:
+        - CI-018
+      - id: CDO-NJORD-001-T3
+        status: open
+        title: Push to Docker Hub only when DOCKERHUB_PUBLISH is true
+        instructions:
+          files:
+          - .github/workflows/ci-container-image.yml
+          - .github/workflows/hub-description.yml
+        verification:
+        - Without the variable no job logs in to Docker Hub
+        guardrail_refs:
+        - REL-PUB-002
+      - id: CDO-NJORD-001-T4
+        status: open
+        title: Compare github.repository with the repository of the running workflow
+        instructions:
+          files:
+          - .github/workflows/
+        verification:
+        - No workflow compares github.repository with a literal owner and name
+        guardrail_refs:
+        - CI-034
+      - id: CDO-NJORD-001-T5
+        status: open
+        title: Try the package API calls against an organization owner before the move
+        description: >-
+          The triage read the users packages endpoint for an organization and got
+          200, so reads need no change. A delete is untested. Before the move, run
+          the registry sweep as a dry run and one handoff cleanup delete of a
+          throwaway ci-run tag against an organization package, and switch to the
+          orgs endpoint only if that fails (CDO-BUG-04).
+        instructions:
+          files:
+          - scripts/registry_sweep.py
+          - .github/workflows/container-handoff-cleanup.yml
+        verification:
+        - The sweep lists the organization package and one delete of a throwaway tag succeeds
+        guardrail_refs:
+        - CI-035
