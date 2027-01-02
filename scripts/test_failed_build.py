@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 from workflow_step import WORKFLOWS, run_step, step
@@ -10,7 +11,7 @@ from workflow_step import WORKFLOWS, run_step, step
 REPORT = "Report a failed advisory build"
 
 
-def jobs(workflow: str) -> dict[str, dict[str, object]]:
+def jobs(workflow: str) -> dict[str, Any]:
     """Return the jobs of one workflow."""
     return dict(yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))["jobs"])
 
@@ -26,7 +27,7 @@ def test_a_failed_advisory_build_is_an_error_annotation(tmp_path: Path) -> None:
 def test_the_report_runs_only_for_a_failed_advisory_build() -> None:
     """A blocking build fails the job itself."""
     steps = jobs("container-build.yml")["build"]["steps"]
-    item = next(entry for entry in steps if entry.get("name") == REPORT)  # type: ignore[attr-defined]
+    item = next(entry for entry in steps if entry.get("name") == REPORT)
     assert item["if"] == "env.ADVISORY == 'true' && steps.build.outcome == 'failure'"
 
 
