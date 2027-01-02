@@ -736,6 +736,23 @@ leaves behind when a run is cancelled. Call it from a schedule.
 `scripts/registry-sweep-local.sh` runs the sweep against a local registry: a
 published index over one handoff keeps it, and only the orphan is deleted.
 
+## Scan upload and deviation report
+
+These are callers in this repository, not reusables of it. They call
+commondevops at the pin.
+
+| Caller job | Runs when | Sends |
+|------------|-----------|-------|
+| `upload-scans` of `containerdevops-ci.yml` | A push or a manual run on `main` and the variable `DEFECTDOJO_URL` is set | `common-*-results*` and `kics-results*` |
+| `upload-scans` of `containerdevops-security.yml` | A scheduled or manual run on `main` and `DEFECTDOJO_URL` is set | `common-*-results*`, `kics-results*`, and the `published-*` rescans |
+| `upload-scans` of `ci-container-image.yml` | A scheduled or manual run on `main` and `DEFECTDOJO_URL` is set | `container-scan-*` |
+| `report` of `guardrails-report.yml` | A release tag; it sends nothing while `FORSETI_URL` is unset | `docs/guardrail-deviations.yml` |
+
+The optional secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` pass a
+Cloudflare Access service token. The upload reads the report by its file name
+(`trivy.sarif`, `grype.json`, `gitleaks.json`, `semgrep.json`, `zizmor.sarif`,
+`dockle.json`, `*.cdx.json`, and `results.json` in a folder that names KICS).
+
 ## artifact-sweep.yml
 
 Scheduled / `workflow_dispatch` job that deletes leftover `container-image*`

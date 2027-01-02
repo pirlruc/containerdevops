@@ -191,6 +191,26 @@ jobs:
     with:
       image_paths: docker/
 
+  # Sends the scan reports of this run to DefectDojo (CI-071). It runs while the
+  # repository variable DEFECTDOJO_URL is set, never for a pull request.
+  upload-scans:
+    needs: [ops, supply-chain, iac]
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+      # Also the KICS report.
+      pattern: "{common-*-results*,kics-results*}"
+      runs_on: ${{ vars.CI_RUNS_ON || '"ubuntu-24.04"' }}
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
   # One required check for every other job (CI-032, CI-044). A skipped job passes,
   # so a Dependabot pull request can still merge.
   required:
@@ -207,6 +227,7 @@ jobs:
       - lint-dependabot
       - iac
       - image-guard
+      - upload-scans
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
