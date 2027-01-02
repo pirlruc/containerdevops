@@ -9,6 +9,8 @@
 #   COMPOSE_PROJECT    project name (default: compose-smoke)
 #   COMPOSE_LOG_LINES  log lines per container after a failure (default: 100)
 #   COMPOSE_SETTLE_SECONDS  time for one-shot services to end (default: 60)
+#   BUILD_SECRETS      optional. Lines of id=value. Each one becomes the variable
+#                      id, which a compose file reads as a build secret.
 #   HTTP_CHECKS        optional. Lines for http_checks.py. They run while the stack
 #                      is up, so they need COMPOSE_FILES or exactly one stack.
 # Requires: docker, python3. COMPOSE_FILES or COMPOSE_STACKS is required.
@@ -23,6 +25,24 @@ fi
 if [[ -z "${COMPOSE_FILES:-}" && -z "${COMPOSE_STACKS:-}" ]]; then
 	echo "error: COMPOSE_FILES or COMPOSE_STACKS is required" >&2
 	exit 2
+fi
+
+# The messages name no line, because a line holds a secret (DOCKER-SEC-005).
+if [[ -n "${BUILD_SECRETS:-}" ]]; then
+	while IFS= read -r line || [[ -n "${line}" ]]; do
+		line="${line%$'\r'}"
+		[[ -z "${line}" ]] && continue
+		if [[ ! "${line}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
+			echo "error: each build_secrets line is id=value, and the id is a variable name (letters, digits, _)" >&2
+			exit 2
+		fi
+		# Actions masks the whole secret line, and the value can be logged alone.
+		if [[ "${GITHUB_ACTIONS:-}" == "true" && -n "${line#*=}" ]]; then
+			echo "::add-mask::${line#*=}"
+		fi
+		export "${line%%=*}=${line#*=}"
+	done <<<"${BUILD_SECRETS}"
+	unset BUILD_SECRETS
 fi
 
 # The EXIT trap removes the stack, so print the cause of a failure first.

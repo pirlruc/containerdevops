@@ -70,6 +70,11 @@ on:
         type: string
         default: ""
     secrets:
+      build_secrets:
+        description: >-
+          Lines of id=value. The compose file reads one with a secret whose
+          environment is id, and lists it under build.secrets.
+        required: false
       container_token:
         description: Optional. Logs in to container_registry before the stack starts, for private images.
         required: false
@@ -218,6 +223,7 @@ jobs:
           COMPOSE_ENV_FILES: ${{ inputs.env_files }}
           COMPOSE_STACKS: ${{ inputs.stacks }}
           HTTP_CHECKS: ${{ inputs.http_checks }}
+          BUILD_SECRETS: ${{ secrets.build_secrets }}
           COMPOSE_PROJECT: ${{ inputs.project_name != '' && inputs.project_name || format('compose-smoke-{0}-{1}', github.run_id, inputs.concurrency_suffix) }}
         run: |
           # A suffix can be a path. Compose accepts a-z, 0-9, - and _ only.

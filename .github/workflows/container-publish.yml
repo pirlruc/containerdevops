@@ -163,6 +163,9 @@ on:
         type: boolean
         default: true
     secrets:
+      build_secrets:
+        description: Newline-separated BuildKit secrets (id=value)
+        required: false
       DOCKERHUB_USERNAME:
         required: false
       DOCKERHUB_TOKEN:
@@ -432,6 +435,7 @@ jobs:
           provenance: mode=max
           sbom: true
           build-args: ${{ inputs.build_args }}
+          secrets: ${{ secrets.build_secrets }}
           cache-from: type=gha,scope=publish-${{ inputs.image_name }}${{ inputs.tag_suffix }}
           cache-to: ${{ (github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) && format('type=gha,mode=min,scope=publish-{0}{1}', inputs.image_name, inputs.tag_suffix) || '' }}
 

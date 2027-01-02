@@ -560,6 +560,24 @@ Secrets: `scripts_token`, and `container_token` for a stack with private
 images. With `container_token` the job logs in to `container_registry` before
 it starts the stack. The token needs `read:packages`.
 
+`build_secrets` holds lines of `id=value` for an image that the stack builds.
+Each line becomes the variable `id` of the Compose process, so the id is a
+variable name. The Compose file declares it and the `Dockerfile` mounts it, so
+the value stays out of the image:
+
+```yaml
+services:
+  app:
+    build: {context: ., secrets: [release_token]}
+secrets:
+  release_token: {environment: release_token}
+```
+
+`container-publish.yml` takes the same secret and gives it to BuildKit, for the
+builds with an empty `source_image` or `rebuild: true`. A pull request from a
+fork has no secrets, and Compose then mounts an empty file. A `RUN` that needs
+the value tests it, for example with `test -s /run/secrets/<id>`, and fails.
+
 Do not pass the caller's own `GITHUB_TOKEN` as `container_token`. A job token
 keeps the permissions of the job that uses it, and this job holds `contents: read`
 only. `docker login` succeeds, and the pull then fails with `denied`, also when
