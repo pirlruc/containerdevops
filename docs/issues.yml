@@ -3929,3 +3929,520 @@ milestones:
         - A local registry test keeps a ci-run manifest that a tagged index references and lists an orphan
         - An API or index read error stops the run with no deletion
         - With delete false, nothing is deleted
+    - id: CDO-CMDSMOKE-001
+      status: open
+      title: Run every documented command of an image
+      overview:
+        problem: An image can start its server and still ship a broken command. The Compose smoke
+          test covers the services that a stack starts, not commands such as a migration, a user
+          creation or a health check that an operator runs by hand.
+        goal: A reusable workflow runs a list of commands in the built image and checks each exit
+          code.
+      decision: In the context of images with more than one command, facing commands that only an
+        operator runs, we decided on a workflow that reads a list of commands with their expected
+        exit codes, to achieve a proof before the release, accepting a small list to maintain.
+      architecture:
+        target: '- **Modules impacted:**'
+        modules:
+          - '- **source_adr:**'
+      acceptance_criteria:
+        - The list accepts a command, an expected exit code and an optional database service
+        - A missing command fails the job
+        - A list without entries fails the job
+      guardrail_refs:
+        - DOCKER-TEST-001
+      tasks:
+        - id: CDO-CMDSMOKE-001-T1
+          status: open
+          title: Run every documented command of an image
+          instructions:
+            files:
+              - .github/workflows/
+              - docs/workflows.md
+          verification:
+            - The list accepts a command, an expected exit code and an optional database service
+            - A missing command fails the job
+            - A list without entries fails the job
+          guardrail_refs:
+            - DOCKER-TEST-001
+    - id: CDO-DBMAJOR-001
+      status: open
+      title: Rehearse a major upgrade of a database image
+      overview:
+        problem: An update pull request changes the major version of a database image, and the smoke
+          test starts an empty database and passes. On a real volume the new version refuses to
+          start, or reads its data from another folder and starts empty.
+        goal: A reusable workflow proves the upgrade path with data in the database.
+      decision: In the context of update pull requests for database images, facing a smoke test
+        that never sees old data, we decided to fill the old version, run the documented upgrade
+        and compare the rows, to achieve a proof before the merge, accepting a longer job for these
+        pull requests only.
+      architecture:
+        target: '- **Modules impacted:**'
+        modules:
+          - '- **source_adr:**'
+      acceptance_criteria:
+        - It runs when the major version of a database image changes
+        - The old version is started, filled, dumped and restored into the new version
+        - The number of rows of each table is equal, and an empty result fails
+        - Starting the new version on the old volume must fail in a clear way and must not create
+          an empty database
+      guardrail_refs:
+        - INFRA-DR-005
+        - DOCKER-TEST-001
+      tasks:
+        - id: CDO-DBMAJOR-001-T1
+          status: open
+          title: Add the workflow with a PostgreSQL fixture
+          instructions:
+            files:
+              - .github/workflows/
+              - scripts/
+          verification:
+            - A fixture that loses one row fails
+    - id: CDO-ENVEXAMPLE-001
+      status: open
+      title: Render each Compose stack with its example settings
+      overview:
+        problem: A Compose file is checked with test values that CI supplies. The example file that
+          a person copies is not used, so a variable that is missing there, or an empty password
+          that the stack accepts, is found only at the first installation.
+        goal: The Compose check renders each stack once with nothing but its example file.
+      decision: In the context of stacks that ship an example of their settings, facing examples
+        that nobody runs, we decided to render every stack with its example alone, to achieve an
+        example that works, accepting that values without a default need a visible placeholder.
+      architecture:
+        target: '- **Modules impacted:**'
+        modules:
+          - '- **source_adr:**'
+      acceptance_criteria:
+        - A stack whose example does not render fails and names the variable
+        - An empty value for a password or a key fails
+        - A variable in the example that the stack does not use gives a warning
+      guardrail_refs:
+        - DOCKER-COMPOSE-004
+      tasks:
+        - id: CDO-ENVEXAMPLE-001-T1
+          status: open
+          title: Add the check and three fixtures
+          instructions:
+            files:
+              - .github/workflows/container-iac.yml
+              - scripts/
+          verification:
+            - Each fixture fails for its own reason
+    - id: CDO-IGNOREFIX-001
+      status: open
+      title: Tell when an ignored vulnerability gets a fixed package
+      overview:
+        problem: An ignore for a vulnerability without a fix has an end date. A fixed package that
+          appears before that date stays unseen, because the scan no longer lists the vulnerability.
+        goal: The weekly rescan says which ignored vulnerability has a fixed package, so the ignore
+          goes away at once and not at its end date.
+      decision: In the context of images with a temporary ignore, facing a fix that nobody sees,
+        we decided to scan a second time without the ignore file and to compare, to achieve the
+        shortest life of an ignore, accepting a second scan of a few seconds.
+      acceptance_criteria:
+        - The rescan lists each ignored vulnerability with the fixed version when there is one
+        - A fixed version makes the run fail or warn, as the caller chooses
+        - An ignore for a package that the image no longer has is listed too
+      guardrail_refs:
+        - DOCKER-SEC-001
+        - CI-067
+      tasks:
+        - id: CDO-IGNOREFIX-001-T1
+          status: open
+          title: Compare the scan with and without the ignore file
+          instructions:
+            files:
+              - scripts/scan-image.sh
+              - .github/workflows/container-published-rescan.yml
+          verification:
+            - A test with an ignored vulnerability that has a fix reports it
+            - A test with an ignored vulnerability without a fix stays quiet
+    - id: CDO-LOCALOS-001
+      status: open
+      title: Scan the operating system packages in the local container check
+      overview:
+        problem: '`scripts/check-container-local.sh` runs Trivy with `--pkg-types library` and Grype
+          with `PKG_TYPES=library`. The build workflow defaults to `os,library`. A vulnerable system
+          package passes the local check and fails in CI.'
+        goal: The local check and the build workflow scan the same package types.
+      decision: In the context of a local check that stands for the CI gate, facing two different
+        scan scopes, we decided on one default of `os,library` and an option to narrow it, to achieve
+        the same result in both places, accepting more findings on the first run.
+      architecture:
+        target: '- **Modules impacted:**'
+        modules:
+          - '- **source_adr:**'
+      acceptance_criteria:
+        - The default covers both package types
+        - A fixture image with a vulnerable system package fails locally
+        - A caller that scans libraries only in CI can say so locally
+      guardrail_refs:
+        - CI-022
+      tasks:
+        - id: CDO-LOCALOS-001-T1
+          status: open
+          title: Scan the operating system packages in the local container check
+          instructions:
+            files:
+              - scripts/check-container-local.sh
+          verification:
+            - The default covers both package types
+            - A fixture image with a vulnerable system package fails locally
+            - A caller that scans libraries only in CI can say so locally
+          guardrail_refs:
+            - CI-022
+    - id: CDO-OWNERCASE-001
+      status: open
+      title: Accept an owner whose name has capital letters
+      overview:
+        problem: 'The image workflows build references from `github.repository_owner`. A registry
+          accepts lowercase names only, so an owner such as `ExampleOrg` stops the push of the hand-off
+          image in `container-build.yml` with `invalid reference format: repository name must be
+          lowercase`. `container-image-pipeline.yml`, the platform check and the signature step
+          of `container-publish.yml` have the same problem. `container-publish.yml` works only when
+          the caller passes `github_owner` in lowercase, and nothing says so.'
+        goal: Every image reference has a lowercase owner, whatever the name of the organization
+          is.
+      decision: In the context of organizations whose name has capital letters, facing a registry
+        that accepts lowercase only, we decided to convert the owner once in each job, to achieve
+        workflows that run in every organization, accepting a value that differs from the displayed
+        name.
+      acceptance_criteria:
+        - '`container-build.yml`, `container-publish.yml`, `container-image-pipeline.yml`, `container-handoff-cleanup.yml`
+          and `container-registry-sweep.yml` use a lowercase owner in image references'
+        - Calls to the GitHub API keep working, because the API ignores the case
+        - A lint finds an image reference that uses `github.repository_owner` directly
+      guardrail_refs:
+        - CI-018
+        - DOCKER-TEST-002
+      tasks:
+        - id: CDO-OWNERCASE-001-T1
+          status: open
+          title: Convert the owner and add a test with capital letters
+          instructions:
+            files:
+              - .github/workflows/container-build.yml
+              - .github/workflows/container-publish.yml
+              - .github/workflows/container-image-pipeline.yml
+              - scripts/
+              - tests/
+          verification:
+            - A test with the owner `ExampleOrg` gives `ghcr.io/exampleorg/...` in each reference
+            - The lint fails on a planted `ghcr.io/${{ github.repository_owner }}`
+    - id: CDO-PIPEPLAT-001
+      status: open
+      title: Let container-image-pipeline publish more than one platform
+      overview:
+        problem: '`container-image-pipeline.yml` sets `linux/amd64` in each build step. `container-publish.yml`
+          has a `platforms` input. A caller that needs both build secrets and an arm64 image finds
+          neither in one workflow.'
+        goal: The pipeline accepts a list of platforms and proves each one in the published index.
+      decision: In the context of images for two processor types, facing a pipeline with a fixed
+        platform, we decided to add a `platforms` input with `linux/amd64` as the default, to achieve
+        one workflow for both needs, accepting that scan and smoke steps run on the native platform
+        and longer builds.
+      acceptance_criteria:
+        - '`platforms` has the default `linux/amd64`, so callers see no change'
+        - '`verify_platforms` compares the published index with the input'
+        - Each platform has an SBOM and provenance
+      guardrail_refs:
+        - REL-PUB-005
+        - SC-PROV-001
+        - SC-SBOM-001
+      tasks:
+        - id: CDO-PIPEPLAT-001-T1
+          status: open
+          title: Add the platforms input to the pipeline
+          instructions:
+            files:
+              - .github/workflows/container-image-pipeline.yml
+              - tests/
+          verification:
+            - A fixture with two platforms publishes one index with both digests
+            - A fixture without the input gives the same result as before
+    - id: CDO-PRIVPUB-001
+      status: open
+      title: Publish from a private repository without warnings and with a signature
+      overview:
+        problem: Two settings assume a public repository. `container-publish.yml` joins the cosign
+          signature and the GitHub attestation in the one input `sign`. The attestation needs a
+          public repository or a higher plan, so a private repository turns both off and its image
+          has no signature. `common-release-sign` already has a separate `attest` input. `container-image-pipeline.yml`
+          always uploads SARIF files, so a private repository without code scanning gets a warning
+          on each scan and cannot turn it off.
+        goal: A private repository signs its image, skips only what its plan does not have, and
+          has a run without warnings.
+      decision: In the context of images from private repositories, facing one switch for two features,
+        we decided to add `attest` next to `sign` and to pass `upload_sarif` through the pipeline,
+        to achieve a signature on every image, accepting that a keyless signature writes the repository
+        name to a public log.
+      acceptance_criteria:
+        - '`container-publish.yml` has `attest` with the default true, so callers see no change'
+        - 'With `sign: true` and `attest: false`, the image has a signature and the check of the
+          signature passes'
+        - '`container-image-pipeline.yml` accepts `upload_sarif` and passes it to each scan'
+        - The documentation says that a keyless signature shows the repository name in a public
+          log
+      guardrail_refs:
+        - SC-SIGN-001
+        - SC-PROV-001
+        - CI-053
+      tasks:
+        - id: CDO-PRIVPUB-001-T1
+          status: open
+          title: Add attest to container-publish and upload_sarif to the pipeline
+          instructions:
+            files:
+              - .github/workflows/container-publish.yml
+              - .github/workflows/container-image-pipeline.yml
+              - tests/
+          verification:
+            - A run in a private repository publishes a signed image and has no annotation
+            - A run in a public repository gives the same result as before
+    - id: CDO-PUBSECRET-001
+      status: open
+      title: Accept build secrets in container-publish and container-compose-smoke
+      overview:
+        problem: '`container-build.yml` and `container-image-pipeline.yml` accept `build_secrets`.
+          `container-publish.yml` and `container-compose-smoke.yml` do not. An image that downloads
+          a private release during the build cannot use them. The caller has to change to another
+          workflow or put the token in a build argument, which stays in the image history.'
+        goal: Each reusable that builds an image accepts the same optional secret and passes it
+          as a BuildKit secret mount.
+      decision: In the context of images that need a private file at build time, facing two reusables
+        without a secret input, we decided to give them the `build_secrets` secret of the other
+        two, to achieve one safe way to pass a token, accepting one more optional input in each
+        workflow.
+      acceptance_criteria:
+        - '`container-publish.yml` and `container-compose-smoke.yml` accept `build_secrets`'
+        - A caller that does not set it sees no change
+        - The secret is not in the log, the image history, a layer, the SBOM or the provenance
+      guardrail_refs:
+        - DOCKER-BUILD-005
+        - DOCKER-SEC-005
+      tasks:
+        - id: CDO-PUBSECRET-001-T1
+          status: open
+          title: Add the secret and a fixture that searches the image for it
+          instructions:
+            files:
+              - .github/workflows/container-publish.yml
+              - .github/workflows/container-compose-smoke.yml
+              - tests/
+          verification:
+            - A fixture reads the secret in a `RUN --mount=type=secret` step and builds
+            - '`docker history --no-trunc` and a search of the exported layers do not find the value'
+            - A pull request from a fork, which has no secrets, fails with a clear message or builds
+              without the secret
+    - id: CDO-REACH-001
+      status: open
+      title: Prove in the Compose smoke that each service reaches the neighbours it needs
+      overview:
+        problem: A production Compose file left one service out of the network of another. Every
+          health check passed, and each request that needed the neighbour failed for all users.
+          The smoke workflow only asks the published addresses from outside.
+        goal: The smoke job names each wanted connection that does not work, and each unwanted one
+          that does.
+      decision: In the context of a Compose file with several networks, facing a service that starts
+        healthy but is missing from the network of a neighbour, we decided on a committed list of
+        connections that the smoke job opens from inside each container, to achieve a failure before
+        the release and not a feature that never works, accepting a list that somebody keeps up
+        to date.
+      architecture:
+        target: '- **Modules impacted:**'
+        modules:
+          - '- **source_adr:**'
+      acceptance_criteria:
+        - The caller lists pairs of a service and a host with a port, and marks each as wanted or
+          refused
+        - A wanted connection that fails, and a refused one that works, both fail the job with the
+          names of the pair
+        - The check needs no shell or tool inside the image of the service, because hardened images
+          have none
+        - An empty list keeps the behaviour of today
+        - The production Compose file is checked, and not only a file for tests
+      guardrail_refs:
+        - CI-067
+      tasks:
+        - id: CDO-REACH-001-T1
+          status: open
+          title: Open the listed connections from the network namespace of each container, with
+            tests
+          instructions:
+            files:
+              - .github/workflows/
+              - scripts/
+          verification:
+            - A sample stack with a missing network fails and names the pair
+            - The same stack with the network passes
+    - id: CDO-RESCANDIFF-001
+      status: open
+      title: Scan only the changed images in container-compose-rescan
+      overview:
+        problem: The workflow scans every image of every Compose file. For a catalog of 64 images
+          that takes 24 minutes, which is fine once a week and too long for a pull request that
+          changes one pin.
+        goal: An input makes the workflow scan only the images that differ from the base branch.
+      decision: In the context of a pull request that changes an image pin, facing a scan of the
+        whole catalog, we decided to compare the image list with the base branch and scan the difference,
+        to achieve a result before the merge, accepting that the weekly run still covers the rest.
+      acceptance_criteria:
+        - A pull request that changes one image scans one image
+        - A pull request that changes no image ends in under a minute and says so
+        - The signature check covers the changed images
+      guardrail_refs:
+        - DOCKER-SEC-001
+        - CI-008
+      tasks:
+        - id: CDO-RESCANDIFF-001-T1
+          status: open
+          title: Add the input and its tests
+          instructions:
+            files:
+              - .github/workflows/container-compose-rescan.yml
+              - scripts/
+          verification:
+            - A fixture with one changed digest scans that digest only
+    - id: CDO-SMOKEHOOK-001
+      status: open
+      title: Run a check of the caller against the started Compose stack
+      overview:
+        problem: The Compose smoke workflow starts a stack, probes HTTP addresses, and stops it.
+          A repository that must test something else on the running stack, such as how a service
+          treats a forged forwarded address, starts the same stack again in a job of its own.
+        goal: The smoke workflow runs one optional script of the caller between the HTTP checks
+          and the teardown.
+      decision: In the context of repositories that check behaviour on a running stack, facing a
+        second job that builds and starts the same stack, we decided on an optional input that names
+        a script in the caller's repository, to achieve one start per run and the same teardown
+        and logs, accepting that the script runs with the permissions of the smoke job.
+      acceptance_criteria:
+        - An input names a script path in the caller's checkout. Empty keeps today's behaviour
+        - The script gets the project name and the Compose files, and a non-zero exit fails the
+          job and prints the container logs
+        - A path outside the checkout is refused, and the script gets no secret by default
+      guardrail_refs:
+        - CI-025
+        - CI-031
+      tasks:
+        - id: CDO-SMOKEHOOK-001-T1
+          status: open
+          title: Add the input, the step, and its test
+          instructions:
+            files:
+              - .github/workflows/container-compose-smoke.yml
+          verification:
+            - A fixture script that fails makes the job fail for that reason
+            - A call without the input behaves as before
+    - id: CDO-STORAGEREC-001
+      status: open
+      title: Publish from an organization without a storage record warning
+      overview:
+        problem: '`container-publish.yml` attests an image with `push-to-registry: true`. For a
+          repository that an organization owns, the attest action then also creates an artifact
+          storage record. This needs the permission `artifact-metadata: write`, which the publish
+          job does not have. Each publish from an organization shows two warnings: `Failed to create
+          storage record` and `Please check that the "artifact-metadata:write" permission has been
+          included`. The image, its signature and its attestation are not affected. A repository
+          of a personal account does not see the warnings, because storage records exist only for
+          organizations.'
+        goal: A publish from an organization has no warning, and a caller that does not want the
+          record sees no change.
+      decision: In the context of images that an organization publishes, facing a warning about
+        a record that the job may not write, we decided to pass `create-storage-record` as an input
+        with the default false, to achieve a run without warnings and without a new permission for
+        callers, accepting that the linked artifacts page of the organization stays empty unless
+        a caller turns it on.
+      acceptance_criteria:
+        - '`container-publish.yml` has an input for the storage record with the default false, and
+          passes it to each attest step'
+        - 'The documentation says that the value true needs `artifact-metadata: write` in the calling
+          job'
+        - A publish from an organization has no storage record warning, and the attestation still
+          passes `gh attestation verify`
+      guardrail_refs:
+        - SC-PROV-001
+        - CI-053
+      tasks:
+        - id: CDO-STORAGEREC-001-T1
+          status: open
+          title: Add an input for the storage record
+          instructions:
+            files:
+              - .github/workflows/container-publish.yml
+              - .github/workflows/container-image-pipeline.yml
+              - README.md
+              - tests/
+          verification:
+            - 'A test checks that each attest step with `push-to-registry: true` sets `create-storage-record`'
+            - A publish from an organization has no annotation about a storage record
+            - A publish from a personal account gives the same result as before
+    - id: CDO-VOLPROOF-001
+      status: open
+      title: Find data that a Compose stack writes outside its volumes
+      overview:
+        problem: A stack can mount a volume and still keep its database in the container, because
+          the application reads another path. The smoke test passes, the backup saves an empty volume,
+          and the next update deletes the data. Two stacks of one catalog did this.
+        goal: The smoke workflow compares the file system of each container with its image after
+          the start and fails on a database file outside every volume.
+      decision: In the context of stacks with named volumes, facing applications that ignore the
+        mount, we decided to look for database files in the writable layer after the smoke test,
+        to achieve volumes that hold the state, accepting an allow list for caches.
+      acceptance_criteria:
+        - '`docker diff` runs for each container after the health check'
+        - A new `*.db`, `*.sqlite*` or database directory outside a volume fails
+        - An allow list entry needs a reason
+      guardrail_refs:
+        - DOCKER-COMPOSE-003
+        - DOCKER-COMPOSE-008
+      tasks:
+        - id: CDO-VOLPROOF-001-T1
+          status: open
+          title: Add the check and two fixtures
+          instructions:
+            files:
+              - .github/workflows/container-compose-smoke.yml
+              - scripts/
+          verification:
+            - A stack with an unused volume fails
+            - A stack that writes to its volume passes
+    - id: CDO-WEBSCAN-001
+      status: open
+      title: Add a passive web scan of a running Compose stack
+      overview:
+        problem: HTTP_CHECKS compares a list of addresses that the caller writes. A page that nobody
+          listed is not checked, and neither are cookies, mixed content, and error answers. No shared
+          workflow runs a web scanner.
+        goal: A caller of the smoke workflow can ask for a baseline scan of the running stack, with
+          a committed list of accepted findings that each have a reason.
+      decision: In the context of web stacks that the smoke workflow already starts, facing faults
+        that show only in real answers, such as a cookie without its flags or an error page with
+        a stack trace, we decided on a passive baseline scan with a digest-pinned scanner, to achieve
+        a check of the whole site in one run, accepting that a passive scan finds no flaw that needs
+        an attack.
+      architecture:
+        target: '- **Modules impacted:**'
+        modules:
+          - '- **source_adr:**'
+      acceptance_criteria:
+        - The scan is passive, runs only against the stack that the job started, and is off by default
+        - The scanner image is pinned by digest and its licence is recorded
+        - An accepted finding needs a rule number, a reason, and a review date
+        - Findings go to the job summary and to a report artifact with a short retention
+        - A test stack with a cookie without flags makes the check fail
+      guardrail_refs:
+        - WEB-SEC-002
+      tasks:
+        - id: CDO-WEBSCAN-001-T1
+          status: open
+          title: Compare scanners by licence, size, and run time, then add the step
+          instructions:
+            files:
+              - .github/workflows/container-compose-smoke.yml
+              - docs/workflows.md
+          verification:
+            - The test stack fails with the fault and passes without it
