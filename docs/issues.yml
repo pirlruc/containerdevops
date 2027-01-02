@@ -4051,7 +4051,7 @@ milestones:
         - CI-067
       tasks:
         - id: CDO-IGNOREFIX-001-T1
-          status: open
+          status: done
           title: Compare the scan with and without the ignore file
           instructions:
             files:
@@ -4083,7 +4083,7 @@ milestones:
         - CI-022
       tasks:
         - id: CDO-LOCALOS-001-T1
-          status: open
+          status: done
           title: Scan the operating system packages in the local container check
           instructions:
             files:
@@ -4120,7 +4120,7 @@ milestones:
         - DOCKER-TEST-002
       tasks:
         - id: CDO-OWNERCASE-001-T1
-          status: open
+          status: done
           title: Convert the owner and add a test with capital letters
           instructions:
             files:
@@ -4522,7 +4522,7 @@ milestones:
       - SC-SIGN-004
       tasks:
       - id: CDO-AUDIT22-001-T1
-        status: open
+        status: done
         title: Fail the publish job when a requested signing or verify step fails
         instructions:
           files:
@@ -4533,7 +4533,7 @@ milestones:
         - SC-SIGN-002
         - CI-035
       - id: CDO-AUDIT22-001-T2
-        status: open
+        status: done
         title: Refuse an image size limit that is not a whole number
         instructions:
           files:
@@ -4544,7 +4544,7 @@ milestones:
         - DOCKER-PERF-001
         - CI-035
       - id: CDO-AUDIT22-001-T3
-        status: open
+        status: done
         title: Bind the signer identity to the publishing workflow of either owner
         description: >-
           The identity names the old owner, so a signature made after the move
@@ -4608,7 +4608,7 @@ milestones:
         guardrail_refs:
         - CI-024
       - id: CDO-AUDIT22-001-T8
-        status: open
+        status: done
         title: Check the form of scripts_ref before it reaches an API path
         instructions:
           files:
@@ -4669,7 +4669,7 @@ milestones:
         guardrail_refs:
         - SC-LIC-003
       - id: CDO-NJORD-001-T2
-        status: open
+        status: done
         title: Add runs_on to every reusable Linux job
         instructions:
           files:
@@ -4679,7 +4679,7 @@ milestones:
         guardrail_refs:
         - CI-018
       - id: CDO-NJORD-001-T3
-        status: open
+        status: done
         title: Push to Docker Hub only with its secrets and unless DOCKERHUB_PUBLISH is false
         description: >-
           container-image-pipeline.yml refuses an empty dockerhub_image under the
@@ -4699,7 +4699,7 @@ milestones:
         guardrail_refs:
         - REL-PUB-002
       - id: CDO-NJORD-001-T4
-        status: open
+        status: done
         title: Compare github.repository with the repository of the running workflow
         instructions:
           files:
