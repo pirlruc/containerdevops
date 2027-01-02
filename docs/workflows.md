@@ -125,6 +125,12 @@ contain secret`) and scan receives `""`. Compose on the caller:
 image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
 ```
 
+`blocking: false` keeps gate findings advisory, not a failed build. A build
+that fails leaves the outputs empty, writes `the build of <image> failed, so
+nothing was scanned` as an error annotation and fails the job. A caller that
+runs a scan job with `always()` gives it `needs.build.outputs.digest != ''` in
+its condition, as the image pipeline does.
+
 An owner can have capital letters, and a registry accepts lower case only. Each
 job converts the owner: the hand-off push, `container-scan` for a `ghcr.io`
 reference, `container-publish` for `github_owner` and `source_image`, the

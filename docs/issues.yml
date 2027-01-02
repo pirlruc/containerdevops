@@ -3370,6 +3370,11 @@ milestones:
         optional build_contexts and secrets inputs in container-build.yml, to
         achieve one-call service image pipelines, accepting slightly broader
         input schemas.
+      description: |-
+        - Support a `service-image` profile in `container-image-pipeline.yml` (single-image GHCR push, Trivy/Hadolint/Dive gates, cosign keyless sign, and release digest integration).
+        - Support optional `build_contexts` and `secrets` forwarding in `container-build.yml` while keeping default behavior unchanged.
+        - Reference: `CONT-SEC-001`, `SC-PROV-001`.
+        *Proposal only — not yet scheduled for implementation.*
       overview:
         problem: >-
           A service image caller copies the build, scan, sign, and digest jobs,
@@ -4520,6 +4525,62 @@ milestones:
         - CI-034
         - CI-071
         - REL-PUB-007
+      - id: CDO-PIN-020-T4
+        status: done
+        title: Write the 6.28.0 ci-container digests back
+        description: >-
+          The release run published ci-container 6.28.0 after the tag, so the
+          package docs and the handoff still named the 6.27.0 digests.
+        instructions:
+          files:
+          - docs/docker-hub.md
+          - docs/github-packages.md
+          - docs/ai-agent-handoff.md
+        verification:
+        - The linux/amd64 and index digests equal those in the notes of release 6.28.0
+        - cosign verify of both 6.28.0 indexes passes
+        guardrail_refs:
+        - CI-062
+    - id: CDO-SCANREF-001
+      status: done
+      title: Say that a failed advisory build left nothing to scan
+      overview:
+        problem: >-
+          With blocking false a failed build leaves the build job successful and
+          pushes no image. The four scan jobs of container-image-pipeline then
+          started on ghcr.io/<owner>/@ and failed with invalid reference format,
+          which does not name the cause (run 53284186018 of pirlruc/cppdevops).
+        goal: No scan starts without a digest, and the run names the image whose build failed.
+      decision: >-
+        In the context of advisory runs of the image pipeline, facing scans that
+        start after a build that pushed nothing, we decided to report the failure
+        in the build job, fail that job, and skip the scans on an empty digest, to
+        achieve one error that names the cause, accepting that advisory mode no
+        longer keeps a run green when its build fails (only gate findings stay
+        advisory).
+      acceptance_criteria:
+      - The build job writes the error annotation for a failed advisory build and fails
+      - Each scan job of the pipeline needs a digest of its build
+      guardrail_refs:
+      - CI-035
+      tasks:
+      - id: CDO-SCANREF-001-T1
+        status: done
+        title: Report the failed advisory build and skip the scans without a digest
+        resolution: >-
+          container-build.yml writes the error annotation and fails the build job,
+          and the scan jobs of container-image-pipeline.yml need a digest. scripts/test_failed_build.py
+          failed before the change.
+        instructions:
+          files:
+          - .github/workflows/container-build.yml
+          - .github/workflows/container-image-pipeline.yml
+          - scripts/test_failed_build.py
+          - docs/workflows.md
+        verification:
+        - python -m pytest scripts/test_failed_build.py
+        guardrail_refs:
+        - CI-035
     - id: CDO-AUDIT22-001
       status: open
       title: Fix the verified findings of the 2026-12-27 audit
@@ -4763,6 +4824,24 @@ milestones:
         - The sweep lists the organization package and one delete of a throwaway tag succeeds
         guardrail_refs:
         - CI-035
+      - id: CDO-NJORD-001-T6
+        status: open
+        title: Rewrite the owner on the move branch and merge it after the transfer
+        description: >-
+          The local branch feature-njordlabs-move changes pirlruc/<ops repo>,
+          pirlruc/forseti-report-action and ghcr.io/pirlruc to the NjordLabs
+          names and keeps pirlruc/guardrails, github-scaffold and methodologies.
+          It is pushed only after the owner transfers the repositories, and its
+          pins take the SHAs that commondevops and containerdevops have then.
+        instructions:
+          files:
+          - .github/workflows/
+          - README.md
+        verification:
+        - A case-insensitive search for pirlruc finds only the three documentation repositories
+        - The local CI passes on the branch
+        guardrail_refs:
+        - CI-018
     - id: CDO-SCAFFOLDLINT-001
       status: open
       title: Ignore PIE810 in the scaffold-built link linter until the scaffold fix ships
