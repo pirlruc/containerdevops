@@ -215,8 +215,10 @@ env:
   # field is empty on schedule, which would skip latest on monthly CI-027 rebuilds.
   PUBLISH_LATEST: ${{ inputs.tag_latest || (github.ref_name == 'main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
 
-  # The certificate names the workflow that signs, which is this one (SC-SIGN-004).
-  SIGNER_IDENTITY: ^https://github\.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@
+  # The certificate names the workflow that signs, which is this one (SC-SIGN-004),
+  # under the owner before or after the move to NjordLabs. The check also binds
+  # the repository of the run.
+  SIGNER_IDENTITY: ^https://github\.com/(pirlruc|NjordLabs)/containerdevops/\.github/workflows/container-publish\.yml@
 
 jobs:
   publish:
@@ -524,7 +526,7 @@ jobs:
             cosign sign --yes "${PACKAGE}@${digest}"
             # The provenance attestations are pushed by the next steps.
             bash _containerdevops/scripts/verify-image-signature.sh \
-              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" signature
+              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" signature "${GITHUB_REPOSITORY}"
           done
 
       - name: Attest provenance
@@ -557,5 +559,25 @@ jobs:
           set -euo pipefail
           for digest in $(printf '%s\n' "${IMAGE_DIGEST}" "${TAG_DIGEST}" | sort -u); do
             bash _containerdevops/scripts/verify-image-signature.sh \
-              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" attestation
+              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" attestation "${GITHUB_REPOSITORY}"
           done
+
+      # The certificate of the attestation names this workflow and not one of
+      # the caller, so the plain command of the GitHub docs refuses it.
+      - name: Print the attestation check
+        if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          JOB: ${{ toJSON(job) }}
+          PACKAGE: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          publisher="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+          {
+            echo "Check the provenance of \`${PACKAGE}\`:"
+            echo
+            echo '```sh'
+            echo "gh attestation verify oci://${PACKAGE}@${IMAGE_DIGEST} --repo ${GITHUB_REPOSITORY}" \
+              "--signer-workflow ${publisher:?}/.github/workflows/container-publish.yml"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

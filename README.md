@@ -90,6 +90,16 @@ credentials (`DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`) when pushing to Docker Hu
 Signing (`sign: true`) is intended for public image publishers. This repository
 records `SC-SIGN-001` and `SC-PROV-001` when it does not sign.
 
+The certificate of a signed image names `container-publish.yml` of
+containerdevops, not a workflow of the caller. To check the provenance, name
+that workflow, with the owner of the containerdevops that you pin:
+
+```bash
+gh attestation verify oci://ghcr.io/<owner>/<image>@sha256:<digest> \
+  --repo <owner>/<repository> \
+  --signer-workflow <owner>/containerdevops/.github/workflows/container-publish.yml
+```
+
 ## Local parity
 
 ```bash

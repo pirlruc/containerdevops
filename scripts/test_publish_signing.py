@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
-from workflow_step import WORKFLOWS
+from workflow_step import WORKFLOWS, run_step, step
 
 
 def publish_steps() -> list[dict[str, Any]]:
@@ -30,3 +32,86 @@ def test_a_requested_check_fails_the_job(name: str) -> None:
     """``blocking: false`` is for build findings, not for a signature (SC-SIGN-002)."""
     item = next(step for step in publish_steps() if step.get("name") == name)
     assert "continue-on-error" not in item
+
+
+def workflow_env(name: str) -> str:
+    """Return a workflow-level variable of container-publish.yml."""
+    text = (WORKFLOWS / "container-publish.yml").read_text(encoding="utf-8")
+    return str(yaml.safe_load(text)["env"][name])
+
+
+PUBLISHER = "containerdevops/.github/workflows/container-publish.yml@refs/tags/1.0.0"
+
+
+@pytest.mark.parametrize(
+    ("identity", "accepted"),
+    [
+        (f"https://github.com/pirlruc/{PUBLISHER}", True),
+        (f"https://github.com/NjordLabs/{PUBLISHER}", True),
+        (f"https://github.com/other/{PUBLISHER}", False),
+        (f"https://github.com/pirlrucx/{PUBLISHER}", False),
+        (f"https://githubXcom/pirlruc/{PUBLISHER}", False),
+        ("https://github.com/NjordLabs/containerdevops/.github/workflows/container-scan.yml@x", False),
+    ],
+)
+def test_the_signer_is_the_publish_workflow_of_either_owner(identity: str, accepted: bool) -> None:
+    """A signature made after the move passes, and one of another repository does not."""
+    assert bool(re.search(workflow_env("SIGNER_IDENTITY"), identity)) is accepted
+
+
+@pytest.fixture
+def publish_workspace(stub_docker: Path) -> Path:
+    """The docker stub, a cosign stub, and the scripts where the job checks them out."""
+    cosign = stub_docker / "bin" / "cosign"
+    cosign.write_text('#!/bin/sh\necho "cosign $*" >> "$LOG"\n')
+    cosign.chmod(0o755)
+    checkout = stub_docker / "_containerdevops"
+    checkout.mkdir()
+    (checkout / "scripts").symlink_to(Path(__file__).resolve().parent)
+    return stub_docker
+
+
+@pytest.mark.parametrize("name", ["Cosign sign (keyless)", "Verify provenance"])
+def test_the_check_binds_the_repository_of_the_run(publish_workspace: Path, name: str) -> None:
+    """The certificate of another repository's run of the same workflow is refused."""
+    env = {
+        "PACKAGE": "ghcr.io/o/i",
+        "IMAGE_DIGEST": "sha256:1",
+        "TAG_DIGEST": "sha256:1",
+        "SIGNER_IDENTITY": workflow_env("SIGNER_IDENTITY"),
+        "GITHUB_REPOSITORY": "ExampleOrg/app",
+        "HOME": str(publish_workspace),
+    }
+    code, output = run_step(publish_workspace, step("container-publish.yml", "publish", name), **env)
+    assert code == 0, output
+    log = (publish_workspace / "log").read_text()
+    check = next(line for line in log.splitlines() if line.startswith("run "))
+    assert "--certificate-github-workflow-repository ExampleOrg/app" in check
+    assert "(pirlruc|NjordLabs)" in check
+
+
+def test_a_caller_without_a_repository_is_not_bound(publish_workspace: Path) -> None:
+    """The rescans check images of several repositories."""
+    script = "sh _containerdevops/scripts/verify-image-signature.sh ghcr.io/o/i:1 '^https://x/' all"
+    code, output = run_step(publish_workspace, script, HOME=str(publish_workspace))
+    assert code == 0, output
+    assert "workflow-repository" not in (publish_workspace / "log").read_text()
+
+
+def test_the_summary_names_the_signer_workflow_of_the_job(publish_workspace: Path) -> None:
+    """``gh attestation verify`` needs the repository of the signing workflow."""
+    summary = publish_workspace / "summary"
+    env = {
+        "JOB": '{\n  "workflow_repository": "NjordLabs/containerdevops",\n  "workflow_sha": "a"\n}',
+        "PACKAGE": "ghcr.io/o/i",
+        "IMAGE_DIGEST": "sha256:1",
+        "GITHUB_REPOSITORY": "ExampleOrg/app",
+        "GITHUB_STEP_SUMMARY": str(summary),
+    }
+    script = step("container-publish.yml", "publish", "Print the attestation check")
+    code, output = run_step(publish_workspace, script, **env)
+    assert code == 0, output
+    assert (
+        "gh attestation verify oci://ghcr.io/o/i@sha256:1 --repo ExampleOrg/app "
+        "--signer-workflow NjordLabs/containerdevops/.github/workflows/container-publish.yml"
+    ) in summary.read_text()

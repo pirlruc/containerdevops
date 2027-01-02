@@ -387,7 +387,12 @@ leave a pushed tag without a signature.
 attests two digests on GHCR: the scanned manifest, and the index that the tags
 resolve to. A retag creates that index, so its digest differs. `cosign verify`
 then works on a tag and on both digests. The certificate identity is
-`container-publish.yml` of this repository, not a workflow of the caller.
+`container-publish.yml` of this repository, not a workflow of the caller. The
+check accepts that workflow under `pirlruc` and under `NjordLabs`, and binds the
+repository of the run. The job summary prints the command for the provenance:
+`gh attestation verify oci://<image>@<digest> --repo <caller owner/repo>
+--signer-workflow <owner>/containerdevops/.github/workflows/container-publish.yml`,
+where `<owner>` is the owner of the containerdevops that the caller pins.
 A failed sign, attest or verify step fails the job, whatever `blocking` is, and
 so does a failed platform check when `verify_platforms` is true. `blocking` of
 `container-publish.yml` covers the build step only.
