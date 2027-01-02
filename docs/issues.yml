@@ -4646,7 +4646,7 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-001
     - id: CDO-NJORD-001
-      status: open
+      status: done
       title: Prepare the move to NjordLabs
       decision: >-
         In the context of moving the shared workflow repositories to the
@@ -4673,7 +4673,7 @@ milestones:
       - REL-PUB-002
       tasks:
       - id: CDO-NJORD-001-T1
-        status: open
+        status: done
         title: Move the licence to Apache-2.0
         instructions:
           files:

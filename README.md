@@ -1,5 +1,7 @@
 # containerdevops
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Reusable GitHub Actions workflows to build, scan, and publish OCI images.
 
 Templates cover hadolint, buildx, container-structure-test, Trivy, Syft, Grype,
@@ -152,3 +154,7 @@ Consumer docs:
 | `docs/guardrails/` | Pinned submodule |
 | `.github/scaffold/` | Pinned submodule |
 | `CHANGELOG.md` | Keep a Changelog (REL-CHG-001) |
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

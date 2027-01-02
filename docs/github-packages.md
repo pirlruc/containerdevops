@@ -146,4 +146,7 @@ only clear when upstream publishes a newer digest. The publish gate uses
 
 ## License
 
-MIT
+Apache License 2.0 for the files of this repository: see
+<https://github.com/pirlruc/containerdevops/blob/main/LICENSE> and
+<https://github.com/pirlruc/containerdevops/blob/main/NOTICE>. Each tool in the
+image keeps its own licence.

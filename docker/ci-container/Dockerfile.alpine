@@ -54,7 +54,7 @@ LABEL org.opencontainers.image.title="ci-container" \
       org.opencontainers.image.url="https://hub.docker.com/r/pirlruc/ci-container" \
       org.opencontainers.image.documentation="https://hub.docker.com/r/pirlruc/ci-container" \
       org.opencontainers.image.vendor="pirlruc" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="Apache-2.0"
 
 USER root
 
