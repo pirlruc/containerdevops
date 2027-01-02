@@ -343,3 +343,10 @@ def test_the_local_trivy_container_keeps_its_database(work: Path, options: str) 
     assert "-v containerdevops-local-trivy:/root/.cache/trivy" in trivy
     assert (f" {options} aquasec/trivy" in trivy) if options else ("--network" not in trivy)
     assert not any("--network" in line for line in log.splitlines() if line != trivy)
+
+
+@pytest.mark.parametrize("limit", ["300.5", "0", "-1", "300MB", "a[0]"])
+def test_a_size_limit_is_a_whole_number(work: Path, limit: str) -> None:
+    """Bash arithmetic fails on 300.5 inside ``if``, which then passes the gate (CI-035)."""
+    code, log = run(work, "bash", str(SCRIPTS / "check-image-size.sh"), "a:1", limit)
+    assert (code, log) == (2, "")
