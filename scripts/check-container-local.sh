@@ -22,6 +22,9 @@
 #           --size-class application|ci_toolchain (DOCKER-PERF-001 vs 002),
 #           --skip-age (skip DOCKER-BUILD-006 base-image age gate)
 # Env:      DOCKLE_IGNORE, DOCKLE_ACCEPT_FILES  the exemptions of dockle-image.sh.
+#           CONTAINER_LOCAL_PKG_TYPES  package types of both scanners. The default
+#           os,library is the one of container-build.yml. A caller that scans
+#           libraries only in CI sets library.
 #           CONTAINER_LOCAL_TRIVY_DOCKER_ARGS  extra docker run options for the
 #           Trivy container only, for example "--network host" on a host engine
 #           whose containers cannot resolve the database mirror.
@@ -41,6 +44,7 @@ SKIP_AGE=0
 ADVISORY=0
 NO_IGNOREFILE=0
 SIZE_CLASS="application"
+PKG_TYPES_LOCAL="${CONTAINER_LOCAL_PKG_TYPES:-os,library}"
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -222,7 +226,7 @@ if ((SKIP_SCAN == 0)); then
 	fi
 	set +e
 	if command -v trivy >/dev/null 2>&1; then
-		trivy image --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 "${IGNORE[@]}" "${IMAGE}"
+		trivy image --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types "${PKG_TYPES_LOCAL}" --exit-code 1 "${IGNORE[@]}" "${IMAGE}"
 	else
 		DIGNORE=()
 		if [[ ${#IGNORE[@]} -gt 0 ]]; then
@@ -236,7 +240,7 @@ if ((SKIP_SCAN == 0)); then
 		docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 			-v containerdevops-local-trivy:/root/.cache/trivy \
 			-v "${SHARE}:/work:ro" -w /work "${TRIVY_ARGS[@]}" \
-			aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --cache-backend memory --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types library --exit-code 1 \
+			aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --cache-backend memory --scanners vuln,secret --severity "CRITICAL,${SEV_UP}" --pkg-types "${PKG_TYPES_LOCAL}" --exit-code 1 \
 			"${DIGNORE[@]}" "${IMAGE}"
 	fi
 	trc=$?
@@ -267,7 +271,7 @@ if ((SKIP_SCAN == 0)); then
 	# Syft reads the image from DOCKER_HOST, not from the docker context. With
 	# Docker Desktop the image is only in the context's daemon.
 	DAEMON="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
-	export PATH="${TOOLS_HOME}/.local/bin:${PATH}" IMAGE RESULTS_DIR="${SCAN_DIR}" PKG_TYPES=library IGNOREFILE="${GRYPE_IGNORE}"
+	export PATH="${TOOLS_HOME}/.local/bin:${PATH}" IMAGE RESULTS_DIR="${SCAN_DIR}" PKG_TYPES="${PKG_TYPES_LOCAL}" IGNOREFILE="${GRYPE_IGNORE}"
 	if ! DOCKER_HOST="${DAEMON}" bash "${ROOT}/scripts/scan-image.sh" syft; then
 		rm -rf "${SCAN_DIR}"
 		echo "syft could not read ${IMAGE}, so grype has nothing to scan (CI-035)" >&2

@@ -102,6 +102,10 @@ gh attestation verify oci://ghcr.io/<owner>/<image>@sha256:<digest> \
 
 ## Local parity
 
+Both scanners read operating system and library packages, as `container-build`
+does. A repository that scans libraries only in CI sets
+`CONTAINER_LOCAL_PKG_TYPES=library`.
+
 ```bash
 bash scripts/check-container-local.sh --dockerfile Dockerfile --context .
 # CI toolchain images:

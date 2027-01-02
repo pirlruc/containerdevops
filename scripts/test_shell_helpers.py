@@ -422,3 +422,21 @@ def test_the_token_is_stored_for_the_registry_of_the_image(work: Path, image: st
     code, _ = run(work, "sh", script, image, "^x", "signature", REGISTRY_TOKEN="not-a-real-token")
     assert code == 0
     assert list(json.loads((work / "log.config").read_text())["auths"]) == [key]
+
+
+@pytest.mark.parametrize(
+    ("env", "types"),
+    [({}, "os,library"), ({"CONTAINER_LOCAL_PKG_TYPES": "library"}, "library")],
+    ids=["default", "narrowed"],
+)
+def test_the_local_check_scans_the_types_of_the_build_job(work: Path, env: dict[str, str], types: str) -> None:
+    """A vulnerable system package passed the local check and failed in CI (CI-022)."""
+    (work / "bin" / "curl").write_text("#!/bin/sh\nexit 1\n")
+    (work / "bin" / "curl").chmod(0o755)
+    trivy = next(line for line in local_check(work, **env)[1].splitlines() if "aquasec/trivy" in line)
+    assert f"--pkg-types {types} " in trivy
+    text = (SCRIPTS / "check-container-local.sh").read_text()
+    assert 'PKG_TYPES="${PKG_TYPES_LOCAL}"' in text
+    assert "--pkg-types library" not in text
+    build = (SCRIPTS.parent / ".github" / "workflows" / "container-build.yml").read_text()
+    assert "default: os,library" in build or 'default: "os,library"' in build
