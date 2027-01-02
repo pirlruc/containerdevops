@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -203,3 +204,18 @@ def test_the_guard_checks_the_form_before_it_asks(stub_docker: Path, ref: str) -
     code, output = run_step(stub_docker, script, SCRIPTS_REF=ref, REPO="pirlruc/caller", JOB=JOB)
     assert code == 1, output
     assert (stub_docker / "log").read_text() == ""
+
+
+@pytest.mark.parametrize(("repo", "code"), [("NjordLabs/containerdevops", 0), ("pirlruc/containerdevops", 1)])
+def test_the_guard_reads_its_own_repository_from_the_job(stub_docker: Path, repo: str, code: int) -> None:
+    """The guard keeps working after a transfer, and the old name is then a caller."""
+    job = JOB.replace("pirlruc/", "NjordLabs/")
+    script = guards()["container-scan.yml"][0]
+    assert run_step(stub_docker, script, SCRIPTS_REF="", REPO=repo, JOB=job)[0] == code
+
+
+def test_no_step_compares_with_a_literal_repository() -> None:
+    """An owner in a condition is wrong after a transfer (CI-034)."""
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"(github\.repository|\$\{REPO\}\"?) *[=!]= *['\"]?pirlruc/", text), path.name

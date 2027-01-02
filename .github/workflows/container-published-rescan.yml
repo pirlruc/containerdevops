@@ -194,19 +194,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
             # The form is checked first: ../ in an API path reaches a branch.
             if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-              ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
@@ -249,19 +252,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
             # The form is checked first: ../ in an API path reaches a branch.
             if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-              ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
