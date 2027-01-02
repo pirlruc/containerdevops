@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -14,21 +15,21 @@ SCRIPT = Path(__file__).resolve().parent / "compose-smoke.sh"
 VALUE = "not-a-real=value"
 
 
-def workflow(name: str) -> dict[str, object]:
-    """Return a parsed workflow."""
+def workflow(name: str) -> dict[Any, Any]:
+    """Return a parsed workflow. YAML reads the key "on" as true."""
     return dict(yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8")))
 
 
 @pytest.mark.parametrize("name", ["container-publish.yml", "container-compose-smoke.yml"])
 def test_the_secret_is_optional(name: str) -> None:
     """A caller without it sees no change."""
-    triggers = workflow(name)[True]  # type: ignore[index]  # YAML reads "on" as true
+    triggers = workflow(name)[True]
     assert triggers["workflow_call"]["secrets"]["build_secrets"]["required"] is False
 
 
 def test_publish_gives_the_secret_to_buildkit_and_not_to_the_arguments() -> None:
     """A build argument stays in the image history."""
-    steps = workflow("container-publish.yml")["jobs"]["publish"]["steps"]  # type: ignore[index]
+    steps = workflow("container-publish.yml")["jobs"]["publish"]["steps"]
     build = next(step for step in steps if step.get("id") == "rebuild")
     assert build["with"]["secrets"] == "${{ secrets.build_secrets }}"
     assert "build_secrets" not in str(build["with"]["build-args"])
@@ -36,7 +37,7 @@ def test_publish_gives_the_secret_to_buildkit_and_not_to_the_arguments() -> None
 
 def test_the_smoke_step_passes_the_secret_to_the_script() -> None:
     """Only the step that builds holds it."""
-    steps = workflow("container-compose-smoke.yml")["jobs"]["smoke"]["steps"]  # type: ignore[index]
+    steps = workflow("container-compose-smoke.yml")["jobs"]["smoke"]["steps"]
     with_secret = [step["name"] for step in steps if "build_secrets" in str(step)]
     assert with_secret == ["Compose smoke"]
 

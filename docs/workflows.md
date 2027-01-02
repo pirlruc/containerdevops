@@ -460,7 +460,7 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 | `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
 | `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
-| `upload_sarif` | `true`. Passed to each scan. `false` for a repository without code scanning. |
+| `upload_sarif` | `true` | Passed to each scan. `false` for a repository without code scanning. |
 | `release_paths` | `""` | Paths of the image, one per line. A release publishes only when one of them changed since the last tag that has every variant in the registry. Empty publishes on every release. |
 | `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
 
