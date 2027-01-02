@@ -42,9 +42,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       shell_scripts: scripts/*.sh
       mount_runner_git: true
@@ -54,9 +54,13 @@ jobs:
       check_workflow_policy: true
       check_workflow_jobs: true
       check_rescan_parity: true
+      check_vendored_copies: true
+      run_dependabot_policy: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+      # Reads github-scaffold, which is private: the doc lint and the vendored copies.
+      scaffold_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   supply-chain:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -65,18 +69,18 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
       working_directory: .
       license_deny_list: "[]"
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
 
   # Token-free (CI-024). The files that omit names are vendored and tested upstream.
   script-tests:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-python-scripts-test.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       tests: scripts
       source: scripts
@@ -88,9 +92,9 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       pinned_script: true
 
   codeql:
@@ -98,7 +102,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       languages: actions
 
@@ -106,10 +110,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     secrets:
       checkout_token: ${{ secrets.COMMONDEVOPS_READ_TOKEN }}
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
@@ -162,7 +166,7 @@ jobs:
       - name: zizmor
         run: |
           docker run --rm -v "${PWD}:/src" -w /src \
-            pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3 \
+            pirlruc/ci-lint@sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4 \
             zizmor -c .github/config/zizmor.yml --min-severity=low .github/workflows
 
   iac:
@@ -183,9 +187,32 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       image_paths: docker/
+
+  # Sends the scan reports of this run to DefectDojo (CI-071). It runs while the
+  # repository variable DEFECTDOJO_URL is set, never for a pull request.
+  upload-scans:
+    needs: [ops, supply-chain, iac]
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' &&
+      (needs.ops.result == 'success' || needs.ops.result == 'failure') &&
+      (needs.supply-chain.result == 'success' || needs.supply-chain.result == 'failure') &&
+      (needs.iac.result == 'success' || needs.iac.result == 'failure') }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+      # Also the KICS report.
+      pattern: "{common-*-results*,kics-results*}"
+      runs_on: ${{ vars.CI_RUNS_ON || '"ubuntu-24.04"' }}
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
   # One required check for every other job (CI-032, CI-044). A skipped job passes,
   # so a Dependabot pull request can still merge.
@@ -203,7 +230,8 @@ jobs:
       - lint-dependabot
       - iac
       - image-guard
+      - upload-scans
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       results: ${{ toJSON(needs) }}

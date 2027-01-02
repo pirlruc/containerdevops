@@ -1,5 +1,7 @@
 # containerdevops
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Reusable GitHub Actions workflows to build, scan, and publish OCI images.
 
 Templates cover hadolint, buildx, container-structure-test, Trivy, Syft, Grype,
@@ -90,7 +92,21 @@ credentials (`DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN`) when pushing to Docker Hu
 Signing (`sign: true`) is intended for public image publishers. This repository
 records `SC-SIGN-001` and `SC-PROV-001` when it does not sign.
 
+The certificate of a signed image names `container-publish.yml` of
+containerdevops, not a workflow of the caller. To check the provenance, name
+that workflow, with the owner of the containerdevops that you pin:
+
+```bash
+gh attestation verify oci://ghcr.io/<owner>/<image>@sha256:<digest> \
+  --repo <owner>/<repository> \
+  --signer-workflow <owner>/containerdevops/.github/workflows/container-publish.yml
+```
+
 ## Local parity
+
+Both scanners read operating system and library packages, as `container-build`
+does. A repository that scans libraries only in CI sets
+`CONTAINER_LOCAL_PKG_TYPES=library`.
 
 ```bash
 bash scripts/check-container-local.sh --dockerfile Dockerfile --context .
@@ -138,3 +154,7 @@ Consumer docs:
 | `docs/guardrails/` | Pinned submodule |
 | `.github/scaffold/` | Pinned submodule |
 | `CHANGELOG.md` | Keep a Changelog (REL-CHG-001) |
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

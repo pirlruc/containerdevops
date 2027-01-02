@@ -3,7 +3,8 @@
 # Usage: dockle-image.sh IMAGE
 # Env:   DOCKLE_IGNORE        space-separated checkpoint codes to ignore
 #        DOCKLE_ACCEPT_FILES  space-separated file names that are not credentials
-# Both are empty by default. An exemption belongs to one image, so its caller
+#        DOCKLE_REPORT        file of the JSON report (default scan-results/dockle.json)
+# The first two are empty by default. An exemption belongs to one image, so its caller
 # passes it.
 # CDO-DOCKLE-002: accept official nginx KEY_SHA512 checksum and ignore
 # DKL-DI-0005 when every alert is the upstream apt-get dist-clean pattern.
@@ -12,10 +13,13 @@ set -eu
 image="${1:?image ref}"
 dockle_image="docker.io/goodwithtech/dockle:v0.4.15@sha256:eade932f793742de0aa8755406c7677cd7696f8675b6180926f7eeffa7abe6b9"
 
-tmp_json="$(mktemp)"
+# The report stays for an artifact. An older one is not the result of this image.
+report="${DOCKLE_REPORT:-scan-results/dockle.json}"
+mkdir -p "$(dirname "${report}")"
+rm -f "${report}"
+
 local_tag=""
 cleanup() {
-	rm -f "${tmp_json}"
 	if [ -n "${local_tag}" ]; then
 		docker rmi "${local_tag}" >/dev/null 2>&1 || true
 	fi
@@ -47,14 +51,15 @@ if ! docker run --rm \
 	--accept-key KEY_SHA512 \
 	"$@" \
 	--format json \
-	"${target}" >"${tmp_json}"; then
+	"${target}" >"${report}"; then
 	# dockle prints its own errors on stdout.
-	cat "${tmp_json}" >&2
+	cat "${report}" >&2
+	rm -f "${report}"
 	echo "dockle could not scan ${image}" >&2
 	exit 1
 fi
 
-python3 - "${tmp_json}" <<'PY'
+python3 - "${report}" <<'PY'
 import json
 import sys
 

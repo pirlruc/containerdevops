@@ -4,7 +4,7 @@
 # Publish target: ghcr.io/pirlruc/ci-container (and Docker Hub pirlruc/ci-container).
 # KICS stays a separate digest-pinned image (container-iac.yml).
 #
-# The final FROM is the ci-lint 6.22.0 linux/amd64 digest (CI-026).
+# The final FROM is the ci-lint 6.36.0 linux/amd64 digest (CI-026).
 #
 # No HEALTHCHECK: short-lived CI toolchain (CLI job container), not a supervised
 # service (DOCKER-RUN-002 / DOCKER-RUN-006).
@@ -19,10 +19,10 @@
 # container-structure-test v1.22.1 is rebuilt on Go 1.27.
 # docker/cli 29.2.1 is required by the current Trivy database. Static binaries,
 # so the Alpine variant copies the same artifacts.
-# The final stage is a literal digest (Scorecard Pinned-Dependencies). ci-lint 6.22.0
+# The final stage is a literal digest (Scorecard Pinned-Dependencies). ci-lint 6.36.0
 # linux/amd64. Debian owns the unsuffixed tag.
 
-FROM dhi.io/golang:1.27-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978fe86702beae0024cf0b243eb03bbd AS dive-build
+FROM dhi.io/golang:1.27-debian13-dev@sha256:fd55930bc912d95b622025d9b92fd194423fd4dcd41fe19c76cf23d1b8510313 AS dive-build
 WORKDIR /src
 RUN git init \
  && git remote add origin https://github.com/wagoodman/dive.git \
@@ -35,7 +35,7 @@ RUN git init \
  && go version -m /out/dive >/tmp/dive.txt && ! grep -E 'github.com/docker/docker[[:space:]]' /tmp/dive.txt \
  && test -z "$(git status --porcelain)"
 
-FROM dhi.io/golang:1.27-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978fe86702beae0024cf0b243eb03bbd AS cst-build
+FROM dhi.io/golang:1.27-debian13-dev@sha256:fd55930bc912d95b622025d9b92fd194423fd4dcd41fe19c76cf23d1b8510313 AS cst-build
 WORKDIR /src
 RUN git init \
  && git remote add origin https://github.com/GoogleContainerTools/container-structure-test.git \
@@ -47,8 +47,8 @@ RUN git init \
  && CGO_ENABLED=0 go build -modfile=/tmp/go.mod -trimpath -ldflags="-s -w -X github.com/GoogleContainerTools/container-structure-test/pkg/version.version=v1.22.1" -o /out/container-structure-test ./cmd/container-structure-test \
  && test -z "$(git status --porcelain)"
 
-# ci-lint 6.22.0 linux/amd64. Pin the platform manifest, not the tag index.
-FROM ghcr.io/pirlruc/ci-lint@sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3
+# ci-lint 6.36.0 linux/amd64. Pin the platform manifest, not the tag index.
+FROM ghcr.io/pirlruc/ci-lint@sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4
 
 LABEL org.opencontainers.image.title="ci-container" \
       org.opencontainers.image.description="Short-lived CI toolchain image for container jobs: ci-lint plus dive and container-structure-test. Debian 13 variant. Non-root 1000:1000, linux/amd64." \
@@ -56,7 +56,7 @@ LABEL org.opencontainers.image.title="ci-container" \
       org.opencontainers.image.url="https://hub.docker.com/r/pirlruc/ci-container" \
       org.opencontainers.image.documentation="https://hub.docker.com/r/pirlruc/ci-container" \
       org.opencontainers.image.vendor="pirlruc" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="Apache-2.0"
 
 USER root
 

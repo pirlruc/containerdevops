@@ -70,6 +70,11 @@ on:
         type: string
         default: ""
     secrets:
+      build_secrets:
+        description: >-
+          Lines of id=value. The compose file reads one with a secret whose
+          environment is id, and lists it under build.secrets.
+        required: false
       container_token:
         description: Optional. Logs in to container_registry before the stack starts, for private images.
         required: false
@@ -127,7 +132,6 @@ env:
 
 jobs:
   smoke:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: 20
     permissions:
@@ -141,22 +145,28 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
 
       - name: Checkout containerdevops scripts
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pirlruc/containerdevops
@@ -168,7 +178,31 @@ jobs:
             scripts
           sparse-checkout-cone-mode: false
 
+      # Dependabot's token cannot read another repository. The scripts pin is public.
+      - name: Fetch public containerdevops scripts
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        working-directory: ${{ github.workspace }}
+        env:
+          SCRIPTS_REF: ${{ inputs.scripts_ref || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Dependabot script fetch needs a 40-character scripts_ref" >&2
+            exit 1
+          fi
+          archive="$(mktemp)"
+          trap 'rm -f "${archive}"' EXIT
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/pirlruc/containerdevops/archive/${SCRIPTS_REF}.tar.gz" \
+            -o "${archive}"
+          mkdir -p _containerdevops
+          tar -xzf "${archive}" -C _containerdevops --strip-components=1 \
+            "containerdevops-${SCRIPTS_REF}/scripts"
+          test -f _containerdevops/scripts/install-container-tools.sh
+
+      # CI-024: a Dependabot run has no secrets, so a stack pulls public images.
       - name: Registry login for private images
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           TOKEN: ${{ secrets.container_token }}
           REGISTRY: ${{ inputs.container_registry }}
@@ -189,6 +223,7 @@ jobs:
           COMPOSE_ENV_FILES: ${{ inputs.env_files }}
           COMPOSE_STACKS: ${{ inputs.stacks }}
           HTTP_CHECKS: ${{ inputs.http_checks }}
+          BUILD_SECRETS: ${{ secrets.build_secrets }}
           COMPOSE_PROJECT: ${{ inputs.project_name != '' && inputs.project_name || format('compose-smoke-{0}-{1}', github.run_id, inputs.concurrency_suffix) }}
         run: |
           # A suffix can be a path. Compose accepts a-z, 0-9, - and _ only.
@@ -197,7 +232,7 @@ jobs:
 
       # A self-hosted runner keeps its Docker settings after the job.
       - name: Registry logout
-        if: always()
+        if: always() && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           TOKEN: ${{ secrets.container_token }}
           REGISTRY: ${{ inputs.container_registry }}

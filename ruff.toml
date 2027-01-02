@@ -1,0 +1,5 @@
+# One per-file exception. The default ruff rule set is unchanged. This file sits at the
+# repository root: in scripts/ it would move the project root and change isort (I001).
+[lint.per-file-ignores]
+# deviation: CI-067 — scaffold-built file; remove when the scaffold release with GS-MANAGED-001-T1 lands (review 2027-01-16).
+"scripts/lint-doc-links.py" = ["PIE810"]

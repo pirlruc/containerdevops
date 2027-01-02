@@ -5,9 +5,11 @@
 service ends with 0 before the others are ready, and it passes when the service
 fails after the others are ready.
 
-A one-shot service has ``restart: "no"``, or another service waits for it with
-``service_completed_successfully``. It must end with 0. Every other service must
-run, and be healthy when it has a health check. A one-shot that still runs at the
+A one-shot service has ``restart: "no"`` or a ``deploy.restart_policy`` with the
+condition ``none``, which wins over ``restart``, or another service waits for it
+with ``service_completed_successfully``. It must end with 0. Every other service
+must run, and be healthy when it has a health check. Each service needs the
+configured number of containers. A one-shot that still runs at the
 time limit is accepted and named.
 
 Usage: compose_settle.py SECONDS [docker compose options]
@@ -19,6 +21,7 @@ import json
 import subprocess
 import sys
 import time
+from collections import Counter
 from typing import Any
 
 LABEL = "com.docker.compose.service"
@@ -30,17 +33,24 @@ def docker(*args: str) -> str:
     return subprocess.run(["docker", *args], capture_output=True, text=True, check=True).stdout
 
 
-def services(config: dict[str, Any]) -> tuple[set[str], set[str]]:
-    """Return the services that must have a container, and the one-shot ones."""
+def services(config: dict[str, Any]) -> tuple[dict[str, int], set[str]]:
+    """Return the number of containers that each service needs, and the one-shot services."""
     items: dict[str, dict[str, Any]] = config.get("services") or {}
-    wanted = {name for name, item in items.items() if _replicas(item) != 0}
-    one_shot = {name for name, item in items.items() if item.get("restart") == "no"}
+    wanted = {name: _replicas(item) for name, item in items.items()}
+    one_shot = {name for name, item in items.items() if _never_restarts(item)}
     for item in items.values():
         needs = item.get("depends_on") or {}
         one_shot |= {
             name for name, need in needs.items() if need.get("condition") == "service_completed_successfully"
         }
     return wanted, one_shot
+
+
+def _never_restarts(item: dict[str, Any]) -> bool:
+    """Tell whether a service ends for good, as check-compose-gates.sh reads it."""
+    deploy = item.get("deploy") or {}
+    mode = (deploy.get("restart_policy") or {}).get("condition") or item.get("restart")
+    return mode in ("no", "none")
 
 
 def _replicas(item: dict[str, Any]) -> int:
@@ -73,10 +83,15 @@ def look(options: list[str], one_shot: set[str]) -> list[tuple[str, str, str]]:
     return sorted(found)
 
 
-def wrong(wanted: set[str], found: list[tuple[str, str, str]]) -> list[str]:
-    """Return the services without a container, and the containers in a wrong state."""
-    missing = wanted - {name for name, _, _ in found}
-    problems = [f"{name} has no container" for name in sorted(missing)]
+def _short(name: str, have: int, want: int) -> str:
+    """Return why a service has too few containers."""
+    return f"{name} has {have} of {want} containers" if have else f"{name} has no container"
+
+
+def wrong(wanted: dict[str, int], found: list[tuple[str, str, str]]) -> list[str]:
+    """Return the services with too few containers, and the containers in a wrong state."""
+    have = Counter(name for name, _, _ in found)
+    problems = [_short(name, have[name], want) for name, want in sorted(wanted.items()) if have[name] < want]
     return problems + [f"{name} {why}" for name, why, _ in found if why not in {"ok", "wait"}]
 
 

@@ -13,7 +13,8 @@ needs a digest, and a remote Git repository needs a commit.
 ``final-base`` prints the registry image under the final stage. A stage alias is
 followed to its own base, ``--platform`` and other flags are skipped, and an
 ``ARG`` in the reference is replaced. BUILD_ARGS holds newline-separated
-``KEY=value`` pairs that replace the defaults, as ``docker build`` does. A final
+``KEY=value`` pairs that replace the defaults, as ``docker build`` does; ``list``
+reads it too. A final
 stage on ``scratch`` has no base, and nothing is printed.
 """
 
@@ -23,6 +24,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -57,15 +59,15 @@ def pairs(text: str) -> dict[str, str]:
 
 
 def global_args(lines: list[str]) -> dict[str, str]:
-    """Return the defaults of the ARG lines before the first FROM."""
+    """Return the defaults of the ARG lines before the first FROM. A quoted default is one value."""
     values: dict[str, str] = {}
     for line in lines:
         if FROM_RE.match(line):
             break
         found = ARG_RE.match(line)
-        for item in found.group(1).split() if found else []:
+        for item in shlex.split(found.group(1)) if found else []:
             name, _, value = item.partition("=")
-            values[name] = value.strip("\"'")
+            values[name] = value
     return values
 
 
@@ -167,7 +169,7 @@ def entries(text: str) -> list[str]:
     return [line for line in lines if line and not line.startswith("#")]
 
 
-def list_images(compose: str, dockerfiles: str) -> list[str]:
+def list_images(compose: str, dockerfiles: str, build_args: str = "") -> list[str]:
     """Return each image once, in order.
 
     Raises:
@@ -177,7 +179,7 @@ def list_images(compose: str, dockerfiles: str) -> list[str]:
     images: dict[str, None] = {}
     readers = [(entry, compose_images) for entry in entries(compose)]
     readers += [
-        (entry, lambda name: dockerfile_images(Path(name).read_text(encoding="utf-8")))
+        (entry, lambda name: dockerfile_images(Path(name).read_text(encoding="utf-8"), build_args))
         for entry in entries(dockerfiles)
     ]
     for entry, read in readers:
@@ -215,7 +217,7 @@ def _run(options: argparse.Namespace) -> int:
         print(*(f"::error::{problem}" for problem in problems), sep="\n")
         return int(bool(problems))
     if options.command == "list":
-        print(*list_images(options.compose, options.dockerfiles), sep="\n")
+        print(*list_images(options.compose, options.dockerfiles, os.environ.get("BUILD_ARGS", "")), sep="\n")
         return 0
     base = final_base(options.dockerfile.read_text(encoding="utf-8"), os.environ.get("BUILD_ARGS", ""))
     if base:

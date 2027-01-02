@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
       # The newest release, or latest when the monthly build moved it (CI-029).
       rescans: |
         [
@@ -59,12 +59,30 @@ jobs:
       scripts_ref: ${{ github.sha }}
       blocking: ${{ github.event_name != 'workflow_dispatch' || inputs.blocking }}
 
+  # Sends the scan reports of this run, the published images included, to
+  # DefectDojo (CI-071). It runs while the variable DEFECTDOJO_URL is set.
+  upload-scans:
+    needs: [security, iac]
+    if: ${{ !cancelled() && vars.DEFECTDOJO_URL != '' }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+      pattern: "{common-*-results*,kics-results*,published-*}"
+      runs_on: ${{ vars.CI_RUNS_ON || '"ubuntu-24.04"' }}
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
   # One issue for each deviation that is close to its review date.
   deviations:
     permissions:
       contents: read
       issues: write
-    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
 
   # Old ci-run handoff versions that nothing references (CDO-SWEEP-001). It only
   # lists them; a deletion needs delete: true and the maintainer's decision.
@@ -81,7 +99,7 @@ jobs:
     needs: [security, iac, registry]
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-security-aggregate.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       results: ${{ toJSON(needs) }}
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1

@@ -146,7 +146,26 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+      attest:
+        description: >-
+          With sign, also push a GitHub provenance attestation and check it. A
+          private repository without that feature passes false and keeps the
+          cosign signature.
+        required: false
+        type: boolean
+        default: true
     secrets:
+      build_secrets:
+        description: Newline-separated BuildKit secrets (id=value)
+        required: false
       DOCKERHUB_USERNAME:
         required: false
       DOCKERHUB_TOKEN:
@@ -164,7 +183,7 @@ on:
           Optional packages:read token to prefetch private GHCR bases before push login.
           Prefer package Actions access so github.token can pull; otherwise pass a PAT.
         required: false
-  # workflow_dispatch capped at 10 inputs (GitHub limit); full surface is workflow_call.
+  # workflow_dispatch offers the main inputs only; full surface is workflow_call.
   workflow_dispatch:
     inputs:
       context:
@@ -185,6 +204,9 @@ on:
       sign:
         type: boolean
         default: false
+      attest:
+        type: boolean
+        default: true
       blocking:
         type: boolean
         default: false
@@ -197,6 +219,10 @@ on:
       verify_platforms:
         type: boolean
         default: true
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -215,14 +241,16 @@ env:
   # field is empty on schedule, which would skip latest on monthly CI-027 rebuilds.
   PUBLISH_LATEST: ${{ inputs.tag_latest || (github.ref_name == 'main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
 
-  # The certificate names the workflow that signs, which is this one (SC-SIGN-004).
-  SIGNER_IDENTITY: ^https://github\.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@
+  # The certificate names the workflow that signs, which is this one (SC-SIGN-004),
+  # under the owner before or after the move to NjordLabs. The check also binds
+  # the repository of the run.
+  SIGNER_IDENTITY: ^https://github\.com/(pirlruc|NjordLabs)/containerdevops/\.github/workflows/container-publish\.yml@
 
 jobs:
   publish:
     # CI-024: publish/sign need registry secrets and id-token
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 60
     environment: ${{ inputs.environment }}
     permissions:
@@ -241,17 +269,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
@@ -331,6 +364,8 @@ jobs:
           DOCKERHUB_IMAGE: ${{ inputs.dockerhub_image }}
         run: |
           if [[ -n "${GITHUB_OWNER}" ]]; then OWNER="${GITHUB_OWNER}"; fi
+          # A registry accepts lower case only (CDO-OWNERCASE-001).
+          OWNER="${OWNER,,}"
           echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
           {
             echo "images<<EOF"
@@ -400,6 +435,7 @@ jobs:
           provenance: mode=max
           sbom: true
           build-args: ${{ inputs.build_args }}
+          secrets: ${{ secrets.build_secrets }}
           cache-from: type=gha,scope=publish-${{ inputs.image_name }}${{ inputs.tag_suffix }}
           cache-to: ${{ (github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) && format('type=gha,mode=min,scope=publish-{0}{1}', inputs.image_name, inputs.tag_suffix) || '' }}
 
@@ -416,6 +452,9 @@ jobs:
             exit 1
           fi
           digest="${SOURCE#*@}"
+          # A caller composes the source from the owner, which can have capitals.
+          name="${SOURCE%%@*}"
+          SOURCE="${name,,}@${digest}"
           while IFS= read -r tag; do
             [[ -z "${tag}" ]] && continue
             docker buildx imagetools create --tag "${tag}" "${SOURCE}"
@@ -464,7 +503,7 @@ jobs:
         # Blocking when the description token is set. A push-only token cannot
         # call the description API.
         if: steps.hub_description.outputs.present == 'true'
-        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        uses: peter-evans/dockerhub-description@19aa72802ae6730a0c3106ae5a7927a91d2177d4 # v5.0.1
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_DESCRIPTION_TOKEN }}
@@ -480,7 +519,6 @@ jobs:
 
       - name: Verify multi-arch (DOCKER-TEST-002)
         if: inputs.verify_platforms
-        continue-on-error: ${{ env.ADVISORY == 'true' }}
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           OWNER: ${{ steps.owner.outputs.owner }}
@@ -502,7 +540,6 @@ jobs:
       - name: Resolve the digest of the published tags
         id: tags
         if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
-        continue-on-error: ${{ env.ADVISORY == 'true' }}
         env:
           PACKAGE: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
           TAGS: ${{ steps.meta.outputs.tags }}
@@ -513,7 +550,6 @@ jobs:
 
       - name: Cosign sign (keyless)
         if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
-        continue-on-error: ${{ env.ADVISORY == 'true' }}
         env:
           COSIGN_YES: "true"
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
@@ -527,32 +563,33 @@ jobs:
             cosign sign --yes "${PACKAGE}@${digest}"
             # The provenance attestations are pushed by the next steps.
             bash _containerdevops/scripts/verify-image-signature.sh \
-              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" signature
+              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" signature "${GITHUB_REPOSITORY}"
           done
 
       - name: Attest provenance
-        if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
-        continue-on-error: ${{ env.ADVISORY == 'true' }}
+        if: inputs.sign && inputs.attest && github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+          # An organisation would warn: the job has no artifact-metadata: write.
+          create-storage-record: false
 
       - name: Attest provenance of the published tags
         if: >-
-          inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]' &&
+          inputs.sign && inputs.attest && github.event.pull_request.user.login != 'dependabot[bot]' &&
           steps.tags.outputs.digest != steps.build.outputs.digest
-        continue-on-error: ${{ env.ADVISORY == 'true' }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
           subject-digest: ${{ steps.tags.outputs.digest }}
           push-to-registry: true
+          # An organisation would warn: the job has no artifact-metadata: write.
+          create-storage-record: false
 
       - name: Verify provenance
-        if: inputs.sign && github.event.pull_request.user.login != 'dependabot[bot]'
-        continue-on-error: ${{ env.ADVISORY == 'true' }}
+        if: inputs.sign && inputs.attest && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           TAG_DIGEST: ${{ steps.tags.outputs.digest }}
@@ -563,5 +600,25 @@ jobs:
           set -euo pipefail
           for digest in $(printf '%s\n' "${IMAGE_DIGEST}" "${TAG_DIGEST}" | sort -u); do
             bash _containerdevops/scripts/verify-image-signature.sh \
-              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" attestation
+              "${PACKAGE}@${digest}" "${SIGNER_IDENTITY}" attestation "${GITHUB_REPOSITORY}"
           done
+
+      # The certificate of the attestation names this workflow and not one of
+      # the caller, so the plain command of the GitHub docs refuses it.
+      - name: Print the attestation check
+        if: inputs.sign && inputs.attest && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          JOB: ${{ toJSON(job) }}
+          PACKAGE: ghcr.io/${{ steps.owner.outputs.owner }}/${{ inputs.image_name }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          publisher="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+          {
+            echo "Check the provenance of \`${PACKAGE}\`:"
+            echo
+            echo '```sh'
+            echo "gh attestation verify oci://${PACKAGE}@${IMAGE_DIGEST} --repo ${GITHUB_REPOSITORY}" \
+              "--signer-workflow ${publisher:?}/.github/workflows/container-publish.yml"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

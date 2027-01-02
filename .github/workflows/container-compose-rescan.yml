@@ -18,6 +18,11 @@ on:
         required: false
         type: string
         default: ""
+      build_args:
+        description: Newline-separated Docker build-args (KEY=value)
+        required: false
+        type: string
+        default: ""
       run_scan:
         description: Scan each image with Trivy and Grype. Pass false to verify signatures only.
         required: false
@@ -83,6 +88,14 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
     secrets:
       ghcr_token:
         description: PAT with read:packages for private GHCR images of another owner; defaults to github.token
@@ -101,6 +114,9 @@ on:
         type: string
         default: ""
       dockerfiles:
+        type: string
+        default: ""
+      build_args:
         type: string
         default: ""
       run_scan:
@@ -142,6 +158,10 @@ on:
       scripts_ref:
         type: string
         default: ""
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
 
 # CI-025
 permissions: {}
@@ -155,7 +175,7 @@ jobs:
   images:
     # CI-024
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: ${{ inputs.timeout_minutes }}
     permissions:
       contents: read
@@ -187,17 +207,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
@@ -219,6 +244,7 @@ jobs:
         env:
           COMPOSE_FILES: ${{ inputs.compose_files }}
           DOCKERFILES: ${{ inputs.dockerfiles }}
+          BUILD_ARGS: ${{ inputs.build_args }}
         run: |
           set -euo pipefail
           python3 _containerdevops/scripts/image_refs.py list --compose "${COMPOSE_FILES}" --dockerfiles "${DOCKERFILES}" |
@@ -298,7 +324,7 @@ jobs:
   upload-sarif:
     needs: images
     if: ${{ !cancelled() && needs.images.result != 'skipped' && needs.images.outputs.artifact != '' && inputs.upload_sarif && inputs.run_scan }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       actions: read

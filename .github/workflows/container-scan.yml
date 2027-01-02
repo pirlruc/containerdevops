@@ -67,6 +67,24 @@ on:
         required: false
         type: boolean
         default: true
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+      report_ignores:
+        description: Say which vulnerabilities of the Trivy ignore file have a fixed package or left the image
+        required: false
+        type: boolean
+        default: false
+      fail_on_fixed_ignore:
+        description: With report_ignores, fail when an ignored vulnerability has a fixed package. False warns.
+        required: false
+        type: boolean
+        default: false
     secrets:
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
@@ -109,6 +127,16 @@ on:
       upload_sarif:
         type: boolean
         default: true
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
+      report_ignores:
+        type: boolean
+        default: false
+      fail_on_fixed_ignore:
+        type: boolean
+        default: false
 
 # CI-025
 permissions: {}
@@ -125,7 +153,7 @@ jobs:
   scan:
     # CI-024: SARIF upload needs security-events
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -139,17 +167,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
@@ -172,7 +205,10 @@ jobs:
           echo "::error::vendor_vex needs blocking: false and ignorefile: none (DOCKER-SEC-001)"
           exit 1
 
+      # A caller composes the reference from the owner, which can have capitals,
+      # and a registry accepts lower case only.
       - name: Require image ref
+        id: ref
         env:
           IMAGE: ${{ inputs.image }}
         run: |
@@ -181,6 +217,14 @@ jobs:
             echo "empty image ref — caller must compose ghcr.io/<owner>/<handoff_package>@<digest> (do not use image_ref: Actions strips it when DOCKERHUB_USERNAME equals the owner)" >&2
             exit 1
           fi
+          name="${IMAGE%%@*}"
+          rest="${IMAGE#"${name}"}"
+          if [[ "${name##*/}" == *:* ]]; then
+            rest=":${name##*:}${rest}"
+            name="${name%:*}"
+          fi
+          if [[ "${name,,}" == ghcr.io/* ]]; then name="${name,,}"; fi
+          echo "image=${name}${rest}" >> "${GITHUB_OUTPUT}"
 
       - name: Log in to GHCR
         if: startsWith(inputs.image, 'ghcr.io/')
@@ -193,7 +237,7 @@ jobs:
       - name: Pull GHCR image
         if: startsWith(inputs.image, 'ghcr.io/')
         env:
-          IMAGE: ${{ inputs.image }}
+          IMAGE: ${{ steps.ref.outputs.image }}
         run: |
           set -euo pipefail
           if [[ -z "${IMAGE}" ]]; then
@@ -229,7 +273,7 @@ jobs:
         continue-on-error: true
         env:
           PKG_TYPES: ${{ inputs.pkg_types }}
-          IMAGE: ${{ inputs.image }}
+          IMAGE: ${{ steps.ref.outputs.image }}
           IGNOREFILE: ${{ inputs.ignorefile }}
           SCANNERS: ${{ inputs.scanners }}
           IMAGE_CONFIG_SCANNERS: ${{ inputs.image_config_scanners }}
@@ -248,14 +292,14 @@ jobs:
         continue-on-error: true
         env:
           PKG_TYPES: ${{ inputs.pkg_types }}
-          IMAGE: ${{ inputs.image }}
+          IMAGE: ${{ steps.ref.outputs.image }}
         run: bash _containerdevops/scripts/scan-image.sh syft
 
       - name: Grype (SBOM)
         id: grype
         continue-on-error: true
         env:
-          IMAGE: ${{ inputs.image }}
+          IMAGE: ${{ steps.ref.outputs.image }}
           SEV: ${{ steps.thr.outputs.sev_lo }}
         run: |
           set -euo pipefail
@@ -277,6 +321,16 @@ jobs:
           bash _containerdevops/scripts/gate-aggregate.sh \
             trivy="${TRIVY}" syft="${SYFT}" grype="${GRYPE}"
 
+
+      # After the gate, so that its result does not hide the scan results.
+      - name: Report ignored findings that have a fix
+        if: always() && inputs.report_ignores && steps.trivy.outcome != 'skipped'
+        env:
+          PKG_TYPES: ${{ inputs.pkg_types }}
+          IMAGE: ${{ steps.ref.outputs.image }}
+          IGNOREFILE: ${{ inputs.ignorefile }}
+          FAIL_ON_FIXED: ${{ inputs.fail_on_fixed_ignore }}
+        run: bash _containerdevops/scripts/scan-image.sh ignored
       - name: Upload scan results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -289,7 +343,7 @@ jobs:
   upload-sarif:
     needs: scan
     if: always() && inputs.upload_sarif && needs.scan.result != 'skipped' && needs.scan.result != 'cancelled'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       actions: read

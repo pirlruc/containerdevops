@@ -5,8 +5,44 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+Release 6.28.0. Image release: `ci-container` is republished, because `docker/ci-container/` changed.
+
+Callers that move to this release:
+
+- The licence of the repository and the image changes from MIT to Apache-2.0 (CDO-NJORD-001-T1).
+- A failed cosign signature, attestation, provenance check or platform check fails the publish job, also with `blocking: false` (CDO-AUDIT22-001-T1).
+- An image size limit that is not a whole number fails (CDO-AUDIT22-001-T2).
+- `scripts_ref` must be a full commit SHA or a version tag (CDO-AUDIT22-001-T8).
+- `container-iac` and `container-compose-smoke` run on a Dependabot pull request (CDO-AUDIT22-001-T7).
+- `container-lint` runs its nested checks with ci-lint 6.36.0, so its newer linters can report new findings.
+- No reusable asks for a new permission.
+
+### Added
+
+- Apache-2.0 `LICENSE` and `NOTICE`; the image licence label follows (CDO-NJORD-001-T1).
+- Every reusable workflow takes `runs_on`, and `container-image-pipeline` passes it on (CI-018, CDO-NJORD-001-T2).
+- The toolchain profile accepts an empty `dockerhub_image`. The workflows of this repository leave Docker Hub out without its secrets, or when `DOCKERHUB_PUBLISH` is `false` (REL-PUB-002, CDO-NJORD-001-T3).
+- `build_secrets` in `container-publish` and `container-compose-smoke` (CDO-PUBSECRET-001).
+- The published rescan lists each ignored vulnerability that has a fixed package, and `fail_on_fixed_ignore` fails on it (CDO-IGNOREFIX-001). It keeps the dockle report as an artifact.
+- This repository sends its scan reports to DefectDojo while the variable `DEFECTDOJO_URL` is set (CI-071, CDO-PIN-020-T3). The seeded `guardrails-report.yml` already reports the deviations on a tag, with the Cloudflare pair (REL-PUB-007).
+
+- `container-image-pipeline` has `sign_private`, off by default. With it, a private repository signs with cosign keyless and does not attest. A keyless signature writes the repository name to the public Rekor log. A public repository is signed and attested as before (CDO-PRIVPUB-001).
+- `container-publish` has `attest`, on by default: `false` keeps the cosign signature without the GitHub attestation. `container-image-pipeline` has `upload_sarif` and passes it to each scan (CDO-PRIVPUB-001).
+- `container-compose-rescan` has `build_args` and passes it to the image list, so a base image that a build argument names is scanned (CDO-AUDIT22-001-T10).
+
+### Fixed
+
+- Every image reference uses a lower-case owner, the guards read the repository of the running workflow, and the signature check accepts the publish workflow of either owner (CDO-OWNERCASE-001, CDO-NJORD-001-T4, CDO-AUDIT22-001-T3).
+- Compose counting, image references with build arguments, registry retries, the download cap and the registry token key (CDO-AUDIT22-001-T4, T5, T6).
+- The local container check scans operating system packages too (CDO-LOCALOS-001).
+- A publish from an organization no longer warns about an artifact storage record. The attest steps do not create one, and there is no input for it (CDO-STORAGEREC-001).
+
 ### Changed
 
+- `ruff.toml` ignores PIE810 in the scaffold-built `scripts/lint-doc-links.py` only, under the CI-067 deviation, review 2027-01-16 (CDO-SCAFFOLDLINT-001).
+- Every commondevops pin moves from v6.31.0 to **v6.36.1** (`2773fc57e3d6676584008f00a633f1a1950cedda`), with its suppression checker. The self CI checks the vendored copies and `.github/dependabot.yml` (CI-034, CI-070, CDO-PIN-020-T3).
+- `ci-container` builds on ci-lint 6.36.0 (debian `sha256:d6d41226...`, alpine `sha256:5c3cfa43...`) with a newer Go builder, and `container-lint` passes the same debian image. `peter-evans/dockerhub-description` moves to v5.0.1.
+- guardrails 1.25.3 and github-scaffold 1.25.4 (CDO-PIN-020).
 - DOCKER-SEC-001 is renewed to 2027-01-16 for container-structure-test v1.22.1 only. A scan of the 2027-01-01 rebuilds without an ignore file found CVE-2026-41567, CVE-2026-42306 and CVE-2026-92543 in that binary and nothing else; `github.com/docker/docker` still has no fixed release. The entry no longer has a `key`, which guardrails 1.24.0 accepts only with `org_default` and `repo_value` (CDO-DOCKERMOD-001).
 
 ## [6.27.0] - 2026-12-23

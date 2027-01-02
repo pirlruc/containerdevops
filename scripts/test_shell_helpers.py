@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 SCRIPTS = Path(__file__).resolve().parent
 STUB = """#!/bin/sh
@@ -343,3 +344,134 @@ def test_the_local_trivy_container_keeps_its_database(work: Path, options: str) 
     assert "-v containerdevops-local-trivy:/root/.cache/trivy" in trivy
     assert (f" {options} aquasec/trivy" in trivy) if options else ("--network" not in trivy)
     assert not any("--network" in line for line in log.splitlines() if line != trivy)
+
+
+@pytest.mark.parametrize("limit", ["300.5", "0", "-1", "300MB", "a[0]"])
+def test_a_size_limit_is_a_whole_number(work: Path, limit: str) -> None:
+    """Bash arithmetic fails on 300.5 inside ``if``, which then passes the gate (CI-035)."""
+    code, log = run(work, "bash", str(SCRIPTS / "check-image-size.sh"), "a:1", limit)
+    assert (code, log) == (2, "")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"restart": None, "deploy": {"restart_policy": {"condition": "none"}}},
+        {"restart": "unless-stopped", "deploy": {"restart_policy": {"condition": "none"}}},
+    ],
+    ids=["policy", "policy over restart"],
+)
+def test_compose_gates_accept_a_one_shot_restart_policy(work: Path, change: dict[str, object]) -> None:
+    """``restart_policy`` none is the same as restart no, and it wins over ``restart``."""
+    assert compose_gates(work, {**ONE_SHOT, **change})[:2] == (0, "")
+
+
+def test_compose_gates_hold_a_restarting_policy_to_the_health_check(work: Path) -> None:
+    """A policy that restarts makes a long-running service, whatever ``restart`` says."""
+    change = {"restart": "no", "pids_limit": 5, "deploy": {"restart_policy": {"condition": "any"}}}
+    code, errors, _ = compose_gates(work, {**ONE_SHOT, **change})
+    assert code == 1
+    assert "no active healthcheck" in errors
+
+
+def threshold(work: Path, line: str) -> tuple[int, str]:
+    """Read the key ``k`` from a profile that holds one line."""
+    (work / "profile.yml").write_text(line + "\n")
+    command = ["bash", str(SCRIPTS / "read-thresholds.sh"), "k", "profile.yml"]
+    result = subprocess.run(command, cwd=work, capture_output=True, text=True, check=False)
+    return result.returncode, result.stdout
+
+
+@pytest.mark.parametrize(
+    ("line", "value"),
+    [
+        ("k: 5", "5"),
+        ("k: high # why", "high"),
+        ("k:5", "5"),
+        ('k: "a # b" # why', "a # b"),
+        ("k: 'a b'", "a b"),
+        ("k: a#b\r", "a#b"),
+    ],
+)
+def test_read_thresholds_reads_the_value(work: Path, line: str, value: str) -> None:
+    """The value is the whole scalar, without its comment and quotes."""
+    assert threshold(work, line) == (0, f"{value}\n")
+
+
+@pytest.mark.parametrize("line", ["k:", "k: # no value", "k:   ", 'k: ""', 'k: "open', "other: 1"])
+def test_read_thresholds_fails_without_a_value(work: Path, line: str) -> None:
+    """A comment is not a value (CI-022)."""
+    assert threshold(work, line) == (1, "")
+
+
+@pytest.mark.parametrize(
+    ("image", "key"),
+    [
+        ("ghcr.io/o/i@sha256:1", "ghcr.io"),
+        ("localhost:5000/i:1", "localhost:5000"),
+        ("localhost/i", "localhost"),
+        ("owner/app@sha256:1", "https://index.docker.io/v1/"),
+        ("nginx:1.27", "https://index.docker.io/v1/"),
+        ("docker.io/library/nginx", "https://index.docker.io/v1/"),
+        ("index.docker.io/owner/app", "https://index.docker.io/v1/"),
+        ("registry-1.docker.io/owner/app", "https://index.docker.io/v1/"),
+    ],
+)
+def test_the_token_is_stored_for_the_registry_of_the_image(work: Path, image: str, key: str) -> None:
+    """The first part of ``owner/app`` is not a registry."""
+    script = str(SCRIPTS / "verify-image-signature.sh")
+    code, _ = run(work, "sh", script, image, "^x", "signature", REGISTRY_TOKEN="not-a-real-token")
+    assert code == 0
+    assert list(json.loads((work / "log.config").read_text())["auths"]) == [key]
+
+
+@pytest.mark.parametrize(
+    ("env", "types"),
+    [({}, "os,library"), ({"CONTAINER_LOCAL_PKG_TYPES": "library"}, "library")],
+    ids=["default", "narrowed"],
+)
+def test_the_local_check_scans_the_types_of_the_build_job(work: Path, env: dict[str, str], types: str) -> None:
+    """A vulnerable system package passed the local check and failed in CI (CI-022)."""
+    (work / "bin" / "curl").write_text("#!/bin/sh\nexit 1\n")
+    (work / "bin" / "curl").chmod(0o755)
+    trivy = next(line for line in local_check(work, **env)[1].splitlines() if "aquasec/trivy" in line)
+    assert f"--pkg-types {types} " in trivy
+    text = (SCRIPTS / "check-container-local.sh").read_text()
+    assert 'PKG_TYPES="${PKG_TYPES_LOCAL}"' in text
+    assert "--pkg-types library" not in text
+    build = (SCRIPTS.parent / ".github" / "workflows" / "container-build.yml").read_text()
+    assert "default: os,library" in build or 'default: "os,library"' in build
+
+
+FATAL_REPORT = '{"details":[{"code":"CIS-DI-0009","level":"FATAL","title":"t","alerts":["a"]}]}'
+
+
+def dockle(work: Path, stub: str, **env: str) -> int:
+    """Run dockle-image.sh with a docker stub of its own."""
+    (work / "bin" / "docker").write_text(f"#!/bin/sh\n{stub}\n")
+    return run(work, "sh", str(SCRIPTS / "dockle-image.sh"), "a:1", **env)[0]
+
+
+@pytest.mark.parametrize(("env", "path"), [({}, "scan-results/dockle.json"), ({"DOCKLE_REPORT": "x/y.json"}, "x/y.json")])
+def test_dockle_keeps_its_report(work: Path, env: dict[str, str], path: str) -> None:
+    """An artifact carries it to DefectDojo, also when the gate fails."""
+    assert dockle(work, f"echo '{FATAL_REPORT}'", **env) == 1
+    assert json.loads((work / path).read_text())["details"][0]["code"] == "CIS-DI-0009"
+
+
+def test_a_failed_dockle_scan_leaves_no_report(work: Path) -> None:
+    """An old or partial file would be uploaded as the result of this image."""
+    (work / "scan-results").mkdir()
+    (work / "scan-results" / "dockle.json").write_text("{}")
+    assert dockle(work, "echo 'cannot pull'; exit 1") == 1
+    assert not (work / "scan-results" / "dockle.json").exists()
+
+
+def test_the_published_rescan_uploads_the_dockle_report() -> None:
+    """The artifact name starts as the other results of the image do."""
+    text = (SCRIPTS.parent / ".github" / "workflows" / "container-published-rescan.yml").read_text()
+    steps = yaml.safe_load(text)["jobs"]["dockle"]["steps"]
+    upload = next(step for step in steps if "upload-artifact" in step.get("uses", ""))
+    assert upload["with"]["name"] == "${{ inputs.results_artifact }}-dockle"
+    assert upload["with"]["path"] == "scan-results/dockle.json"
+    assert upload["if"] == "always()"

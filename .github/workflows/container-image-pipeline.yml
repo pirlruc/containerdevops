@@ -10,7 +10,7 @@ on:
         description: >-
           toolchain publishes a Debian and an Alpine variant. service publishes
           one image: no Alpine variant, no tag suffix, the size limit of an
-          application (DOCKER-PERF-001), and Docker Hub only when named.
+          application (DOCKER-PERF-001).
         required: false
         type: string
         default: toolchain
@@ -54,12 +54,12 @@ on:
         type: string
         default: ""
       dockerhub_image:
-        description: Docker Hub repository. Optional with profile service.
+        description: Docker Hub repository. Empty publishes to GHCR only.
         required: false
         type: string
         default: ""
       dockerhub_readme:
-        description: Docker Hub overview path. Optional with profile service.
+        description: Docker Hub overview path. Needed with dockerhub_image for a toolchain.
         required: false
         type: string
         default: ""
@@ -170,6 +170,28 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+      upload_sarif:
+        description: Upload the results of each scan to code scanning. A repository without code scanning passes false.
+        required: false
+        type: boolean
+        default: true
+      sign_private:
+        description: >-
+          Sign the images of a private repository with cosign keyless, without an
+          attestation. A keyless signature writes the repository name to the
+          public Rekor log, so the default keeps a private image unsigned. A
+          public repository is signed and attested with either value.
+        required: false
+        type: boolean
+        default: false
     secrets:
       checkout_token:
         required: false
@@ -193,19 +215,29 @@ jobs:
   # Exactly one variant writes the unsuffixed tag. With none, the release has a tag
   # that does not exist. With two, the last publish wins.
   settings:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 5
     permissions:
       contents: read
       packages: read
     outputs:
+      owner: ${{ steps.owner.outputs.owner }}
       public: ${{ steps.visibility.outputs.public }}
       run: ${{ steps.scope.outputs.run }}
     steps:
+      # A registry accepts lower case only, and an expression cannot convert.
+      # This job holds no secret, so Actions keeps the output.
+      - name: Lower-case the owner
+        id: owner
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "owner=${OWNER,,}" >> "${GITHUB_OUTPUT}"
+
       - name: Check the variant settings
         env:
           PROFILE: ${{ inputs.profile }}
-          DOCKERHUB: ${{ inputs.dockerhub_image != '' && inputs.dockerhub_readme != '' && inputs.dockerhub_short_description != '' }}
+          DOCKERHUB_IMAGE: ${{ inputs.dockerhub_image }}
+          OVERVIEW: ${{ inputs.dockerhub_readme != '' && inputs.dockerhub_short_description != '' }}
           IMAGE_NAME: ${{ inputs.image_name }}
           INCLUDE_ALPINE: ${{ inputs.include_alpine }}
           OWNER: ${{ inputs.unsuffixed_owner }}
@@ -218,7 +250,7 @@ jobs:
           case "${IMAGE_NAME}" in *-alpine) problems+=("image_name must not end in -alpine") ;; esac
           case "${PROFILE}" in
             toolchain)
-              if [[ "${DOCKERHUB}" != "true" ]]; then problems+=("profile toolchain needs dockerhub_image, dockerhub_readme, and dockerhub_short_description"); fi
+              if [[ -n "${DOCKERHUB_IMAGE}" && "${OVERVIEW}" != "true" ]]; then problems+=("dockerhub_image needs dockerhub_readme and dockerhub_short_description"); fi
               ;;
             service)
               INCLUDE_ALPINE=false
@@ -329,7 +361,7 @@ jobs:
             echo "no earlier tag has an image, so ${TAG} is published"
             echo "run=true" >> "${GITHUB_OUTPUT}"
           elif git diff --quiet "${last}" "${TAG}" -- "${paths[@]}"; then
-            echo "ghcr.io/${OWNER}/${IMAGE_NAME} is not republished for ${TAG}: ${paths[*]} did not change since ${last}." | tee -a "${GITHUB_STEP_SUMMARY}"
+            echo "ghcr.io/${OWNER,,}/${IMAGE_NAME} is not republished for ${TAG}: ${paths[*]} did not change since ${last}." | tee -a "${GITHUB_STEP_SUMMARY}"
             echo "run=false" >> "${GITHUB_OUTPUT}"
           else
             echo "${paths[*]} changed since ${last}, the last tag with an image"
@@ -348,6 +380,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-lint.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       dockerfile: ${{ inputs.dockerfile }}
       working_directory: .
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -371,6 +404,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-lint.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       dockerfile: ${{ inputs.dockerfile_alpine }}
       working_directory: .
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -396,6 +430,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile }}
       image_name: ${{ inputs.image_name }}:ci-debian
@@ -437,6 +472,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile_alpine }}
       image_name: ${{ inputs.image_name }}:ci-alpine
@@ -464,9 +500,10 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   scan:
-    needs: build
+    needs: [settings, build]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -478,18 +515,21 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}
       sarif_category: trivy-image-${{ inputs.image_name }}
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: library
       ignorefile: ${{ inputs.ignorefile }}
       blocking: ${{ inputs.blocking }}
 
   scan-alpine:
-    needs: build-alpine
+    needs: [settings, build-alpine]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build-alpine.result == 'success' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
@@ -502,18 +542,21 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}-alpine
       sarif_category: trivy-image-${{ inputs.image_name }}-alpine
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: library
       ignorefile: ${{ inputs.ignorefile }}
       blocking: ${{ inputs.blocking }}
 
   scan-posture:
-    needs: build
+    needs: [settings, build]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -525,9 +568,11 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}
       sarif_category: trivy-posture-${{ inputs.image_name }}
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: os,library
       ignorefile: none
@@ -535,9 +580,10 @@ jobs:
       vendor_vex: ${{ inputs.vendor_vex }}
 
   scan-posture-alpine:
-    needs: build-alpine
+    needs: [settings, build-alpine]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build-alpine.result == 'success' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
@@ -550,9 +596,11 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}-alpine
       sarif_category: trivy-posture-${{ inputs.image_name }}-alpine
+      upload_sarif: ${{ inputs.upload_sarif }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
       pkg_types: os,library
       ignorefile: none
@@ -574,6 +622,7 @@ jobs:
       attestations: write
     uses: ./.github/workflows/container-publish.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile }}
       image_name: ${{ inputs.image_name }}
@@ -590,7 +639,8 @@ jobs:
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
       structure_test_config: ${{ inputs.structure_test_config }}
-      sign: ${{ needs.settings.outputs.public == 'true' }}
+      sign: ${{ needs.settings.outputs.public == 'true' || inputs.sign_private }}
+      attest: ${{ needs.settings.outputs.public == 'true' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest
@@ -599,7 +649,7 @@ jobs:
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       verify_platforms: true
       verify_command: ${{ inputs.verify_command }}
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -621,6 +671,7 @@ jobs:
       attestations: write
     uses: ./.github/workflows/container-publish.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       context: ${{ inputs.context }}
       dockerfile: ${{ inputs.dockerfile_alpine }}
       image_name: ${{ inputs.image_name }}
@@ -637,7 +688,8 @@ jobs:
       dockerhub_readme: ${{ inputs.dockerhub_readme }}
       dockerhub_short_description: ${{ inputs.dockerhub_short_description }}
       structure_test_config: ${{ inputs.structure_test_config_alpine != '' && inputs.structure_test_config_alpine || inputs.structure_test_config }}
-      sign: ${{ needs.settings.outputs.public == 'true' }}
+      sign: ${{ needs.settings.outputs.public == 'true' || inputs.sign_private }}
+      attest: ${{ needs.settings.outputs.public == 'true' }}
       blocking: true
       dhi_login: ${{ inputs.dhi_login }}
       # Release refs are not branch refs; schedule/dispatch on main get latest
@@ -646,7 +698,7 @@ jobs:
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       verify_platforms: true
       verify_command: ${{ inputs.verify_command }}
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
+      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -668,6 +720,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       package: ${{ needs.build.outputs.handoff_package }}
       tag: ${{ needs.build.outputs.handoff_tag }}
 
@@ -684,12 +737,13 @@ jobs:
       packages: write
     uses: ./.github/workflows/container-handoff-cleanup.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       package: ${{ needs.build-alpine.outputs.handoff_package }}
       tag: ${{ needs.build-alpine.outputs.handoff_tag }}
 
   # REL-PUB-005. Alpine owns the unsuffixed tag. Debian is the -debian tag.
   release-digests:
-    needs: [publish, publish-alpine]
+    needs: [settings, publish, publish-alpine]
     if: >-
       !cancelled() &&
       github.event_name == 'release' &&
@@ -698,7 +752,8 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       images: >-
-        ${{ (inputs.include_alpine && inputs.profile != 'service') && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
+        ${{ (inputs.include_alpine && inputs.profile != 'service') && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', needs.settings.outputs.owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', needs.settings.outputs.owner, inputs.image_name, github.event.release.tag_name) }}

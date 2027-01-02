@@ -81,6 +81,19 @@ on:
         required: false
         type: boolean
         default: true
+      runs_on:
+        description: >-
+          JSON value for runs-on. The default is the GitHub-hosted ubuntu-24.04
+          label. A caller passes a JSON array of labels to select a self-hosted
+          runner.
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+      fail_on_fixed_ignore:
+        description: Fail when a vulnerability of the Trivy ignore file has a fixed package. False warns.
+        required: false
+        type: boolean
+        default: false
     secrets:
       ghcr_token:
         description: Optional PAT with read:packages when pulling a private GHCR image; defaults to github.token
@@ -132,6 +145,13 @@ on:
       upload_sarif:
         type: boolean
         default: true
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
+        type: string
+        default: '"ubuntu-24.04"'
+      fail_on_fixed_ignore:
+        type: boolean
+        default: false
 
 # CI-025
 permissions: {}
@@ -145,7 +165,7 @@ jobs:
   probe:
     # CI-024
     if: github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -184,7 +204,7 @@ jobs:
   verify:
     needs: probe
     if: ${{ !cancelled() && needs.probe.result == 'success' && inputs.verify_signature && needs.probe.outputs.present == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -194,17 +214,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
@@ -237,7 +262,7 @@ jobs:
   dockle:
     needs: probe
     if: ${{ !cancelled() && needs.probe.result == 'success' && inputs.run_dockle && needs.probe.outputs.present == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -247,17 +272,22 @@ jobs:
         env:
           SCRIPTS_REF: ${{ inputs.scripts_ref }}
           REPO: ${{ github.repository }}
+          # The job context names the repository of this workflow, under any owner.
+          JOB: ${{ toJSON(job) }}
           GH_TOKEN: ${{ secrets.scripts_token || github.token }}
         run: |
           set -euo pipefail
+          self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
           if [[ -z "${SCRIPTS_REF}" ]]; then
-            if [[ "${REPO}" != "pirlruc/containerdevops" ]]; then
+            if [[ "${REPO}" != "${self}" ]]; then
               echo "CI-034: cross-repo callers must pass scripts_ref matching the uses: pin" >&2
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
-              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/${self}/git/ref/tags/${SCRIPTS_REF}"; then
+              echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of ${self}" >&2
               exit 1
             fi
           fi
@@ -290,6 +320,15 @@ jobs:
           docker pull --quiet "${IMAGE}"
           sh scripts/dockle-image.sh "${IMAGE}"
 
+      - name: Upload the dockle report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.results_artifact }}-dockle
+          path: scan-results/dockle.json
+          if-no-files-found: ignore
+          retention-days: 1
+
       - name: Gate — dockle
         env:
           ADVISORY: ${{ inputs.blocking == false }}
@@ -306,6 +345,7 @@ jobs:
       packages: read
     uses: ./.github/workflows/container-scan.yml
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       image: ${{ inputs.image }}
       ignorefile: ${{ inputs.ignorefile }}
       pkg_types: ${{ inputs.pkg_types }}
@@ -314,6 +354,8 @@ jobs:
       results_artifact: ${{ inputs.results_artifact }}
       sarif_category: ${{ inputs.sarif_category }}
       vendor_vex: ${{ inputs.vendor_vex }}
+      report_ignores: true
+      fail_on_fixed_ignore: ${{ inputs.fail_on_fixed_ignore }}
       upload_sarif: ${{ inputs.upload_sarif }}
     secrets:
       scripts_token: ${{ secrets.scripts_token }}

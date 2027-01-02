@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
 import urllib.error
+from email.message import Message
 from pathlib import Path
 from typing import Any
 
@@ -120,3 +122,42 @@ def test_no_vendor_data_is_an_error_code(tmp_path: Path, monkeypatch: pytest.Mon
 def test_only_https_is_opened() -> None:
     """urlopen would read a local file."""
     assert vv.https_only().open("file:///etc/hostname") is None
+
+
+def answering(monkeypatch: pytest.MonkeyPatch, answer: bytes | int) -> list[str]:
+    """Answer every request with a body, or with an HTTP error status, and return the requests."""
+    calls: list[str] = []
+
+    class Server:
+        """An opener with one answer."""
+
+        def open(self, url: str, timeout: int) -> io.BytesIO:
+            """Give the body, or fail with the status."""
+            calls.append(url)
+            if isinstance(answer, int):
+                raise urllib.error.HTTPError(url, answer, "no", Message(), None)
+            return io.BytesIO(answer)
+
+    monkeypatch.setattr(vv, "https_only", Server)
+    monkeypatch.setattr(vv, "pause", lambda _: None)
+    return calls
+
+
+@pytest.mark.parametrize(("status", "requests"), [(404, 1), (403, 1), (429, 3), (503, 3)])
+def test_a_client_error_is_not_retried(monkeypatch: pytest.MonkeyPatch, status: int, requests: int) -> None:
+    """Only a rate limit and a server error can pass on the next try (CI-054)."""
+    calls = answering(monkeypatch, status)
+    with pytest.raises(urllib.error.HTTPError):
+        vv.download("https://example.invalid/x")
+    assert len(calls) == requests
+
+
+def test_a_body_over_the_cap_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The data is remote, so its size is bounded."""
+    monkeypatch.setattr(vv, "MAX_BYTES", 4, raising=False)
+    calls = answering(monkeypatch, b"12345")
+    with pytest.raises(ValueError, match="more than 4 bytes"):
+        vv.download("https://example.invalid/x")
+    assert len(calls) == 1
+    answering(monkeypatch, b"1234")
+    assert vv.download("https://example.invalid/x") == b"1234"

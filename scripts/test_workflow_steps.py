@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -26,12 +27,13 @@ TWO = "both variants write the unsuffixed tag"
         ({"DOCKERFILE_ALPINE": ""}, "needs dockerfile_alpine"),
         ({"DESCRIPTION_ALPINE": ""}, "needs description_alpine"),
         ({"IMAGE_NAME": "x-alpine"}, "must not end in -alpine"),
-        ({"DOCKERHUB": "false"}, "profile toolchain needs dockerhub_image"),
+        ({"DOCKERHUB_IMAGE": "", "OVERVIEW": "false"}, ""),
+        ({"OVERVIEW": "false"}, "dockerhub_image needs dockerhub_readme"),
         ({"PROFILE": "other"}, "profile must be toolchain or service"),
         (
             {
                 "PROFILE": "service",
-                "DOCKERHUB": "false",
+                "OVERVIEW": "false",
                 "DOCKERFILE_ALPINE": "",
                 "DESCRIPTION_ALPINE": "",
             },
@@ -49,7 +51,8 @@ def test_one_variant_owns_the_unsuffixed_tag(stub_docker: Path, change: dict[str
         "DOCKERFILE_ALPINE": "Dockerfile.alpine",
         "DESCRIPTION_ALPINE": "text",
         "PROFILE": "toolchain",
-        "DOCKERHUB": "true",
+        "DOCKERHUB_IMAGE": "o/x",
+        "OVERVIEW": "true",
     }
     script = step("container-image-pipeline.yml", "settings", "Check the variant settings")
     code, output = run_step(stub_docker, script, **{**base, **change})
@@ -147,6 +150,7 @@ WORKFLOWS_WITH_SCRIPTS = {
     "container-scan.yml": 1,
 }
 GUARD = "Require an immutable scripts_ref (CI-034)"
+JOB = '{\n  "workflow_repository": "pirlruc/containerdevops",\n  "workflow_sha": "a"\n}'
 
 
 def guards() -> dict[str, list[str]]:
@@ -189,4 +193,31 @@ def test_the_guard_refuses_a_branch(stub_docker: Path, ref: str, repo: str, code
     gh.write_text('#!/bin/sh\ncase "$*" in *git/ref/tags/6.26.0) exit 0 ;; esac\nexit 1\n')
     gh.chmod(0o755)
     script = guards()["container-scan.yml"][0]
-    assert run_step(stub_docker, script, SCRIPTS_REF=ref, REPO=repo)[0] == code
+    assert run_step(stub_docker, script, SCRIPTS_REF=ref, REPO=repo, JOB=JOB)[0] == code
+
+
+@pytest.mark.parametrize("ref", ["../heads/main", "6.26.0/../../heads/main", "6.26.0-x", "v6", "A" * 40])
+def test_the_guard_checks_the_form_before_it_asks(stub_docker: Path, ref: str) -> None:
+    """The ref is part of an API path, and ``..`` walks to a branch."""
+    gh = stub_docker / "bin" / "gh"
+    gh.write_text('#!/bin/sh\necho "$*" >> "$LOG"\nexit 0\n')
+    gh.chmod(0o755)
+    script = guards()["container-scan.yml"][0]
+    code, output = run_step(stub_docker, script, SCRIPTS_REF=ref, REPO="pirlruc/caller", JOB=JOB)
+    assert code == 1, output
+    assert (stub_docker / "log").read_text() == ""
+
+
+@pytest.mark.parametrize(("repo", "code"), [("NjordLabs/containerdevops", 0), ("pirlruc/containerdevops", 1)])
+def test_the_guard_reads_its_own_repository_from_the_job(stub_docker: Path, repo: str, code: int) -> None:
+    """The guard keeps working after a transfer, and the old name is then a caller."""
+    job = JOB.replace("pirlruc/", "NjordLabs/")
+    script = guards()["container-scan.yml"][0]
+    assert run_step(stub_docker, script, SCRIPTS_REF="", REPO=repo, JOB=job)[0] == code
+
+
+def test_no_step_compares_with_a_literal_repository() -> None:
+    """An owner in a condition is wrong after a transfer (CI-034)."""
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"(github\.repository|\$\{REPO\}\"?) *[=!]= *['\"]?pirlruc/", text), path.name

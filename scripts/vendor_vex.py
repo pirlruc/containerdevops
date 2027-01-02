@@ -21,6 +21,7 @@ import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -30,6 +31,8 @@ from typing import Any
 SOURCE = "https://raw.githubusercontent.com/docker-hardened-images/advisories/main"
 MARK = "+dhi"
 NAME = "dhi"
+# The index is under 1 MiB. The cap stops an endless body.
+MAX_BYTES = 16 * 1024 * 1024
 LOCATION_RE = re.compile(r"pkg/[A-Za-z0-9@%_+.-]+(/[A-Za-z0-9@%_+.-]+)*\.json")
 pause = time.sleep
 
@@ -62,14 +65,27 @@ def https_only() -> urllib.request.OpenerDirector:
     return opener
 
 
+def _final(error: OSError) -> bool:
+    """Tell whether the server refused the request, so a retry gets the same answer. 429 passes later."""
+    return isinstance(error, urllib.error.HTTPError) and 400 <= error.code < 500 and error.code != 429
+
+
+def _read(url: str) -> bytes:
+    """Return the body of one request. A body over the cap is an error."""
+    with https_only().open(url, timeout=30) as answer:
+        body = bytes(answer.read(MAX_BYTES + 1))
+    if len(body) > MAX_BYTES:
+        raise ValueError(f"{url} has more than {MAX_BYTES} bytes")
+    return body
+
+
 def download(url: str, attempts: int = 3) -> bytes:
-    """Return the body of an HTTPS URL. A transport failure is retried (CI-054)."""
+    """Return the body of an HTTPS URL. A transport failure is retried, a client error is not (CI-054)."""
     for attempt in range(1, attempts + 1):
         try:
-            with https_only().open(url, timeout=30) as answer:
-                return bytes(answer.read())
-        except OSError:
-            if attempt == attempts:
+            return _read(url)
+        except OSError as error:
+            if attempt == attempts or _final(error):
                 raise
             pause(attempt)
     raise ValueError("attempts must be positive")

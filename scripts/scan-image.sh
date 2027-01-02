@@ -2,7 +2,9 @@
 # Shared image scan used by container-scan and the in-job scan on container-build.
 # DOCKER-SEC-001 (vuln) and DOCKER-SEC-005 (vuln,secret by default).
 #
-# Usage: scan-image.sh trivy|syft|grype
+# Usage: scan-image.sh trivy|syft|grype|ignored
+#   ignored says which vulnerabilities of the Trivy ignore file have a fixed
+#   package now, or left the image. FAIL_ON_FIXED=true fails on a fix.
 #   IMAGE        required image ref (local tag or registry digest)
 #   PKG_TYPES    trivy --pkg-types (default os,library)
 #   IGNOREFILE   path, empty (auto .trivyignore.yaml), or none (no Trivy or
@@ -16,7 +18,7 @@
 #                caller allows it for advisory scans only.
 set -euo pipefail
 
-cmd="${1:?subcommand required: trivy|syft|grype}"
+cmd="${1:?subcommand required: trivy|syft|grype|ignored}"
 IMAGE="${IMAGE:?IMAGE is required}"
 PKG_TYPES="${PKG_TYPES:-os,library}"
 IGNOREFILE="${IGNOREFILE:-}"
@@ -34,6 +36,86 @@ if [[ "${IGNOREFILE}" == "none" ]]; then
 	NO_IGNORES="$(mktemp --suffix=.yaml)"
 fi
 trap 'rm -rf "${NO_IGNORES}" "${VEX_WORK}"' EXIT
+
+# Print the Trivy ignore file that applies, or nothing.
+ignore_file() {
+	if [[ "${IGNOREFILE}" == "none" ]]; then
+		return 0
+	elif [[ -n "${IGNOREFILE}" && ! -f "${IGNOREFILE}" ]]; then
+		echo "error: ignorefile path not found: ${IGNOREFILE}" >&2
+		return 1
+	elif [[ -n "${IGNOREFILE}" ]]; then
+		printf '%s\n' "${IGNOREFILE}"
+	elif [[ -f .trivyignore.yaml ]]; then
+		echo .trivyignore.yaml
+	elif [[ -f .trivyignore ]]; then
+		echo .trivyignore
+	fi
+}
+
+# Print the vulnerability ids of an ignore file.
+ignored_ids() {
+	case "$1" in
+	*.yml | *.yaml)
+		awk '/^[^[:space:]#-]/ { on = ($0 ~ /^vulnerabilities:/) }
+			on && /^[[:space:]]*(-[[:space:]]+)?id:/ {
+				sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]#].*$/, ""); gsub(/["\047]/, ""); print }' "$1"
+		;;
+	*) awk '$1 ~ /^(CVE|GHSA)-/ { print $1 }' "$1" ;;
+	esac
+}
+
+# Say one line of the report, also in the job summary.
+say() {
+	echo "$1"
+	if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+		echo "- ${1#::warning::}" >>"${GITHUB_STEP_SUMMARY}"
+	fi
+}
+
+report_ignored() {
+	local file ids id rows row fixed=0
+	file="$(ignore_file)"
+	if [[ -z "${file}" ]]; then
+		echo "no Trivy ignore file applies"
+		return 0
+	fi
+	ids="$(ignored_ids "${file}" | sort -u)"
+	if [[ -z "${ids}" ]]; then
+		# A list that reads as empty would pass without a look (CI-035).
+		if grep -Eq '(CVE|GHSA)-' <(grep -v '^[[:space:]]*#' "${file}"); then
+			echo "error: cannot read the vulnerability ids of ${file}; write each entry as '- id: ...'" >&2
+			return 1
+		fi
+		echo "${file} ignores no vulnerability"
+		return 0
+	fi
+	VEX_WORK="$(mktemp -d)"
+	NO_IGNORES="${VEX_WORK}/none.yaml"
+	: >"${NO_IGNORES}"
+	trivy image --scanners vuln --pkg-types "${PKG_TYPES}" --ignorefile "${NO_IGNORES}" \
+		--format json --output "${VEX_WORK}/all.json" "${IMAGE}"
+	while IFS= read -r id; do
+		rows="$(jq -r --arg id "${id}" '[.Results[]?.Vulnerabilities[]? | select(.VulnerabilityID == $id)]
+			| if length == 0 then "gone"
+			  else .[] | select((.FixedVersion // "") != "") | "\(.PkgName) \(.InstalledVersion) has a fix in \(.FixedVersion)"
+			  end' "${VEX_WORK}/all.json" | sort -u)"
+		if [[ "${rows}" == "gone" ]]; then
+			say "::warning::${id} is ignored, and the image no longer has it. Remove the entry from ${file}."
+		elif [[ -z "${rows}" ]]; then
+			say "${id} is ignored and has no fixed package"
+		else
+			fixed=1
+			while IFS= read -r row; do
+				say "::warning::${id} is ignored, and ${row}"
+			done <<<"${rows}"
+		fi
+	done <<<"${ids}"
+	if ((fixed)) && [[ "${FAIL_ON_FIXED:-false}" == "true" ]]; then
+		echo "error: an ignored vulnerability has a fixed package" >&2
+		return 1
+	fi
+}
 
 # Replace trivy.sarif by the filtered result and return the scan result. Return 2
 # when the filter is not usable. The unfiltered result then stays in place.
@@ -128,8 +210,11 @@ grype)
 			-o "json=${RESULTS_DIR}/grype.json"
 	fi
 	;;
+ignored)
+	report_ignored
+	;;
 *)
-	echo "error: unknown subcommand '${cmd}' (trivy|syft|grype)" >&2
+	echo "error: unknown subcommand '${cmd}' (trivy|syft|grype|ignored)" >&2
 	exit 2
 	;;
 esac

@@ -9,6 +9,11 @@
 set -euo pipefail
 IMAGE="${1:?image ref required}"
 MAX_MB="${2:?max size MB required}"
+# Bash arithmetic cannot read 300.5, and an error inside `if` would pass.
+if [[ ! "${MAX_MB}" =~ ^[1-9][0-9]*$ ]]; then
+	echo "error: the size limit must be a whole number of MB, not '${MAX_MB}'" >&2
+	exit 2
+fi
 
 # The command is stored and never started. A scratch image has no CMD.
 cid="$(docker create "${IMAGE}" /dev/null)"

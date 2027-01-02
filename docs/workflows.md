@@ -23,16 +23,19 @@ of `blocking` (CI-022 / CI-035).
 | Input | Required | Meaning |
 |-------|----------|---------|
 | `scripts_ref` | Cross-repo callers | Commit SHA or tag matching the `uses: …@pin` (CI-034). `container-build` and `container-publish` reject a branch name. Same-repo `workflow_dispatch` falls back to `github.sha`. Do **not** use `github.workflow_sha` (that is the caller’s workflow). Empty `scripts_ref` on a cross-repo caller fails closed. |
-| `runs_on` | No | JSON value for `runs-on` on `container-iac` and `container-compose-smoke`. The default is `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. |
+| `runs_on` | No | JSON value for `runs-on` on every reusable workflow, with the default `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. `container-image-pipeline` passes it to each workflow that it calls, `common-release-digests` included. |
 
 Reusable jobs sparse-checkout this repository into `_containerdevops` for
 `scripts/` (install helpers + vendored `docker.profile.thresholds.yml`).
 The caller’s `GITHUB_TOKEN` cannot read a different private repository, so
 private consumers must pass `scripts_token`. Same-repo `workflow_dispatch`
 falls back to `github.token`. A Dependabot pull request has no Actions
-secret and its token cannot read another repository, so `container-lint`
-and `container-devcontainer` download the public archive at the pinned
-`scripts_ref` instead. That ref must be a full commit SHA.
+secret and its token cannot read another repository, so `container-lint`,
+`container-devcontainer`, `container-iac` and `container-compose-smoke`
+download the public archive at the pinned `scripts_ref` instead. That ref must
+be a full commit SHA. Those checks run on a Dependabot pull request. Only the
+SARIF upload and the private registry login are skipped, so a Compose stack
+that needs a private image or a secret fails there.
 
 Thresholds are vendored under `scripts/` because `docs/guardrails` is a private
 submodule and is not available from nested checkout. Keep the vendored file in
@@ -75,7 +78,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.31.0**, `080d079a8e18be2ee4fb617e5204cc9a5368a6e1`). dockle runs after
+tag **v6.36.1**, `2773fc57e3d6676584008f00a633f1a1950cedda`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -121,6 +124,11 @@ contain secret`) and scan receives `""`. Compose on the caller:
 ```yaml
 image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
 ```
+
+An owner can have capital letters, and a registry accepts lower case only. Each
+job converts the owner: the hand-off push, `container-scan` for a `ghcr.io`
+reference, `container-publish` for `github_owner` and `source_image`, the
+pipeline, the cleanup and the sweep. A caller composes the reference as above.
 
 **6.0.0 removed** `upload_image_artifact` and `image_artifact`. There is no image tar.
 Unpublished images set `push_handoff: false` and `scan_local: true` on this
@@ -270,9 +278,10 @@ unreleased branch from another private repo.
 | `scripts_ref` | `""` (must match `uses:` pin; forwarded to `container-scan.yml`) |
 | `results_artifact` | `container-scan-results` |
 | `sarif_category` | `trivy-image` |
+| `fail_on_fixed_ignore` | `false` (warn). The run lists each vulnerability of the Trivy ignore file with its fixed version when there is one, and each one that the image no longer has. `true` fails on a fix. |
 | `verify_signature` | `false` (verify keyless cosign signature and SLSA provenance) |
 | `certificate_identity_regexp` | `""` (defaults to `^https://github.com/<owner>/`) |
-| `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed) |
+| `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed). The JSON report is the artifact `<results_artifact>-dockle`, file `dockle.json`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` (exemptions of this image, see container-build.yml) |
 | `vendor_vex` | `false` (forwarded to `container-scan.yml`) |
 | `upload_sarif` | `true` (forwarded to `container-scan.yml`) |
@@ -287,7 +296,7 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.31.0**) with `release_image`. It scans
+`devops-security-orchestrator.yml` (**v6.36.1**) with `release_image`. It scans
 the newest release of `ghcr.io/pirlruc/ci-container`, or `latest` when a scheduled
 build moved it (CI-029). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the
@@ -304,6 +313,7 @@ on a change of those files.
 |-------|---------|
 | `compose_files` | `""`. One file per line. An environment file goes after a bar: `compose.yml\|sample.env` |
 | `dockerfiles` | `""`. One file per line. The image of every `FROM` line, `COPY --from`, and `RUN --mount=from` counts |
+| `build_args` | `""`. `KEY=value` per line, for an image that a build argument names in a Dockerfile, see container-build.yml |
 | `run_scan` | `true`. Trivy, Syft, and Grype at `vuln_fail_on_severity` (DOCKER-SEC-001) |
 | `pkg_types`, `ignorefile` | `os,library`, `""` (see container-scan.yml) |
 | `upload_sarif`, `sarif_category` | `false`, `trivy-compose` |
@@ -336,6 +346,7 @@ on a change of those files.
 | `dockerhub_image` | `""` (set to `namespace/name` to push Hub) |
 | `platforms` | `linux/amd64,linux/arm64` |
 | `sign` | `false` |
+| `attest` | `true` (with `sign`: GitHub provenance attestation and its check; `false` keeps the cosign signature) |
 | `tag_latest` | `false` (needed on **release** refs; `push`/`schedule`/`workflow_dispatch` on `main` enable `latest` without this) |
 | `verify_platforms` | `true` (DOCKER-TEST-002 multi-arch verify after push) |
 | `verify_command` | `/bin/true` (simple argv only — no shell metacharacters) |
@@ -387,7 +398,15 @@ leave a pushed tag without a signature.
 attests two digests on GHCR: the scanned manifest, and the index that the tags
 resolve to. A retag creates that index, so its digest differs. `cosign verify`
 then works on a tag and on both digests. The certificate identity is
-`container-publish.yml` of this repository, not a workflow of the caller.
+`container-publish.yml` of this repository, not a workflow of the caller. The
+check accepts that workflow under `pirlruc` and under `NjordLabs`, and binds the
+repository of the run. The job summary prints the command for the provenance:
+`gh attestation verify oci://<image>@<digest> --repo <caller owner/repo>
+--signer-workflow <owner>/containerdevops/.github/workflows/container-publish.yml`,
+where `<owner>` is the owner of the containerdevops that the caller pins.
+A failed sign, attest or verify step fails the job, whatever `blocking` is, and
+so does a failed platform check when `verify_platforms` is true. `blocking` of
+`container-publish.yml` covers the build step only.
 Images published before 6.20.0 have a signature on the manifest digest only.
 Docker Hub copies have none.
 
@@ -403,8 +422,13 @@ the Dockerfile pulls from `dhi.io`. Optional `ghcr_token` for private GHCR
 pulls. The publish job logs in to `dhi.io` only when `dhi_login` is true
 (in addition to GHCR / Hub push logins). Permissions: `packages: write`,
 `id-token: write` and `attestations: write` (provenance via
-`actions/attest-build-provenance` when `sign: true`). Keep `sign: false` on
-private Free-plan repos, where that API is unavailable.
+`actions/attest-build-provenance` when `sign` and `attest` are true). The
+attestation API is not available to a private repository on the Free plan, so
+pass `attest: false` there. The image is still signed with cosign. A keyless
+signature writes the repository name and the workflow to a public transparency
+log, so a repository whose name is confidential keeps `sign: false`. A rescan
+with `verify_signature: true` also needs the attestation, so leave that off for
+an image without one.
 
 When `dockerhub_image` and `dockerhub_readme` are both set (and the variant
 owns unsuffixed tags), the job pushes the readme as the Docker Hub Overview
@@ -437,14 +461,25 @@ ephemeral handoff cleanup, and the `common-release-digests` write-back
 | `run_infra_lint` | `true` | Run `common-infra-lint` in the Debian `lint` job. Pass `false` when the caller's own CI already runs it. `lint-alpine` stays `false`. |
 | `unsuffixed_owner`, `debian_tag_suffix` | `alpine`, `-debian` | Exactly one variant must write the unsuffixed tag, or the first job fails. For one Debian image, set `include_alpine: false` and `debian_tag_suffix: ""`. |
 | `dockle_ignore`, `dockle_accept_files` | `""` | Exemptions of this image, see container-build.yml. |
+| `upload_sarif` | `true` | Passed to each scan. `false` for a repository without code scanning. |
+| `sign_private` | `false` | Sign the images of a private repository, without an attestation. It writes the repository name to the public Rekor log, see Signature below. |
 | `release_paths` | `""` | Paths of the image, one per line. A release publishes only when one of them changed since the last tag that has every variant in the registry. Empty publishes on every release. |
 | `vendor_vex` | `false` | Use the statements of the image vendor in the two advisory posture scans, see container-scan.yml. |
 
 ### Signature
 
-The images of a public repository are signed. The visibility comes from the API,
-because a `schedule` event has no `github.event.repository`. A direct caller of
-`container-publish.yml` that runs on a schedule cannot use that field for `sign`.
+The images of a public repository are signed and attested. The visibility comes
+from the API, because a `schedule` event has no `github.event.repository`. A
+direct caller of `container-publish.yml` that runs on a schedule cannot use that
+field for `sign`.
+
+A private or internal repository is not signed unless the caller passes
+`sign_private: true`. A keyless signature writes the repository name and the
+workflow to the public Rekor transparency log, and the entry stays there. With
+`sign_private`, the job signs with cosign and checks the signature. It does not
+attest. A rescan of that image leaves the attestation check off:
+`verify_signature: true` of container-published-rescan.yml needs both, and
+container-compose-rescan.yml takes `verify_attestation: false`.
 
 ### One service image
 
@@ -453,8 +488,9 @@ signature, provenance, and digest steps.
 
 - There is no Alpine variant and no tag suffix.
 - The size limit is the one of an application (DOCKER-PERF-001).
-- The three `dockerhub_*` inputs are optional. Without `dockerhub_image`, the
-  image goes to GHCR only. With profile `toolchain` they are still required.
+- The three `dockerhub_*` inputs are optional in both profiles. Without
+  `dockerhub_image`, the image goes to GHCR only. A `toolchain` that names
+  `dockerhub_image` also needs the readme and the short description.
 
 ```yaml
 jobs:
@@ -535,6 +571,24 @@ pipeline must rename their `sarif_category` values to match the table above.
 Secrets: `scripts_token`, and `container_token` for a stack with private
 images. With `container_token` the job logs in to `container_registry` before
 it starts the stack. The token needs `read:packages`.
+
+`build_secrets` holds lines of `id=value` for an image that the stack builds.
+Each line becomes the variable `id` of the Compose process, so the id is a
+variable name. The Compose file declares it and the `Dockerfile` mounts it, so
+the value stays out of the image:
+
+```yaml
+services:
+  app:
+    build: {context: ., secrets: [release_token]}
+secrets:
+  release_token: {environment: release_token}
+```
+
+`container-publish.yml` takes the same secret and gives it to BuildKit, for the
+builds with an empty `source_image` or `rebuild: true`. A pull request from a
+fork has no secrets, and Compose then mounts an empty file. A `RUN` that needs
+the value tests it, for example with `test -s /run/secrets/<id>`, and fails.
 
 Do not pass the caller's own `GITHUB_TOKEN` as `container_token`. A job token
 keeps the permissions of the job that uses it, and this job holds `contents: read`
@@ -681,6 +735,23 @@ leaves behind when a run is cancelled. Call it from a schedule.
 
 `scripts/registry-sweep-local.sh` runs the sweep against a local registry: a
 published index over one handoff keeps it, and only the orphan is deleted.
+
+## Scan upload and deviation report
+
+These are callers in this repository, not reusables of it. They call
+commondevops at the pin.
+
+| Caller job | Runs when | Sends |
+|------------|-----------|-------|
+| `upload-scans` of `containerdevops-ci.yml` | A push or a manual run on `main` and the variable `DEFECTDOJO_URL` is set | `common-*-results*` and `kics-results*` |
+| `upload-scans` of `containerdevops-security.yml` | A scheduled or manual run on `main` and `DEFECTDOJO_URL` is set | `common-*-results*`, `kics-results*`, and the `published-*` rescans |
+| `upload-scans` of `ci-container-image.yml` | A scheduled or manual run on `main` and `DEFECTDOJO_URL` is set | `container-scan-*` |
+| `report` of `guardrails-report.yml` | A release tag; it sends nothing while `FORSETI_URL` is unset | `docs/guardrail-deviations.yml` |
+
+The optional secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` pass a
+Cloudflare Access service token. The upload reads the report by its file name
+(`trivy.sarif`, `grype.json`, `gitleaks.json`, `semgrep.json`, `zizmor.sarif`,
+`dockle.json`, `*.cdx.json`, and `results.json` in a folder that names KICS).
 
 ## artifact-sweep.yml
 

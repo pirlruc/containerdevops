@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `main`. Release **6.27.0**. Guardrails 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`), scaffold 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), commondevops **v6.31.0** (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`). |
+| **Branch** | `feature-wave22`, not pushed; release **6.28.0** is next, the last one is **6.27.0**. Guardrails 1.25.3 (`766ecdc1ba800c2e387363c84f0e68f74ece227e`), scaffold 1.25.4 (`dc4d338a0062671ee3e21fb945ca6c7edddd2408`), commondevops **v6.36.1** (`2773fc57e3d6676584008f00a633f1a1950cedda`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -20,18 +20,18 @@ Owns `.github/workflows/container-{lint,build,scan,publish,iac,devcontainer}.yml
 Shared infra/secrets/supply-chain forward to
 [pirlruc/commondevops](https://github.com/pirlruc/commondevops).
 
-## Pins (2026-12-22)
+## Pins (2027-01-02)
 
 | Submodule / artifact | Pin |
 |----------------------|-----|
-| `docs/guardrails` | tag **1.23.0** → `dbf920f7bdf22f763221895a05be995aa1bb6bc5` |
-| `.github/scaffold` | tag **1.23.0** → `6147210a9d803e4d94833f325843cd50dc27fa9b` |
+| `docs/guardrails` | tag **1.25.3** → `766ecdc1ba800c2e387363c84f0e68f74ece227e` |
+| `.github/scaffold` | tag **1.25.4** → `dc4d338a0062671ee3e21fb945ca6c7edddd2408` |
 | methodologies (links only; not a submodule) | tag **1.19.0** |
 | `ghcr.io/pirlruc/ci-container` (alpine, unsuffixed) | `6.27.0` linux/amd64 `sha256:b81a0f3ba4e6da05a8f768eb943432390a4cf81cc14e3cdd40b5708c26946ab4`. Index `sha256:f1cb3958ed37bdeb2cad4c0f611077ccecb92971dd9d61dafdc0ee6ddc084953` |
 | `ghcr.io/pirlruc/ci-container` (debian) | `6.27.0-debian` linux/amd64 `sha256:2668c15376ea24096574a849caa8830e9359c2490aecdd7bfbca5618095a0312`. Index `sha256:9f41252b22017858bff442e2003fd9a97d16aaa2eedb3bf974a77a843088a068` |
-| commondevops (single pin, CI-034) | tag **v6.31.0** → `080d079a8e18be2ee4fb617e5204cc9a5368a6e1` (all callers: `ops-repo-ci`, `common-suppression-diff`, `common-codeql`, `common-scaffold-verify`, `devops-security-orchestrator`, `common-security-aggregate`, `common-infra-lint`, `common-secrets-sast`, `common-release-digests`, `common-image-guard`, `artifact-sweep`) |
-| `CI_BASE` (ci-lint debian, unsuffixed) | `6.22.0` linux/amd64 digest `sha256:2794301842c92ac6c63b75bdae7ca4f833f4cc4d20ca28b23664bf0414af38b3` (OpenSSL 3.5.10) |
-| `CI_BASE` (ci-lint alpine) | `6.22.0-alpine` linux/amd64 digest `sha256:127225b8d9093c27d65cd2530eceb55b17b47dfea32f54634296ba1550668fb1` (OpenSSL 3.5.10) |
+| commondevops (single pin, CI-034) | tag **v6.36.1** → `2773fc57e3d6676584008f00a633f1a1950cedda`. Move it with `bump_pins.sh` of the ops wave 22 tools, which also re-vendors the suppression checker |
+| `CI_BASE` (ci-lint debian, unsuffixed) | `6.36.0` linux/amd64 digest `sha256:d6d41226bf672c4aedc7409378375d4e48d2de0f7d67daccd8a94b295753e7f4`. Also in `container-lint.yml` and `lint-dependabot` |
+| `CI_BASE` (ci-lint alpine) | `6.36.0-alpine` linux/amd64 digest `sha256:5c3cfa43e546d8b810bb6b0da7796c982cb4773ffbc9c7b7c548cc61990c3283` |
 | `docker/setup-buildx-action` | `4.4.1` → `f87e5991…` |
 | `docker/build-push-action` | `7.4.0` → `c3c9e263…` |
 | `github/codeql-action/upload-sarif` | `4.39.7` → `536ab0cf…` |
@@ -112,6 +112,8 @@ python3 .github/scaffold/scripts/issues-sync.py \
 
 ## Known pitfalls
 
+- **Scan upload and reports:** `upload-scans` runs only while the variable `DEFECTDOJO_URL` is set, and `guardrails-report` sends nothing while `FORSETI_URL` is unset. A new scan job needs an artifact name that the pattern of its `upload-scans` matches.
+- **Doc links:** `scripts/lint-doc-links.py` is built by github-scaffold 1.25.4 and the repository does not edit it. ruff 0.17 reports PIE810 in it. `ruff.toml` ignores that rule on that file only, under the CI-067 deviation (review 2027-01-16, CDO-SCAFFOLDLINT-001). Remove both with the scaffold bump that carries GS-MANAGED-001-T1 (CDO-SCAFFOLDLINT-001-T2); if it has not landed by the review date, renew or drop the entry.
 - **KICS flags:** KICS reads one value after each `-p` or `-e`. `-p a b` scans only `a`. Give each path its own flag.
 - **Syft and Docker Desktop:** Syft reads the image from `DOCKER_HOST`, not from the docker context. With Docker Desktop the image built by `check-container-local.sh` is only in the `desktop-linux` context, so the script passes that endpoint. Docker Desktop also cannot mount `/tmp`; use a folder under the home directory for scratch mounts.
 - **Vendor statements:** `scripts/vendor_vex.py` downloads only the statements of the `+dhi` packages in the report. The full repository unpacks to over 3 GB and takes about two minutes. A statement without a version covers every version of a package, so the `+dhi` check is needed.
@@ -250,6 +252,7 @@ workflows:
 
 ## Recent history
 
+- Unreleased 6.28.0 (`feature-wave22`, ops wave 22): Apache-2.0, `runs_on` everywhere, the audit fixes, `sign_private`, `build_secrets`, pins guardrails 1.25.3, scaffold 1.25.4 and commondevops v6.36.1, ci-lint 6.36.0, scan upload to DefectDojo and the deviation report through commondevops (CDO-PIN-020-T3). Dependabot pull request 427 is replaced and can be closed after the merge. None of it has run on GitHub yet.
 - 2026-12-23: **6.27.0** (ops wave 21) refuses a branch name as `scripts_ref` in every job, retries the handoff push, runs dockle in the local image check, and builds dive from an upstream commit without `docker/docker`. ci-container is republished.
 - 2026-12-22: **6.26.0** (ops wave 16) writes the `ci` user of the Alpine image once, drops the `DKL-LI-0002` exemption, gives the weekly rescan the dockle names of the build (the scheduled run of 2026-12-22 had failed on them), lists registry candidates with a read token, and pins commondevops v6.31.0. ci-container is republished.
 - 2026-12-22: **6.25.0** (ops wave 15) adds `container-registry-sweep` (list-only default) and the image guard, runs Grype in the local image check, passes every list entry to KICS, Compose and the platform check, and pins commondevops v6.30.0.
@@ -355,4 +358,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2027-01-02 — DOCKER-SEC-001 renewed to 2027-01-16 (ops wave 22); pins commondevops v6.31.0.*
+*Last updated: 2027-01-02 — commondevops v6.36.1, ci-lint 6.36.0, scan upload callers (ops wave 22).*

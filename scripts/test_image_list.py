@@ -8,6 +8,8 @@ from pathlib import Path
 
 import image_refs
 import pytest
+import yaml
+from workflow_step import WORKFLOWS, run_step
 
 D = "@sha256:" + "a" * 64
 
@@ -116,3 +118,49 @@ def test_a_named_context_is_pinned(
     monkeypatch.setenv("BUILD_CONTEXTS", line)
     assert image_refs.main(["contexts"]) == int(bool(problem))
     assert problem in capsys.readouterr().out
+
+
+def test_a_quoted_default_is_one_value() -> None:
+    """``ARG TITLE="My App"`` holds one value, and the next name on the line is read too."""
+    lines = image_refs.instructions(f'ARG TITLE="My App" TOOL=tool{D}\nFROM base{D}\n')
+    assert image_refs.global_args(lines) == {"TITLE": "My App", "TOOL": f"tool{D}"}
+
+
+def test_list_reads_the_build_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A caller names the base with BUILD_ARGS, as the build does."""
+    dockerfile = tmp_path / "Dockerfile"
+    dockerfile.write_text("ARG CI_BASE\nFROM ${CI_BASE}\n")
+    monkeypatch.setenv("BUILD_ARGS", f"CI_BASE=base{D}")
+    assert image_refs.main(["list", "--dockerfiles", str(dockerfile)]) == 0
+    assert capsys.readouterr().out.splitlines() == [f"base{D}"]
+
+
+@pytest.mark.parametrize("trigger", ["workflow_call", "workflow_dispatch"])
+def test_the_compose_rescan_takes_build_arguments(trigger: str) -> None:
+    """A trigger without the input would pass nothing without a word."""
+    text = (WORKFLOWS / "container-compose-rescan.yml").read_text(encoding="utf-8")
+    item = yaml.safe_load(text)[True][trigger]["inputs"]["build_args"]
+    assert (item["type"], item["default"]) == ("string", "")
+
+
+def test_the_compose_rescan_lists_a_base_from_a_build_argument(tmp_path: Path) -> None:
+    """The step that lists the images gets ``build_args`` as ``BUILD_ARGS`` (DOCKER-SEC-001)."""
+    text = (WORKFLOWS / "container-compose-rescan.yml").read_text(encoding="utf-8")
+    steps = yaml.safe_load(text)["jobs"]["images"]["steps"]
+    item = next(step for step in steps if step.get("name") == "List the images")
+    assert item["env"].get("BUILD_ARGS") == "${{ inputs.build_args }}"
+    (tmp_path / "_containerdevops").mkdir()
+    (tmp_path / "_containerdevops" / "scripts").symlink_to(Path(__file__).resolve().parent)
+    (tmp_path / "Dockerfile").write_text("ARG CI_BASE\nFROM ${CI_BASE}\n")
+    code, output = run_step(
+        tmp_path,
+        item["run"],
+        COMPOSE_FILES="",
+        DOCKERFILES="Dockerfile",
+        BUILD_ARGS=f"CI_BASE=base{D}",
+        RUNNER_TEMP=str(tmp_path),
+    )
+    assert code == 0, output
+    assert (tmp_path / "images").read_text().splitlines() == [f"base{D}"]
