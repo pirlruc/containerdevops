@@ -24,7 +24,7 @@ Callers that move to this release:
 - The toolchain profile accepts an empty `dockerhub_image`. The workflows of this repository leave Docker Hub out without its secrets, or when `DOCKERHUB_PUBLISH` is `false` (REL-PUB-002, CDO-NJORD-001-T3).
 - `build_secrets` in `container-publish` and `container-compose-smoke` (CDO-PUBSECRET-001).
 - The published rescan lists each ignored vulnerability that has a fixed package, and `fail_on_fixed_ignore` fails on it (CDO-IGNOREFIX-001). It keeps the dockle report as an artifact.
-- This repository sends its scan reports to DefectDojo while the variable `DEFECTDOJO_URL` is set, and reports its deviations through commondevops `common-guardrails-report` (CI-071, REL-PUB-007, CDO-PIN-020-T3).
+- This repository sends its scan reports to DefectDojo while the variable `DEFECTDOJO_URL` is set (CI-071, CDO-PIN-020-T3). The seeded `guardrails-report.yml` already reports the deviations on a tag, with the Cloudflare pair (REL-PUB-007).
 
 - `container-image-pipeline` has `sign_private`, off by default. With it, a private repository signs with cosign keyless and does not attest. A keyless signature writes the repository name to the public Rekor log. A public repository is signed and attested as before (CDO-PRIVPUB-001).
 - `container-publish` has `attest`, on by default: `false` keeps the cosign signature without the GitHub attestation. `container-image-pipeline` has `upload_sarif` and passes it to each scan (CDO-PRIVPUB-001).
