@@ -10,7 +10,7 @@ on:
         description: >-
           toolchain publishes a Debian and an Alpine variant. service publishes
           one image: no Alpine variant, no tag suffix, the size limit of an
-          application (DOCKER-PERF-001), and Docker Hub only when named.
+          application (DOCKER-PERF-001).
         required: false
         type: string
         default: toolchain
@@ -54,12 +54,12 @@ on:
         type: string
         default: ""
       dockerhub_image:
-        description: Docker Hub repository. Optional with profile service.
+        description: Docker Hub repository. Empty publishes to GHCR only.
         required: false
         type: string
         default: ""
       dockerhub_readme:
-        description: Docker Hub overview path. Optional with profile service.
+        description: Docker Hub overview path. Needed with dockerhub_image for a toolchain.
         required: false
         type: string
         default: ""
@@ -213,7 +213,8 @@ jobs:
       - name: Check the variant settings
         env:
           PROFILE: ${{ inputs.profile }}
-          DOCKERHUB: ${{ inputs.dockerhub_image != '' && inputs.dockerhub_readme != '' && inputs.dockerhub_short_description != '' }}
+          DOCKERHUB_IMAGE: ${{ inputs.dockerhub_image }}
+          OVERVIEW: ${{ inputs.dockerhub_readme != '' && inputs.dockerhub_short_description != '' }}
           IMAGE_NAME: ${{ inputs.image_name }}
           INCLUDE_ALPINE: ${{ inputs.include_alpine }}
           OWNER: ${{ inputs.unsuffixed_owner }}
@@ -226,7 +227,7 @@ jobs:
           case "${IMAGE_NAME}" in *-alpine) problems+=("image_name must not end in -alpine") ;; esac
           case "${PROFILE}" in
             toolchain)
-              if [[ "${DOCKERHUB}" != "true" ]]; then problems+=("profile toolchain needs dockerhub_image, dockerhub_readme, and dockerhub_short_description"); fi
+              if [[ -n "${DOCKERHUB_IMAGE}" && "${OVERVIEW}" != "true" ]]; then problems+=("dockerhub_image needs dockerhub_readme and dockerhub_short_description"); fi
               ;;
             service)
               INCLUDE_ALPINE=false

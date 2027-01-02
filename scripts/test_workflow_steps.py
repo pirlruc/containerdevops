@@ -27,12 +27,13 @@ TWO = "both variants write the unsuffixed tag"
         ({"DOCKERFILE_ALPINE": ""}, "needs dockerfile_alpine"),
         ({"DESCRIPTION_ALPINE": ""}, "needs description_alpine"),
         ({"IMAGE_NAME": "x-alpine"}, "must not end in -alpine"),
-        ({"DOCKERHUB": "false"}, "profile toolchain needs dockerhub_image"),
+        ({"DOCKERHUB_IMAGE": "", "OVERVIEW": "false"}, ""),
+        ({"OVERVIEW": "false"}, "dockerhub_image needs dockerhub_readme"),
         ({"PROFILE": "other"}, "profile must be toolchain or service"),
         (
             {
                 "PROFILE": "service",
-                "DOCKERHUB": "false",
+                "OVERVIEW": "false",
                 "DOCKERFILE_ALPINE": "",
                 "DESCRIPTION_ALPINE": "",
             },
@@ -50,7 +51,8 @@ def test_one_variant_owns_the_unsuffixed_tag(stub_docker: Path, change: dict[str
         "DOCKERFILE_ALPINE": "Dockerfile.alpine",
         "DESCRIPTION_ALPINE": "text",
         "PROFILE": "toolchain",
-        "DOCKERHUB": "true",
+        "DOCKERHUB_IMAGE": "o/x",
+        "OVERVIEW": "true",
     }
     script = step("container-image-pipeline.yml", "settings", "Check the variant settings")
     code, output = run_step(stub_docker, script, **{**base, **change})

@@ -464,8 +464,9 @@ signature, provenance, and digest steps.
 
 - There is no Alpine variant and no tag suffix.
 - The size limit is the one of an application (DOCKER-PERF-001).
-- The three `dockerhub_*` inputs are optional. Without `dockerhub_image`, the
-  image goes to GHCR only. With profile `toolchain` they are still required.
+- The three `dockerhub_*` inputs are optional in both profiles. Without
+  `dockerhub_image`, the image goes to GHCR only. A `toolchain` that names
+  `dockerhub_image` also needs the readme and the short description.
 
 ```yaml
 jobs:

@@ -1,6 +1,8 @@
 # Push the ci-container Docker Hub Overview without rebuilding the image.
 # This file owns the push trigger. The reusable workflow does not, because a
 # called workflow still sees the caller's event name.
+# The push is skipped with a notice when the variable DOCKERHUB_PUBLISH is false,
+# or when a Docker Hub secret is not set (CI-024).
 
 name: Hub description
 
@@ -21,7 +23,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A job condition cannot read a secret, so a step decides for the job below.
+  settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      dockerhub: ${{ steps.hub.outputs.dockerhub }}
+    steps:
+      - name: Decide whether Docker Hub is used
+        id: hub
+        env:
+          TURNED_OFF: ${{ vars.DOCKERHUB_PUBLISH == 'false' }}
+          HAS_USERNAME: ${{ secrets.DOCKERHUB_USERNAME != '' }}
+          HAS_TOKEN: ${{ secrets.DOCKERHUB_DESCRIPTION_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          dockerhub=false
+          if [[ "${TURNED_OFF}" == "true" ]]; then
+            echo "::notice::Docker Hub was skipped: DOCKERHUB_PUBLISH is false."
+          elif [[ "${HAS_USERNAME}" != "true" || "${HAS_TOKEN}" != "true" ]]; then
+            echo "::notice::Docker Hub was skipped: DOCKERHUB_USERNAME or DOCKERHUB_DESCRIPTION_TOKEN is not set."
+          else
+            dockerhub=true
+          fi
+          echo "dockerhub=${dockerhub}" >> "${GITHUB_OUTPUT}"
+
   ci-container:
+    needs: settings
+    if: needs.settings.outputs.dockerhub == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/container-hub-description.yml

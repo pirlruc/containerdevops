@@ -4,6 +4,8 @@
 # A release republishes only when docker/ci-container/ changed since the
 # last tag that has an image (release_paths).
 # The job graph lives in container-image-pipeline.yml.
+# The image goes to GHCR only when the variable DOCKERHUB_PUBLISH is false, or
+# when a Docker Hub secret is not set.
 name: CI Container Image
 
 on:
@@ -48,7 +50,34 @@ permissions:
   contents: read
 
 jobs:
+  # A job condition cannot read a secret, so a step decides for the job below.
+  settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      dockerhub: ${{ steps.hub.outputs.dockerhub }}
+    steps:
+      - name: Decide whether Docker Hub is used
+        id: hub
+        env:
+          TURNED_OFF: ${{ vars.DOCKERHUB_PUBLISH == 'false' }}
+          HAS_USERNAME: ${{ secrets.DOCKERHUB_USERNAME != '' }}
+          HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          dockerhub=false
+          if [[ "${TURNED_OFF}" == "true" ]]; then
+            echo "::notice::Docker Hub was skipped: DOCKERHUB_PUBLISH is false."
+          elif [[ "${HAS_USERNAME}" != "true" || "${HAS_TOKEN}" != "true" ]]; then
+            echo "::notice::Docker Hub was skipped: DOCKERHUB_USERNAME or DOCKERHUB_TOKEN is not set."
+          else
+            dockerhub=true
+          fi
+          echo "dockerhub=${dockerhub}" >> "${GITHUB_OUTPUT}"
+
   pipeline:
+    needs: settings
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -76,7 +105,7 @@ jobs:
         Short-lived CI toolchain image for container jobs: ci-lint plus dive and
         container-structure-test. Alpine 3.24 variant (default unsuffixed tags).
         Non-root 1000:1000, linux/amd64.
-      dockerhub_image: pirlruc/ci-container
+      dockerhub_image: ${{ needs.settings.outputs.dockerhub == 'true' && 'pirlruc/ci-container' || '' }}
       dockerhub_readme: docs/docker-hub.md
       dockerhub_short_description: "CI toolchain: ci-lint plus dive and container-structure-test"
       documentation_url: https://hub.docker.com/r/pirlruc/ci-container
