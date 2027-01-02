@@ -3370,6 +3370,11 @@ milestones:
         optional build_contexts and secrets inputs in container-build.yml, to
         achieve one-call service image pipelines, accepting slightly broader
         input schemas.
+      description: |-
+        - Support a `service-image` profile in `container-image-pipeline.yml` (single-image GHCR push, Trivy/Hadolint/Dive gates, cosign keyless sign, and release digest integration).
+        - Support optional `build_contexts` and `secrets` forwarding in `container-build.yml` while keeping default behavior unchanged.
+        - Reference: `CONT-SEC-001`, `SC-PROV-001`.
+        *Proposal only — not yet scheduled for implementation.*
       overview:
         problem: >-
           A service image caller copies the build, scan, sign, and digest jobs,

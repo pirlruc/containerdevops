@@ -252,6 +252,7 @@ workflows:
 
 ## Recent history
 
+- 2027-01-02: unreleased follow-up of ops wave 22 (`feature-wave22-followup`): a failed advisory build is an error annotation and starts no scan (CDO-SCANREF-001), NOTICE lists the seeded copies, and CDO-NJORD-001-T6 records the owner rewrite after the transfer. Neither the annotation nor the skipped scans have run on GitHub.
 - 2027-01-02: the 6.28.0 `ci-container` digests are written back to the package docs (CDO-PIN-020-T4, CI-062). `cosign verify` of both indexes passed.
 - Unreleased 6.28.0 (`feature-wave22`, ops wave 22): Apache-2.0, `runs_on` everywhere, the audit fixes, `sign_private`, `build_secrets`, pins guardrails 1.25.3, scaffold 1.25.4 and commondevops v6.36.1, ci-lint 6.36.0, scan upload to DefectDojo and the deviation report through commondevops (CDO-PIN-020-T3). Dependabot pull request 427 is replaced and can be closed after the merge. None of it has run on GitHub yet.
 - 2026-12-23: **6.27.0** (ops wave 21) refuses a branch name as `scripts_ref` in every job, retries the handoff push, runs dockle in the local image check, and builds dive from an upstream commit without `docker/docker`. ci-container is republished.
@@ -359,4 +360,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2027-01-02 — release 6.28.0 (ops wave 22).*
+*Last updated: 2027-01-02 — 6.28.0 digests written back; CDO-SCANREF-001 is unreleased.*
