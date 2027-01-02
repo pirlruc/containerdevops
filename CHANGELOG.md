@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- DOCKER-SEC-001 is renewed to 2027-01-16 for container-structure-test v1.22.1 only. A scan of the 2027-01-01 rebuilds without an ignore file found CVE-2026-41567, CVE-2026-42306 and CVE-2026-92543 in that binary and nothing else; `github.com/docker/docker` still has no fixed release. The entry no longer has a `key`, which guardrails 1.24.0 accepts only with `org_default` and `repo_value` (CDO-DOCKERMOD-001).
+
 ## [6.27.0] - 2026-12-23
 
 Image release: `ci-container` is republished, because `docker/ci-container/` changed.
