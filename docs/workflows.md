@@ -278,6 +278,7 @@ unreleased branch from another private repo.
 | `scripts_ref` | `""` (must match `uses:` pin; forwarded to `container-scan.yml`) |
 | `results_artifact` | `container-scan-results` |
 | `sarif_category` | `trivy-image` |
+| `fail_on_fixed_ignore` | `false` (warn). The run lists each vulnerability of the Trivy ignore file with its fixed version when there is one, and each one that the image no longer has. `true` fails on a fix. |
 | `verify_signature` | `false` (verify keyless cosign signature and SLSA provenance) |
 | `certificate_identity_regexp` | `""` (defaults to `^https://github.com/<owner>/`) |
 | `run_dockle` | `false` (run dockle on the published image; a FATAL finding fails when `blocking` is true, WARN is printed) |

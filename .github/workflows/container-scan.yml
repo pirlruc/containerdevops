@@ -75,6 +75,16 @@ on:
         required: false
         type: string
         default: '"ubuntu-24.04"'
+      report_ignores:
+        description: Say which vulnerabilities of the Trivy ignore file have a fixed package or left the image
+        required: false
+        type: boolean
+        default: false
+      fail_on_fixed_ignore:
+        description: With report_ignores, fail when an ignored vulnerability has a fixed package. False warns.
+        required: false
+        type: boolean
+        default: false
     secrets:
       scripts_token:
         description: Token to read this repo scripts when called cross-repo; defaults to github.token
@@ -121,6 +131,12 @@ on:
         description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
         type: string
         default: '"ubuntu-24.04"'
+      report_ignores:
+        type: boolean
+        default: false
+      fail_on_fixed_ignore:
+        type: boolean
+        default: false
 
 # CI-025
 permissions: {}
@@ -305,6 +321,16 @@ jobs:
           bash _containerdevops/scripts/gate-aggregate.sh \
             trivy="${TRIVY}" syft="${SYFT}" grype="${GRYPE}"
 
+
+      # After the gate, so that its result does not hide the scan results.
+      - name: Report ignored findings that have a fix
+        if: always() && inputs.report_ignores && steps.trivy.outcome != 'skipped'
+        env:
+          PKG_TYPES: ${{ inputs.pkg_types }}
+          IMAGE: ${{ steps.ref.outputs.image }}
+          IGNOREFILE: ${{ inputs.ignorefile }}
+          FAIL_ON_FIXED: ${{ inputs.fail_on_fixed_ignore }}
+        run: bash _containerdevops/scripts/scan-image.sh ignored
       - name: Upload scan results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

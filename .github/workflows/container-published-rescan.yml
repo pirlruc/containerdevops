@@ -89,6 +89,11 @@ on:
         required: false
         type: string
         default: '"ubuntu-24.04"'
+      fail_on_fixed_ignore:
+        description: Fail when a vulnerability of the Trivy ignore file has a fixed package. False warns.
+        required: false
+        type: boolean
+        default: false
     secrets:
       ghcr_token:
         description: Optional PAT with read:packages when pulling a private GHCR image; defaults to github.token
@@ -144,6 +149,9 @@ on:
         description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label.
         type: string
         default: '"ubuntu-24.04"'
+      fail_on_fixed_ignore:
+        type: boolean
+        default: false
 
 # CI-025
 permissions: {}
@@ -337,6 +345,8 @@ jobs:
       results_artifact: ${{ inputs.results_artifact }}
       sarif_category: ${{ inputs.sarif_category }}
       vendor_vex: ${{ inputs.vendor_vex }}
+      report_ignores: true
+      fail_on_fixed_ignore: ${{ inputs.fail_on_fixed_ignore }}
       upload_sarif: ${{ inputs.upload_sarif }}
     secrets:
       scripts_token: ${{ secrets.scripts_token }}
