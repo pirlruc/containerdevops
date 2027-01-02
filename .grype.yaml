@@ -2,7 +2,8 @@
 # container-structure-test v1.22.1 links github.com/docker/docker, which has no
 # fixed release for GHSA-7cfq-22r6-qp73 (CVE-2026-92543). The rule is scoped to
 # that binary. Same deviation and date as the Trivy entries.
-# Review: 2027-01-02
+# Renewed 2027-01-02 after a rescan.
+# Review: 2027-01-16
 ignore:
   - vulnerability: GHSA-7cfq-22r6-qp73 # deviation: DOCKER-SEC-001
     package: # deviation: DOCKER-SEC-001

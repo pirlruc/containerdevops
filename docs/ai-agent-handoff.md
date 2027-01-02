@@ -216,7 +216,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
   docker watches `/docker/ci-container` only and cannot bump env-var digests. Refresh
   manually (CDO-WF-004-T3). The next check is part of each tool refresh.
 - **Donor ignorefile:** `docker/docker` has no fix, and CST `1.22.1` links it. Its
-  ignores expire 2027-01-02. dive is built from an upstream commit that dropped the
+  ignores expire 2027-01-16 (renewed 2027-01-02). dive is built from an upstream commit that dropped the
   module; go back to a release tag when one has the change. The build fails when the
   module returns. The module bumps of both tools are in the Dockerfiles. A full local
   image build needs a GHCR token with `read:packages`.
@@ -244,7 +244,7 @@ workflows:
 
 ## Suggested next work
 
-1. **DOCKER-SEC-001 is due 2027-01-02 (CDO-DOCKERMOD-001-T1).** Only container-structure-test v1.22.1 is left. On 2026-12-31: rescan, then remove the entries, or apply the approved renewal (at most 14 days, all three CVEs, only without a fix). That needs an image release, because the ignore file counts.
+1. **DOCKER-SEC-001 is due 2027-01-16 (CDO-DOCKERMOD-001-T1), renewed on 2027-01-02 after a rescan.** Only container-structure-test v1.22.1 is left. On 2026-12-31: rescan, then remove the entries, or apply the approved renewal (at most 14 days, all three CVEs, only without a fix). That needs an image release, because the ignore file counts.
 2. A release publishes `ci-container` only when `docker/ci-container/` changed since the last tag that has an image, and the ignore file counts (CDO-SCOPE-001, CDO-PUBSAFE-001). Workflow fixes get a tag.
 3. A change to a rescan entry or to the build's dockle inputs must keep both equal, or `check_rescan_parity` fails the pull request. After an image release, dispatch `containerdevops-security.yml` with `blocking: true` once.
 
@@ -355,4 +355,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2026-12-23 — 6.27.0 (ops wave 21); pins commondevops v6.31.0. Next: DOCKER-SEC-001 on 2026-12-31 (due 2027-01-02).*
+*Last updated: 2027-01-02 — DOCKER-SEC-001 renewed to 2027-01-16 (ops wave 22); pins commondevops v6.31.0.*

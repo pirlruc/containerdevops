@@ -15,7 +15,6 @@
 
 deviations:
   - id: DOCKER-SEC-001
-    key: docker_module_no_fix
     epic: CDO-DOCKERMOD-001
     why: >-
       container-structure-test v1.22.1 links github.com/docker/docker, which
@@ -28,7 +27,10 @@ deviations:
       .trivyignore.yaml and .grype.yaml, and the fail level stays high. The
       semgrep part of this deviation retired on 2026-12-21 and the dive part
       on 2026-12-23, when the image moved to an upstream commit without the
-      module.
+      module. Renewed on 2027-01-02 for 14 days: a Trivy 0.77.0 scan of the
+      2027-01-01 rebuilds (latest-debian, latest-alpine) without an ignore
+      file found these three advisories only, all in container-structure-test,
+      and upstream has neither a new release nor a fixed docker/docker.
     owner: pirlruc
     approved_by: pirlruc
-    review: 2027-01-02
+    review: 2027-01-16
