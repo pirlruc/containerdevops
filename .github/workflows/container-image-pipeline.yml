@@ -505,6 +505,7 @@ jobs:
       !cancelled() &&
       needs.settings.result == 'success' &&
       needs.build.result == 'success' &&
+      needs.build.outputs.digest != '' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -531,6 +532,7 @@ jobs:
       !cancelled() &&
       needs.settings.result == 'success' &&
       needs.build-alpine.result == 'success' &&
+      needs.build-alpine.outputs.digest != '' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -558,6 +560,7 @@ jobs:
       !cancelled() &&
       needs.settings.result == 'success' &&
       needs.build.result == 'success' &&
+      needs.build.outputs.digest != '' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
@@ -585,6 +588,7 @@ jobs:
       !cancelled() &&
       needs.settings.result == 'success' &&
       needs.build-alpine.result == 'success' &&
+      needs.build-alpine.outputs.digest != '' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||

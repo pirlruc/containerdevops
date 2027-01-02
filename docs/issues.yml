@@ -4536,6 +4536,45 @@ milestones:
         - cosign verify of both 6.28.0 indexes passes
         guardrail_refs:
         - CI-062
+    - id: CDO-SCANREF-001
+      status: done
+      title: Say that a failed advisory build left nothing to scan
+      overview:
+        problem: >-
+          With blocking false a failed build leaves the build job successful and
+          pushes no image. The four scan jobs of container-image-pipeline then
+          started on ghcr.io/<owner>/@ and failed with invalid reference format,
+          which does not name the cause (run 53284186018 of pirlruc/cppdevops).
+        goal: No scan starts without a digest, and the run names the image whose build failed.
+      decision: >-
+        In the context of advisory runs of the image pipeline, facing scans that
+        start after a build that pushed nothing, we decided to report the failure
+        in the build job and to skip the scans on an empty digest, to achieve one
+        error that names the cause, accepting that an advisory run with a failed
+        build ends successful.
+      acceptance_criteria:
+      - The build job writes the error annotation for a failed advisory build
+      - Each scan job of the pipeline needs a digest of its build
+      guardrail_refs:
+      - CI-035
+      tasks:
+      - id: CDO-SCANREF-001-T1
+        status: done
+        title: Report the failed advisory build and skip the scans without a digest
+        resolution: >-
+          container-build.yml writes the error annotation, and the scan jobs of
+          container-image-pipeline.yml need a digest. scripts/test_failed_build.py
+          failed before the change.
+        instructions:
+          files:
+          - .github/workflows/container-build.yml
+          - .github/workflows/container-image-pipeline.yml
+          - scripts/test_failed_build.py
+          - docs/workflows.md
+        verification:
+        - python -m pytest scripts/test_failed_build.py
+        guardrail_refs:
+        - CI-035
     - id: CDO-AUDIT22-001
       status: open
       title: Fix the verified findings of the 2026-12-27 audit

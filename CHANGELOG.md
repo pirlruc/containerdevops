@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- After a failed advisory build (`blocking: false`), `container-image-pipeline` starts no scan on an empty image reference, and `container-build` reports `the build of <image> failed, so nothing was scanned` as an error annotation (CDO-SCANREF-001).
+
 ### Changed
 
 - The package docs and the handoff pin the `ci-container` 6.28.0 digests (CDO-PIN-020-T4, CI-062).

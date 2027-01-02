@@ -495,6 +495,14 @@ jobs:
           bash _containerdevops/scripts/gate-aggregate.sh \
             build="${BUILD}" age="${AGE}" cst="${CST}" size="${SIZE}" dive="${DIVE}" scan="${SCAN}" dockle="${DOCKLE}"
 
+      # An advisory build that failed leaves the job successful and pushes no
+      # image, so the caller gets no digest. Say it here: a scan cannot.
+      - name: Report a failed advisory build
+        if: env.ADVISORY == 'true' && steps.build.outcome == 'failure'
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+        run: echo "::error::the build of ${IMAGE_NAME} failed, so nothing was scanned"
+
       - name: Push ephemeral GHCR handoff
         id: handoff
         # Do not use `if: always()` — reusable-workflow job outputs from always()
