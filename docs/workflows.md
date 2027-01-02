@@ -23,7 +23,7 @@ of `blocking` (CI-022 / CI-035).
 | Input | Required | Meaning |
 |-------|----------|---------|
 | `scripts_ref` | Cross-repo callers | Commit SHA or tag matching the `uses: …@pin` (CI-034). `container-build` and `container-publish` reject a branch name. Same-repo `workflow_dispatch` falls back to `github.sha`. Do **not** use `github.workflow_sha` (that is the caller’s workflow). Empty `scripts_ref` on a cross-repo caller fails closed. |
-| `runs_on` | No | JSON value for `runs-on` on every reusable workflow, with the default `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. `container-image-pipeline` passes it to each workflow that it calls, except `common-release-digests`, which has no such input at the pinned commondevops and stays hosted. |
+| `runs_on` | No | JSON value for `runs-on` on every reusable workflow, with the default `"ubuntu-24.04"`. A JSON array selects a self-hosted runner. `container-image-pipeline` passes it to each workflow that it calls, `common-release-digests` included. |
 
 Reusable jobs sparse-checkout this repository into `_containerdevops` for
 `scripts/` (install helpers + vendored `docker.profile.thresholds.yml`).
@@ -78,7 +78,7 @@ or the run fails at startup before any step runs.
 | `blocking` | `false` |
 
 Nested commondevops pin: keep `uses:` and `scripts_ref` in lockstep (currently
-tag **v6.31.0**, `080d079a8e18be2ee4fb617e5204cc9a5368a6e1`). dockle runs after
+tag **v6.36.1**, `2773fc57e3d6676584008f00a633f1a1950cedda`). dockle runs after
 the image loads. A published rescan can verify the signature when
 `verify_signature` is true.
 
@@ -296,7 +296,7 @@ scripts checkout). The caller job must grant `packages: read` and
 call at startup when `actions: read` is missing.
 
 `containerdevops-security.yml` invokes this reusable via commondevops
-`devops-security-orchestrator.yml` (**v6.31.0**) with `release_image`. It scans
+`devops-security-orchestrator.yml` (**v6.36.1**) with `release_image`. It scans
 the newest release of `ghcr.io/pirlruc/ci-container`, or `latest` when a scheduled
 build moved it (CI-029). Callers pin a released SHA of this file and
 pass matching `scripts_ref` (or `container_scripts_ref` matching the

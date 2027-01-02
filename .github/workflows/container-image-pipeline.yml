@@ -752,7 +752,8 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
+      runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
       images: >-
         ${{ (inputs.include_alpine && inputs.profile != 'service') && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', needs.settings.outputs.owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', needs.settings.outputs.owner, inputs.image_name, github.event.release.tag_name) }}

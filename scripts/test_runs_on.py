@@ -9,8 +9,6 @@ import pytest
 import yaml
 from workflow_step import WORKFLOWS
 
-# The pinned commondevops has no runs_on in this workflow.
-NO_RUNNER_INPUT = "common-release-digests.yml"
 DEFAULT = '"ubuntu-24.04"'
 
 
@@ -32,7 +30,6 @@ def test_a_reusable_reads_runs_on(name: str, data: dict[str, Any]) -> None:
     assert inputs["runs_on"]["default"] == DEFAULT, name
     for job, body in data["jobs"].items():
         if "uses" in body:
-            if NO_RUNNER_INPUT not in body["uses"]:
-                assert "inputs.runs_on" in str(body["with"].get("runs_on")), f"{name}: {job}"
+            assert "inputs.runs_on" in str(body["with"].get("runs_on")), f"{name}: {job}"
         else:
             assert "fromJSON(inputs.runs_on" in body["runs-on"], f"{name}: {job}"

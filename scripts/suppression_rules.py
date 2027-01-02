@@ -1,4 +1,4 @@
-# Vendored from pirlruc/commondevops@v6.35.0 (23a49d1abb1e097001c4b668bbe3e39a64c21e72).
+# Vendored from pirlruc/commondevops@v6.36.1 (2773fc57e3d6676584008f00a633f1a1950cedda).
 """Citation and review-window checks for suppression markers.
 
 Validates that every added suppression marker cites an unexpired, approved
