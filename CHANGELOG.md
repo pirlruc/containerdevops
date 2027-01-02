@@ -39,6 +39,7 @@ Callers that move to this release:
 
 ### Changed
 
+- `ruff.toml` ignores PIE810 in the scaffold-built `scripts/lint-doc-links.py` only, under the CI-067 deviation, review 2027-01-16 (CDO-SCAFFOLDLINT-001).
 - Every commondevops pin moves from v6.31.0 to **v6.36.1** (`2773fc57e3d6676584008f00a633f1a1950cedda`), with its suppression checker. The self CI checks the vendored copies and `.github/dependabot.yml` (CI-034, CI-070, CDO-PIN-020-T3).
 - `ci-container` builds on ci-lint 6.36.0 (debian `sha256:d6d41226...`, alpine `sha256:5c3cfa43...`) with a newer Go builder, and `container-lint` passes the same debian image. `peter-evans/dockerhub-description` moves to v5.0.1.
 - guardrails 1.25.3 and github-scaffold 1.25.4 (CDO-PIN-020).

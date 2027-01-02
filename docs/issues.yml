@@ -4763,3 +4763,51 @@ milestones:
         - The sweep lists the organization package and one delete of a throwaway tag succeeds
         guardrail_refs:
         - CI-035
+    - id: CDO-SCAFFOLDLINT-001
+      status: open
+      title: Ignore PIE810 in the scaffold-built link linter until the scaffold fix ships
+      overview:
+        problem: >-
+          ruff 0.17 reports PIE810 in scripts/lint-doc-links.py, which the
+          scaffold builds and this repository does not edit, so the lint job
+          fails.
+        goal: The lint job passes, with one recorded exception and no other change to the ruff gate.
+      decision: >-
+        In the context of a scaffold-built link linter, facing a ruff default
+        rule the scaffold copy breaks, we decided to ignore that one rule on
+        that one file with a cited deviation, to achieve releases without
+        editing a managed file, accepting a style finding until the scaffold
+        fix ships.
+      acceptance_criteria:
+        - ruff.toml ignores only PIE810 and only on lint-doc-links.py
+        - docs/guardrail-deviations.yml has the CI-067 entry with a review date
+        - Both are removed after the scaffold bump that carries GS-MANAGED-001-T1
+      guardrail_refs:
+        - CI-067
+      tasks:
+        - id: CDO-SCAFFOLDLINT-001-T1
+          status: done
+          title: Add the PIE810 ignore and the deviation record
+          instructions:
+            files:
+              - ruff.toml
+              - docs/guardrail-deviations.yml
+          verification:
+            - uvx ruff@0.17.8 check scripts
+            - uvx ruff@0.17.8 check --isolated scripts/lint-doc-links.py still reports PIE810
+          guardrail_refs:
+            - CI-067
+        - id: CDO-SCAFFOLDLINT-001-T2
+          status: open
+          title: Remove the ignore and the record after the scaffold bump
+          description: >-
+            Do this with the scaffold bump that carries GS-MANAGED-001-T1.
+            Review 2027-01-16.
+          instructions:
+            files:
+              - ruff.toml
+              - docs/guardrail-deviations.yml
+          verification:
+            - uvx ruff@0.17.8 check scripts passes without ruff.toml
+          guardrail_refs:
+            - CI-067

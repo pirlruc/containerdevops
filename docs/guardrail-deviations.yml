@@ -34,3 +34,15 @@ deviations:
     owner: pirlruc
     approved_by: pirlruc
     review: 2027-01-16
+  - id: CI-067
+    epic: CDO-SCAFFOLDLINT-001
+    why: >-
+      ruff 0.17 reports PIE810 in scripts/lint-doc-links.py, which
+      github-scaffold 1.25.4 builds and this repository cannot change: every
+      sync rewrites it and the scaffold verify check rejects a local edit.
+      ruff.toml ignores only that rule on only that file. The code is
+      correct (two startswith calls on one value). The fix is github-scaffold
+      GS-MANAGED-001-T1.
+    owner: pirlruc
+    approved_by: pirlruc
+    review: 2027-01-16

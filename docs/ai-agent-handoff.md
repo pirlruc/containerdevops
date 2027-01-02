@@ -113,7 +113,7 @@ python3 .github/scaffold/scripts/issues-sync.py \
 ## Known pitfalls
 
 - **Scan upload and reports:** `upload-scans` runs only while the variable `DEFECTDOJO_URL` is set, and `guardrails-report` sends nothing while `FORSETI_URL` is unset. A new scan job needs an artifact name that the pattern of its `upload-scans` matches.
-- **Doc links:** `scripts/lint-doc-links.py` is built by the scaffold, and ruff PIE810 fails on it. The owner decides between an exclusion with a deviation and a scaffold patch. Do not edit the file here.
+- **Doc links:** `scripts/lint-doc-links.py` is built by github-scaffold 1.25.4 and the repository does not edit it. ruff 0.17 reports PIE810 in it. `ruff.toml` ignores that rule on that file only, under the CI-067 deviation (review 2027-01-16, CDO-SCAFFOLDLINT-001). Remove both with the scaffold bump that carries GS-MANAGED-001-T1 (CDO-SCAFFOLDLINT-001-T2); if it has not landed by the review date, renew or drop the entry.
 - **KICS flags:** KICS reads one value after each `-p` or `-e`. `-p a b` scans only `a`. Give each path its own flag.
 - **Syft and Docker Desktop:** Syft reads the image from `DOCKER_HOST`, not from the docker context. With Docker Desktop the image built by `check-container-local.sh` is only in the `desktop-linux` context, so the script passes that endpoint. Docker Desktop also cannot mount `/tmp`; use a folder under the home directory for scratch mounts.
 - **Vendor statements:** `scripts/vendor_vex.py` downloads only the statements of the `+dhi` packages in the report. The full repository unpacks to over 3 GB and takes about two minutes. A statement without a version covers every version of a package, so the `+dhi` check is needed.
