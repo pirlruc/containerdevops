@@ -6,7 +6,7 @@
 |-------|-------|
 | **Folder** | `ops/containerdevops/` |
 | **Remote** | <https://github.com/pirlruc/containerdevops> |
-| **Branch** | `feature-wave22`, not pushed; release **6.28.0** is next, the last one is **6.27.0**. Guardrails 1.25.3 (`766ecdc1ba800c2e387363c84f0e68f74ece227e`), scaffold 1.25.4 (`dc4d338a0062671ee3e21fb945ca6c7edddd2408`), commondevops **v6.36.1** (`2773fc57e3d6676584008f00a633f1a1950cedda`). |
+| **Branch** | `main`; release **6.28.0** (PR #448, 2027-01-02) is the last one. Guardrails 1.25.3 (`766ecdc1ba800c2e387363c84f0e68f74ece227e`), scaffold 1.25.4 (`dc4d338a0062671ee3e21fb945ca6c7edddd2408`), commondevops **v6.36.1** (`2773fc57e3d6676584008f00a633f1a1950cedda`). |
 | **Role** | Reusable GitHub Actions for production container images + IaC + `ci-container` |
 | **Type** | CI infrastructure (not an application image) |
 
@@ -39,8 +39,8 @@ Shared infra/secrets/supply-chain forward to
 | `docker/setup-qemu-action` | `4.4.0` → `99012661…` |
 | KICS (`container-iac.yml`) | `checkmarx/kics:v2.2.3-debian` linux/amd64 `sha256:8e8a2958…` (2026-12-04) |
 | dive / CST donors | Image: dive from upstream commit `a998451` (2026-11-30), CST `v1.22.1`. Installer and local fallback: dive `v0.13.1`, CST `1.22.1`. Newest releases on 2026-12-23 |
-| Release (reusables) | **6.27.0** tagged. A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
-| Release (ci-container image) | **6.27.0** published on GHCR and Docker Hub, signed on GHCR (dive from an upstream commit; on ci-lint 6.22.0 + Go 1.27.5; rescans verify signatures). Alpine owns the unsuffixed tag. |
+| Release (reusables) | **6.28.0** tagged. A release publishes ci-container only when `docker/ci-container/` changed since the last tag that has an image. |
+| Release (ci-container image) | **6.28.0** published by the release run on ci-lint 6.36.0 (the digests follow in a write-back); 6.27.0 was on ci-lint 6.22.0 + Go 1.27.5. Signed on GHCR; rescans verify signatures. Alpine owns the unsuffixed tag. |
 
 ## Delivery status
 
@@ -358,4 +358,4 @@ workflows:
 - 2026-08-12: package metadata overrides + Hub/GHCR doc split (CDO-016); release `2.1.0`.
 - 2026-08-11: release `2.0.0` (workflow hygiene, ci-container on ci-lint).
 
-*Last updated: 2027-01-02 — commondevops v6.36.1, ci-lint 6.36.0, scan upload callers (ops wave 22).*
+*Last updated: 2027-01-02 — release 6.28.0 (ops wave 22).*

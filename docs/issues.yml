@@ -4370,10 +4370,10 @@ milestones:
         - id: CDO-STORAGEREC-001-T1
           status: done
           title: Turn the storage record off in each attest step
-          description: >-
-            Both attest steps set `create-storage-record: false`, and no input changes it. A
-            record needs `artifact-metadata: write` on the publish job, and GitHub would refuse
-            the run of every caller that does not grant it.
+          description: |-
+            Both attest steps set `create-storage-record: false`, and no input changes it. A record needs `artifact-metadata: write` on the publish job, and GitHub would refuse the run of every caller that does not grant it.
+
+            A reusable workflow cannot ask for a permission that its caller does not grant: the run then fails at the start. Do not add `artifact-metadata: write` to the publish job without a check of this case.
           instructions:
             files:
               - .github/workflows/container-publish.yml

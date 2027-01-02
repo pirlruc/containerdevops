@@ -5,7 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-Release 6.28.0. Image release: `ci-container` is republished, because `docker/ci-container/` changed.
+## [6.28.0] - 2027-01-02
+
+Image release: `ci-container` is republished, because `docker/ci-container/` changed.
 
 Callers that move to this release:
 
