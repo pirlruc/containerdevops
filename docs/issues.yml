@@ -4818,6 +4818,24 @@ milestones:
         - The sweep lists the organization package and one delete of a throwaway tag succeeds
         guardrail_refs:
         - CI-035
+      - id: CDO-NJORD-001-T6
+        status: open
+        title: Rewrite the owner on the move branch and merge it after the transfer
+        description: >-
+          The local branch feature-njordlabs-move changes pirlruc/<ops repo>,
+          pirlruc/forseti-report-action and ghcr.io/pirlruc to the NjordLabs
+          names and keeps pirlruc/guardrails, github-scaffold and methodologies.
+          It is pushed only after the owner transfers the repositories, and its
+          pins take the SHAs that commondevops and containerdevops have then.
+        instructions:
+          files:
+          - .github/workflows/
+          - README.md
+        verification:
+        - A case-insensitive search for pirlruc finds only the three documentation repositories
+        - The local CI passes on the branch
+        guardrail_refs:
+        - CI-018
     - id: CDO-SCAFFOLDLINT-001
       status: open
       title: Ignore PIE810 in the scaffold-built link linter until the scaffold fix ships
