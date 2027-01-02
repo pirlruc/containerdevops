@@ -196,7 +196,9 @@ jobs:
               exit 1
             fi
           elif [[ ! "${SCRIPTS_REF}" =~ ^[0-9a-f]{40}$ ]]; then
-            if ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
+            # The form is checked first: ../ in an API path reaches a branch.
+            if [[ ! "${SCRIPTS_REF}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+              ! gh api --silent "repos/pirlruc/containerdevops/git/ref/tags/${SCRIPTS_REF}"; then
               echo "CI-034: scripts_ref '${SCRIPTS_REF}' is not a full commit SHA or a tag of pirlruc/containerdevops" >&2
               exit 1
             fi

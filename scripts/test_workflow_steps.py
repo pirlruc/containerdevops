@@ -147,6 +147,7 @@ WORKFLOWS_WITH_SCRIPTS = {
     "container-scan.yml": 1,
 }
 GUARD = "Require an immutable scripts_ref (CI-034)"
+JOB = '{\n  "workflow_repository": "pirlruc/containerdevops",\n  "workflow_sha": "a"\n}'
 
 
 def guards() -> dict[str, list[str]]:
@@ -189,4 +190,16 @@ def test_the_guard_refuses_a_branch(stub_docker: Path, ref: str, repo: str, code
     gh.write_text('#!/bin/sh\ncase "$*" in *git/ref/tags/6.26.0) exit 0 ;; esac\nexit 1\n')
     gh.chmod(0o755)
     script = guards()["container-scan.yml"][0]
-    assert run_step(stub_docker, script, SCRIPTS_REF=ref, REPO=repo)[0] == code
+    assert run_step(stub_docker, script, SCRIPTS_REF=ref, REPO=repo, JOB=JOB)[0] == code
+
+
+@pytest.mark.parametrize("ref", ["../heads/main", "6.26.0/../../heads/main", "6.26.0-x", "v6", "A" * 40])
+def test_the_guard_checks_the_form_before_it_asks(stub_docker: Path, ref: str) -> None:
+    """The ref is part of an API path, and ``..`` walks to a branch."""
+    gh = stub_docker / "bin" / "gh"
+    gh.write_text('#!/bin/sh\necho "$*" >> "$LOG"\nexit 0\n')
+    gh.chmod(0o755)
+    script = guards()["container-scan.yml"][0]
+    code, output = run_step(stub_docker, script, SCRIPTS_REF=ref, REPO="pirlruc/caller", JOB=JOB)
+    assert code == 1, output
+    assert (stub_docker / "log").read_text() == ""
