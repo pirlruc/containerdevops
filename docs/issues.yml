@@ -4646,7 +4646,7 @@ milestones:
         guardrail_refs:
         - DOCKER-SEC-001
     - id: CDO-NJORD-001
-      status: done
+      status: open
       title: Prepare the move to NjordLabs
       decision: >-
         In the context of moving the shared workflow repositories to the
