@@ -207,9 +207,18 @@ jobs:
       contents: read
       packages: read
     outputs:
+      owner: ${{ steps.owner.outputs.owner }}
       public: ${{ steps.visibility.outputs.public }}
       run: ${{ steps.scope.outputs.run }}
     steps:
+      # A registry accepts lower case only, and an expression cannot convert.
+      # This job holds no secret, so Actions keeps the output.
+      - name: Lower-case the owner
+        id: owner
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "owner=${OWNER,,}" >> "${GITHUB_OUTPUT}"
+
       - name: Check the variant settings
         env:
           PROFILE: ${{ inputs.profile }}
@@ -338,7 +347,7 @@ jobs:
             echo "no earlier tag has an image, so ${TAG} is published"
             echo "run=true" >> "${GITHUB_OUTPUT}"
           elif git diff --quiet "${last}" "${TAG}" -- "${paths[@]}"; then
-            echo "ghcr.io/${OWNER}/${IMAGE_NAME} is not republished for ${TAG}: ${paths[*]} did not change since ${last}." | tee -a "${GITHUB_STEP_SUMMARY}"
+            echo "ghcr.io/${OWNER,,}/${IMAGE_NAME} is not republished for ${TAG}: ${paths[*]} did not change since ${last}." | tee -a "${GITHUB_STEP_SUMMARY}"
             echo "run=false" >> "${GITHUB_OUTPUT}"
           else
             echo "${paths[*]} changed since ${last}, the last tag with an image"
@@ -477,9 +486,10 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   scan:
-    needs: build
+    needs: [settings, build]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -492,7 +502,7 @@ jobs:
     uses: ./.github/workflows/container-scan.yml
     with:
       runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}
       sarif_category: trivy-image-${{ inputs.image_name }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -501,9 +511,10 @@ jobs:
       blocking: ${{ inputs.blocking }}
 
   scan-alpine:
-    needs: build-alpine
+    needs: [settings, build-alpine]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build-alpine.result == 'success' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
@@ -517,7 +528,7 @@ jobs:
     uses: ./.github/workflows/container-scan.yml
     with:
       runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-results-${{ inputs.image_name }}-alpine
       sarif_category: trivy-image-${{ inputs.image_name }}-alpine
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -526,9 +537,10 @@ jobs:
       blocking: ${{ inputs.blocking }}
 
   scan-posture:
-    needs: build
+    needs: [settings, build]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build.result == 'success' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
@@ -541,7 +553,7 @@ jobs:
     uses: ./.github/workflows/container-scan.yml
     with:
       runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}
       sarif_category: trivy-posture-${{ inputs.image_name }}
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -551,9 +563,10 @@ jobs:
       vendor_vex: ${{ inputs.vendor_vex }}
 
   scan-posture-alpine:
-    needs: build-alpine
+    needs: [settings, build-alpine]
     if: >-
       !cancelled() &&
+      needs.settings.result == 'success' &&
       needs.build-alpine.result == 'success' &&
       inputs.include_alpine && inputs.profile != 'service' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
@@ -567,7 +580,7 @@ jobs:
     uses: ./.github/workflows/container-scan.yml
     with:
       runs_on: ${{ inputs.runs_on || '"ubuntu-24.04"' }}
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
       results_artifact: container-scan-posture-${{ inputs.image_name }}-alpine
       sarif_category: trivy-posture-${{ inputs.image_name }}-alpine
       scripts_ref: ${{ inputs.scripts_ref != '' && inputs.scripts_ref || github.sha }}
@@ -617,7 +630,7 @@ jobs:
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       verify_platforms: true
       verify_command: ${{ inputs.verify_command }}
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -665,7 +678,7 @@ jobs:
       environment: ${{ github.event_name == 'release' && 'release' || '' }}
       verify_platforms: true
       verify_command: ${{ inputs.verify_command }}
-      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
+      source_image: ${{ format('ghcr.io/{0}/{1}@{2}', needs.settings.outputs.owner, needs.build-alpine.outputs.handoff_package, needs.build-alpine.outputs.digest) }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -710,7 +723,7 @@ jobs:
 
   # REL-PUB-005. Alpine owns the unsuffixed tag. Debian is the -debian tag.
   release-digests:
-    needs: [publish, publish-alpine]
+    needs: [settings, publish, publish-alpine]
     if: >-
       !cancelled() &&
       github.event_name == 'release' &&
@@ -722,4 +735,4 @@ jobs:
     uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
     with:
       images: >-
-        ${{ (inputs.include_alpine && inputs.profile != 'service') && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', github.repository_owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.image_name, github.event.release.tag_name) }}
+        ${{ (inputs.include_alpine && inputs.profile != 'service') && format('ghcr.io/{0}/{1}:{2} ghcr.io/{0}/{1}:{2}{3} ghcr.io/{0}/{1}:{2}-alpine', needs.settings.outputs.owner, inputs.image_name, github.event.release.tag_name, inputs.debian_tag_suffix) || format('ghcr.io/{0}/{1}:{2}', needs.settings.outputs.owner, inputs.image_name, github.event.release.tag_name) }}

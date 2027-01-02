@@ -55,6 +55,8 @@ jobs:
           REGISTRY: ghcr.io
         run: |
           set -euo pipefail
+          # The API ignores the case, and an image reference does not.
+          OWNER="${OWNER,,}"
           enc="$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "${PKG}")"
           api="/users/${OWNER}/packages/container/${enc}/versions"
           if ! versions="$(gh api --paginate "${api}" \

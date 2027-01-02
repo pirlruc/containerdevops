@@ -118,6 +118,8 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
+          # The API ignores the case, and an image reference does not.
+          OWNER="${OWNER,,}"
           # Reading a private index needs a login.
           printf '%s' "${GH_TOKEN}" | docker login ghcr.io --username "${ACTOR}" --password-stdin
           python3 -I _containerdevops/scripts/registry_sweep.py --owner "${OWNER}" --package "${PKG}" --days "${DAYS}"
@@ -181,6 +183,8 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
+          # The API ignores the case, and an image reference does not.
+          OWNER="${OWNER,,}"
           # Reading a private index needs a login.
           printf '%s' "${GH_TOKEN}" | docker login ghcr.io --username "${ACTOR}" --password-stdin
           python3 -I _containerdevops/scripts/registry_sweep.py --owner "${OWNER}" --package "${PKG}" --days "${DAYS}" --delete

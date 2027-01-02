@@ -125,6 +125,11 @@ contain secret`) and scan receives `""`. Compose on the caller:
 image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
 ```
 
+An owner can have capital letters, and a registry accepts lower case only. Each
+job converts the owner: the hand-off push, `container-scan` for a `ghcr.io`
+reference, `container-publish` for `github_owner` and `source_image`, the
+pipeline, the cleanup and the sweep. A caller composes the reference as above.
+
 **6.0.0 removed** `upload_image_artifact` and `image_artifact`. There is no image tar.
 Unpublished images set `push_handoff: false` and `scan_local: true` on this
 workflow. `container-scan` still accepts a local tag, but only when that tag

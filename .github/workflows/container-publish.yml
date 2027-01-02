@@ -350,6 +350,8 @@ jobs:
           DOCKERHUB_IMAGE: ${{ inputs.dockerhub_image }}
         run: |
           if [[ -n "${GITHUB_OWNER}" ]]; then OWNER="${GITHUB_OWNER}"; fi
+          # A registry accepts lower case only (CDO-OWNERCASE-001).
+          OWNER="${OWNER,,}"
           echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
           {
             echo "images<<EOF"
@@ -435,6 +437,9 @@ jobs:
             exit 1
           fi
           digest="${SOURCE#*@}"
+          # A caller composes the source from the owner, which can have capitals.
+          name="${SOURCE%%@*}"
+          SOURCE="${name,,}@${digest}"
           while IFS= read -r tag; do
             [[ -z "${tag}" ]] && continue
             docker buildx imagetools create --tag "${tag}" "${SOURCE}"

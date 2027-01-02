@@ -520,6 +520,8 @@ jobs:
             suffix="default"
           fi
           tag="ci-run-${RUN_ID}-${suffix}"
+          # A registry accepts lower case only (CDO-OWNERCASE-001).
+          OWNER="${OWNER,,}"
           dest="ghcr.io/${OWNER}/${pkg}:${tag}"
           docker tag "${IMAGE_NAME}" "${dest}"
           sh _containerdevops/scripts/push-with-retry.sh "${dest}"
